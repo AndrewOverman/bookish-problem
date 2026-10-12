@@ -37,8 +37,8 @@ export function bookLook(book: Book): BookLook {
   const h = hash(book.isbn13 ?? book.id ?? book.title);
   const { cloth, foil } = CLOTHS[h % CLOTHS.length];
   const thickness = book.page_count
-    ? Math.min(58, Math.max(24, 18 + book.page_count / 14))
-    : 26 + ((h >>> 4) % 14);
+    ? Math.min(60, Math.max(28, 20 + book.page_count / 12))
+    : 30 + ((h >>> 4) % 14);
   const height = 148 + ((h >>> 8) % 5) * 8;
   return { cloth, foil, thickness: Math.round(thickness), height };
 }

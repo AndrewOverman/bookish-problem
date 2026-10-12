@@ -25,7 +25,9 @@ type Props = {
   showStatusFilter?: boolean;
 };
 
-const SIDE = 16;
+const SIDE = 10;
+/** Width of the bookcase's side panels. */
+const FRAME = 10;
 const SPINE_GAP = 3;
 const COVER_GAP = 12;
 const COVER_MIN_WIDTH = 96;
@@ -34,7 +36,7 @@ type Placed = { item: UserBook; width: number; height: number };
 
 /** Packs books left to right into shelves that fit the available width. */
 function layoutShelves(items: UserBook[], display: ShelfDisplay, width: number): Placed[][] {
-  const inner = width - SIDE * 2;
+  const inner = width - (SIDE + FRAME) * 2;
   if (inner <= 0) return [];
   if (display === 'covers') {
     const cols = Math.max(3, Math.floor((inner + COVER_GAP) / (COVER_MIN_WIDTH + COVER_GAP)));
@@ -77,13 +79,17 @@ export function Bookshelf({ items, loading, onRefresh, emptyText, display, showS
       keyExtractor={(row) => row[0].item.id}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
-        showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null
+        <>
+          {showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null}
+          <View style={styles.crown} />
+        </>
       }
-      ListEmptyComponent={loading || !width ? null : <Text style={ui.empty}>{emptyText}</Text>}
+      ListEmptyComponent={loading || !width ? null : <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>}
       contentContainerStyle={styles.content}
       renderItem={({ item: row }) => (
         <View>
           <View style={[styles.row, { gap: display === 'covers' ? COVER_GAP : SPINE_GAP }]}>
+            <Compartment width={width} />
             {row.map((p) => (
               <ShelfBook key={p.item.id} placed={p} display={display} />
             ))}
@@ -93,6 +99,23 @@ export function Bookshelf({ items, loading, onRefresh, emptyText, display, showS
         </View>
       )}
     />
+  );
+}
+
+/** The back of one shelf: wood grain, shaded under the shelf above. */
+function Compartment({ width }: { width: number }) {
+  const lines = Math.ceil(width / GRAIN_STEP);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {Array.from({ length: lines }, (_, i) => (
+        <View
+          key={i}
+          style={[styles.grain, { left: i * GRAIN_STEP + ((i * 7) % 13), opacity: i % 3 === 0 ? 0.5 : 0.25 }]}
+        />
+      ))}
+      <View style={styles.shadowDeep} />
+      <View style={styles.shadowSoft} />
+    </View>
   );
 }
 
@@ -126,16 +149,30 @@ function ShelfBook({ placed: { item, width, height }, display }: { placed: Place
 }
 
 const WOOD = '#9A6A43';
+const BACK_PANEL = '#4E3423';
+const FRAME_WOOD = '#7A5235';
+const GRAIN_STEP = 34;
 
 const styles = StyleSheet.create({
-  wall: { flex: 1, backgroundColor: '#F1E6D6' },
+  wall: {
+    flex: 1,
+    backgroundColor: BACK_PANEL,
+    borderLeftWidth: FRAME,
+    borderRightWidth: FRAME,
+    borderColor: FRAME_WOOD,
+  },
   content: { paddingBottom: 24 },
+  crown: { height: 14, backgroundColor: FRAME_WOOD, borderBottomWidth: 3, borderBottomColor: '#5E3E27' },
+  emptyText: { color: '#EADBC6', paddingHorizontal: 24 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingHorizontal: SIDE,
-    paddingTop: 20,
+    paddingTop: 24,
   },
+  grain: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: '#3A2618' },
+  shadowDeep: { position: 'absolute', top: 0, left: 0, right: 0, height: 6, backgroundColor: 'rgba(0,0,0,0.3)' },
+  shadowSoft: { position: 'absolute', top: 6, left: 0, right: 0, height: 12, backgroundColor: 'rgba(0,0,0,0.12)' },
   plank: {
     height: 12,
     backgroundColor: WOOD,

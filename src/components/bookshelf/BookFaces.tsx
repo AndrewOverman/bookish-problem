@@ -8,7 +8,8 @@ type FaceProps = { book: Book; width: number; height: number; style?: StyleProp<
 /** A book seen side-on: cloth spine with the title running top to bottom. */
 export function SpineFace({ book, width, height, style }: FaceProps) {
   const { cloth, foil } = bookLook(book);
-  const fontSize = Math.max(10, Math.min(14, width * 0.36));
+  // Two lines of title have to fit across the spine's width.
+  const fontSize = Math.max(9, Math.min(13, (width - 6) / 2.4));
   return (
     <View style={[styles.spine, { width, height, backgroundColor: cloth }, style]}>
       <View style={[styles.band, { top: 10, backgroundColor: foil }]} />
@@ -20,10 +21,10 @@ export function SpineFace({ book, width, height, style }: FaceProps) {
           { width: height, height: width, left: (width - height) / 2, top: (height - width) / 2 },
         ]}
       >
-        <Text numberOfLines={1} style={[styles.spineTitle, { color: foil, fontSize }]}>
+        <Text numberOfLines={2} style={[styles.spineTitle, { color: foil, fontSize, lineHeight: Math.round(fontSize * 1.15) }]}>
           {book.title}
         </Text>
-        <Text numberOfLines={1} style={[styles.spineAuthor, { color: foil, fontSize: fontSize - 2 }]}>
+        <Text numberOfLines={1} style={[styles.spineAuthor, { color: foil, fontSize: Math.max(8, fontSize - 2) }]}>
           {spineAuthor(book)}
         </Text>
       </View>
@@ -43,10 +44,11 @@ export function CoverFace({ book, width, height, style }: FaceProps) {
     );
   }
   const big = width > 160;
+  const titleSize = Math.min(big ? 26 : 13, width / 9);
   return (
     <View style={[styles.cover, styles.plainCover, { width, height, backgroundColor: cloth }, style]}>
       <View style={[styles.frame, { borderColor: foil }]}>
-        <Text numberOfLines={5} style={[styles.coverTitle, { color: foil, fontSize: big ? 26 : 13 }]}>
+        <Text numberOfLines={5} style={[styles.coverTitle, { color: foil, fontSize: titleSize }]}>
           {book.title}
         </Text>
         {book.authors[0] ? (

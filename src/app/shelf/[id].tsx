@@ -18,6 +18,8 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,13 +37,19 @@ import type { UserBook } from '../../lib/types';
 
 // Animation timeline, as fractions of `progress`:
 // 0 → LIFTED   the book leaves the shelf and turns to face you, centred on screen
-// LIFTED → OPENED   the front cover swings open on its hinge
-// GROW → 1     the open page grows to fill the screen and the details fade in
+// LIFTED → OPENED   the front cover swings open on its hinge, ending as an open book
+//                   centred on screen (inside cover on the left, first page on the right)
+// OPENED → 1   the first page grows to fill the screen and the details fade in
+// Each stage gets its own duration, with pauses once the book is centred and once
+// it lies open, so the opening is slow enough to watch.
 const LIFTED = 0.3;
 const OPENED = 0.65;
-const GROW = 0.6;
-const OPEN_MS = 1000;
-const CLOSE_MS = 700;
+const LIFT_MS = 600;
+const HOLD_MS = 300;
+const SPREAD_MS = 350;
+const SWING_MS = 1200;
+const GROW_MS = 550;
+const CLOSE_MS = 900;
 const clamp = Extrapolation.CLAMP;
 
 function parseOrigin(p: { x?: string; y?: string; w?: string; h?: string }): Rect | null {
@@ -90,7 +98,14 @@ export default function OpenBookScreen() {
   }, [ownerId, isOwner]);
 
   useEffect(() => {
-    if (animated) progress.set(withTiming(1, { duration: OPEN_MS, easing: Easing.inOut(Easing.cubic) }));
+    if (!animated) return;
+    progress.set(
+      withSequence(
+        withTiming(LIFTED, { duration: LIFT_MS, easing: Easing.out(Easing.cubic) }),
+        withDelay(HOLD_MS, withTiming(OPENED, { duration: SWING_MS, easing: Easing.inOut(Easing.quad) })),
+        withDelay(SPREAD_MS, withTiming(1, { duration: GROW_MS, easing: Easing.inOut(Easing.cubic) })),
+      ),
+    );
   }, [animated, progress]);
 
   const close = useCallback(() => {
@@ -115,7 +130,8 @@ export default function OpenBookScreen() {
   }, [close]);
 
   // Where the closed book sits once it's lifted off the shelf: a cover-shaped book, centred.
-  const bookH = Math.min(Math.min(W * 0.56, 260) * 1.5, H * 0.6);
+  // Sized so the open book (two covers wide) still fits across the screen.
+  const bookH = Math.min(Math.min(W * 0.44, 240) * 1.5, H * 0.6);
   const bookW = bookH / 1.5;
   const mid = { x: (W - bookW) / 2, y: (H - bookH) / 2 };
   const start = origin ?? { x: 0, y: 0, width: W, height: H };
@@ -126,13 +142,14 @@ export default function OpenBookScreen() {
 
   const bookStyle = useAnimatedStyle(() => {
     const p = progress.value;
-    const steps = [0, LIFTED, GROW, 1];
+    const steps = [0, LIFTED, OPENED, 1];
     return {
-      left: interpolate(p, steps, [start.x, mid.x, mid.x, 0], clamp),
+      // While it opens, slide right by half a cover so the open book ends up centred.
+      left: interpolate(p, steps, [start.x, mid.x, mid.x + bookW / 2, 0], clamp),
       top: interpolate(p, steps, [start.y, mid.y, mid.y, 0], clamp),
       width: interpolate(p, steps, [start.width, bookW, bookW, W], clamp),
       height: interpolate(p, steps, [start.height, bookH, bookH, H], clamp),
-      borderRadius: interpolate(p, [GROW, 1], [4, 0], clamp),
+      borderRadius: interpolate(p, [OPENED, 1], [4, 0], clamp),
     };
   });
 
@@ -151,10 +168,15 @@ export default function OpenBookScreen() {
   const coverStyle = useAnimatedStyle(() => {
     const p = progress.value;
     return {
-      opacity: interpolate(p, [OPENED - 0.06, OPENED], [1, 0], clamp),
+      opacity: interpolate(p, [OPENED, OPENED + 0.12], [1, 0], clamp),
       transform: [{ perspective: 1400 }, { rotateY: `${interpolate(p, [LIFTED, OPENED], [0, -180], clamp)}deg` }],
     };
   });
+
+  // Past edge-on, the cover shows its inside instead of its front.
+  const halfway = LIFTED + (OPENED - LIFTED) / 2;
+  const frontStyle = useAnimatedStyle(() => ({ opacity: progress.value < halfway ? 1 : 0 }));
+  const insideStyle = useAnimatedStyle(() => ({ opacity: progress.value < halfway ? 0 : 1 }));
 
   // Coming off a spine, the book shows its cloth until it has turned to face you.
   const spineStyle = useAnimatedStyle(() => ({
@@ -199,12 +221,17 @@ export default function OpenBookScreen() {
             style={[styles.coverSlot, { width: bookW, height: bookH }, coverScaleStyle]}
           >
             <Animated.View style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}>
-              <CoverFace book={item.books} width={bookW} height={bookH} />
-              {fromSpine ? (
-                <Animated.View
-                  style={[StyleSheet.absoluteFill, { backgroundColor: bookLook(item.books).cloth }, spineStyle]}
-                />
-              ) : null}
+              <Animated.View style={[StyleSheet.absoluteFill, frontStyle]}>
+                <CoverFace book={item.books} width={bookW} height={bookH} />
+                {fromSpine ? (
+                  <Animated.View
+                    style={[StyleSheet.absoluteFill, { backgroundColor: bookLook(item.books).cloth }, spineStyle]}
+                  />
+                ) : null}
+              </Animated.View>
+              <Animated.View
+                style={[StyleSheet.absoluteFill, styles.inside, { borderColor: bookLook(item.books).cloth }, insideStyle]}
+              />
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -227,7 +254,9 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   coverSlot: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },
   // The cover hinges on its left edge, like the spine of a real book.
-  cover: { transformOrigin: 'left center', backfaceVisibility: 'hidden' },
+  cover: { transformOrigin: 'left center' },
+  // Endpaper, framed by the cover cloth folded over its edges.
+  inside: { backgroundColor: '#EFE4CF', borderWidth: 5, borderRadius: 4 },
   close: {
     position: 'absolute',
     left: 16,
