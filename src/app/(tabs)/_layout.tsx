@@ -1,46 +1,49 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import type { ComponentProps } from 'react';
-import { Pressable, type ColorValue } from 'react-native';
+import { Pressable } from 'react-native';
 
-import { colors } from '../../components/theme';
+import { PhoneTabBar } from '../../components/nav/PhoneTabBar';
+import { NAV_ITEMS, useNavLayout } from '../../components/nav/navItems';
+import { WebSidebar } from '../../components/nav/WebSidebar';
+import { colors, serif } from '../../components/theme';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function icon(name: IconName) {
-  return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color} size={size} />;
-  };
+function SettingsButton() {
+  return (
+    <Link href="/settings" asChild>
+      <Pressable accessibilityLabel="Settings" hitSlop={8} style={{ paddingHorizontal: 16 }}>
+        <Ionicons name="settings-outline" size={22} color={colors.primary} />
+      </Pressable>
+    </Link>
+  );
 }
 
 export default function TabsLayout() {
+  const layout = useNavLayout();
+  const wide = layout !== 'phone';
+
   return (
     <Tabs
+      tabBar={(props) => (wide ? <WebSidebar {...props} compact={layout === 'rail'} /> : <PhoneTabBar {...props} />)}
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
+        tabBarPosition: wide ? 'left' : 'bottom',
         headerStyle: { backgroundColor: colors.background },
+        headerTitleStyle: { fontFamily: serif, fontSize: wide ? 24 : 20, fontWeight: '600', color: colors.text },
+        headerShadowVisible: !wide,
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Library',
-          tabBarIcon: icon('library-outline'),
-          headerRight: () => (
-            <Link href="/settings" asChild>
-              <Pressable accessibilityLabel="Settings" hitSlop={8} style={{ paddingHorizontal: 16 }}>
-                <Ionicons name="settings-outline" size={22} color={colors.primary} />
-              </Pressable>
-            </Link>
-          ),
-        }}
-      />
-      <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: icon('search-outline') }} />
-      <Tabs.Screen name="scan" options={{ title: 'Scan', tabBarIcon: icon('barcode-outline') }} />
-      <Tabs.Screen name="wishlist" options={{ title: 'Wishlist', tabBarIcon: icon('heart-outline') }} />
-      <Tabs.Screen name="friends" options={{ title: 'Friends', tabBarIcon: icon('people-outline') }} />
+      {NAV_ITEMS.map((item) => (
+        <Tabs.Screen
+          key={item.name}
+          name={item.name}
+          options={{
+            title: item.title,
+            // Phones reach Settings from the Library header; the web sidebar has its own entry.
+            headerRight: item.name === 'index' && !wide ? () => <SettingsButton /> : undefined,
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

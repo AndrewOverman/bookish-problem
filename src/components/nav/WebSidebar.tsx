@@ -1,0 +1,196 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import type { ComponentProps } from 'react';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useAuth } from '../../lib/auth';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { colors, serif } from '../theme';
+import { NAV_ITEMS } from './navItems';
+import { useTabPress } from './useTabPress';
+
+type Props = BottomTabBarProps & { compact: boolean };
+
+/**
+ * Left sidebar for wide web screens. `compact` shrinks it to an icon rail on narrow desktops and tablets.
+ * Scan isn't listed: there's no camera to hold up to a book here, and Search takes ISBNs.
+ */
+export function WebSidebar({ state, navigation, compact }: Props) {
+  const { focusedName, press } = useTabPress({ state, navigation });
+
+  return (
+    <View style={[styles.panel, compact ? styles.panelCompact : styles.panelFull]} role="navigation">
+      <Pressable onPress={() => press('index')} accessibilityLabel="Book Collector, go to Library" style={styles.brand}>
+        <BrandMark />
+        {!compact && <Text style={styles.brandText}>Book Collector</Text>}
+      </Pressable>
+
+      <View style={styles.items}>
+        {NAV_ITEMS.filter((i) => !i.phoneOnly).map((item) => {
+          const focused = focusedName === item.name;
+          return (
+            <SidebarButton
+              key={item.name}
+              icon={focused ? item.activeIcon : item.icon}
+              label={item.title}
+              compact={compact}
+              focused={focused}
+              onPress={() => press(item.name)}
+            />
+          );
+        })}
+      </View>
+
+      <Account compact={compact} />
+    </View>
+  );
+}
+
+type ButtonProps = {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  compact: boolean;
+  focused?: boolean;
+  onPress: () => void;
+};
+
+function SidebarButton({ icon, label, compact, focused = false, onPress }: ButtonProps) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      accessibilityRole="link"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={label}
+      style={[
+        styles.item,
+        compact && styles.itemCompact,
+        hovered && styles.itemHover,
+        focused && styles.itemActive,
+      ]}
+    >
+      {focused && <View style={styles.accent} />}
+      <Ionicons name={icon} size={20} color={focused ? colors.brass : colors.paper} style={!focused && styles.dim} />
+      {!compact && <Text style={[styles.itemText, focused && styles.itemTextActive]}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+function Account({ compact }: { compact: boolean }) {
+  const { session } = useAuth();
+  if (!isSupabaseConfigured) return null;
+
+  if (!session) {
+    return (
+      <View style={styles.footer}>
+        <SidebarButton icon="log-in-outline" label="Sign in" compact={compact} onPress={() => router.push('/sign-in')} />
+      </View>
+    );
+  }
+
+  const email = session.user.email ?? 'Signed in';
+  return (
+    <View style={styles.footer}>
+      {!compact && (
+        <View style={styles.who}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{email.charAt(0).toUpperCase()}</Text>
+          </View>
+          <Text style={styles.email} numberOfLines={1}>
+            {email}
+          </Text>
+        </View>
+      )}
+      <SidebarButton
+        icon="settings-outline"
+        label="Settings"
+        compact={compact}
+        onPress={() => router.push('/settings')}
+      />
+      <SidebarButton
+        icon="log-out-outline"
+        label="Sign out"
+        compact={compact}
+        onPress={() => void supabase.auth.signOut()}
+      />
+    </View>
+  );
+}
+
+/** Three little spines on a plank, echoing the sign-in artwork. */
+function BrandMark() {
+  return (
+    <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles.markSpines}>
+        <View style={[styles.spine, { height: 22, backgroundColor: colors.brass }]} />
+        <View style={[styles.spine, { height: 26, backgroundColor: '#B5793D' }]} />
+        <View style={[styles.spine, { height: 19, backgroundColor: '#7C8B6A', transform: [{ rotate: '-8deg' }] }]} />
+      </View>
+      <View style={styles.plank} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    backgroundColor: colors.ink,
+    paddingVertical: 20,
+    gap: 28,
+    borderRightWidth: 1,
+    borderRightColor: '#2A190F',
+  },
+  panelFull: { width: 248, paddingHorizontal: 14 },
+  panelCompact: { width: 76, paddingHorizontal: 12, alignItems: 'center' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, minHeight: 36 },
+  brandText: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.paper },
+  mark: { width: 32, alignItems: 'center' },
+  markSpines: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
+  spine: { width: 8, borderRadius: 1.5 },
+  plank: { width: 32, height: 3, borderRadius: 1, backgroundColor: '#8A6A4F', marginTop: 1 },
+  items: { gap: 4, flex: 1, alignSelf: 'stretch' },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+  },
+  itemCompact: { justifyContent: 'center', paddingHorizontal: 0 },
+  itemHover: { backgroundColor: 'rgba(244, 236, 224, 0.07)' },
+  itemActive: { backgroundColor: 'rgba(244, 236, 224, 0.12)' },
+  accent: {
+    position: 'absolute',
+    left: 0,
+    top: 10,
+    bottom: 10,
+    width: 3,
+    borderRadius: 2,
+    backgroundColor: colors.brass,
+  },
+  dim: { opacity: 0.75 },
+  itemText: { fontSize: 15, fontWeight: '500', color: colors.paper, opacity: 0.8 },
+  itemTextActive: { opacity: 1, fontWeight: '700' },
+  footer: {
+    alignSelf: 'stretch',
+    gap: 6,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(244, 236, 224, 0.12)',
+  },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 },
+  avatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.brass,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { color: colors.ink, fontWeight: '700' },
+  email: { flex: 1, color: colors.paper, opacity: 0.8, fontSize: 13 },
+});

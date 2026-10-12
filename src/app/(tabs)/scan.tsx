@@ -1,13 +1,20 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { router, useFocusEffect } from 'expo-router';
+import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import { useNavLayout } from '../../components/nav/navItems';
 import { colors, ui } from '../../components/theme';
 import { normalizeIsbn } from '../../lib/bookApi';
 
 export default function ScanScreen() {
+  // Scanning is a phone feature; on wide web screens Search takes an ISBN instead.
+  if (useNavLayout() !== 'phone') return <Redirect href="/search" />;
+  return <Scanner />;
+}
+
+function Scanner() {
   const [permission, requestPermission] = useCameraPermissions();
   const [active, setActive] = useState(false);
   const [manual, setManual] = useState('');
