@@ -13,7 +13,7 @@ export function SignInPrompt({ what }: { what: string }) {
         <Button title="Sign in" onPress={() => router.push('/sign-in')} />
       ) : (
         <Text style={[ui.subtitle, { textAlign: 'center' }]}>
-          Accounts aren't set up yet. Add your Supabase URL and anon key to .env (see PLAN.md). Search and scanning
+          Accounts aren’t set up yet. Add your Supabase URL and anon key to .env (see PLAN.md). Search and scanning
           work without an account.
         </Text>
       )}

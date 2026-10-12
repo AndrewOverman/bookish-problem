@@ -63,3 +63,10 @@ export async function removeUserBook(id: string): Promise<void> {
   const { error } = await supabase.from('user_books').delete().eq('id', id);
   if (error) throw error;
 }
+
+/** One copy on someone's shelf. Friends can read it too (Row Level Security). */
+export async function getUserBook(id: string): Promise<UserBook | null> {
+  const { data, error } = await supabase.from('user_books').select('*, books(*)').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return (data as UserBook | null) ?? null;
+}
