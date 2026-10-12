@@ -2,9 +2,12 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Bookshelf } from '../../components/bookshelf/Bookshelf';
 import { ShelfList } from '../../components/ShelfList';
 import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
 import { getProfile } from '../../lib/friends';
+import { useShelfDisplay } from '../../lib/preferences';
 import type { Profile, Shelf } from '../../lib/types';
 import { useShelf } from '../../lib/useShelf';
 
@@ -14,6 +17,9 @@ export default function FriendScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [shelf, setShelf] = useState<Shelf>('library');
   const { items, loading, error, reload } = useShelf(id, shelf);
+  // Friends' shelves are drawn the way the viewer likes their own.
+  const { session } = useAuth();
+  const { display } = useShelfDisplay(session?.user.id);
 
   useEffect(() => {
     getProfile(id).then(setProfile);
@@ -35,15 +41,17 @@ export default function FriendScreen() {
       </View>
       {error ? (
         <Text style={ui.empty}>{error}</Text>
-      ) : (
-        <ShelfList
+      ) : shelf === 'library' ? (
+        <Bookshelf
           items={items}
           loading={loading}
           onRefresh={reload}
-          readOnly
-          showStatusFilter={shelf === 'library'}
-          emptyText={shelf === 'library' ? `${name} hasn't added any books yet.` : `${name}'s wishlist is empty.`}
+          display={display}
+          showStatusFilter
+          emptyText={`${name} hasn't added any books yet.`}
         />
+      ) : (
+        <ShelfList items={items} loading={loading} onRefresh={reload} readOnly emptyText={`${name}'s wishlist is empty.`} />
       )}
     </View>
   );

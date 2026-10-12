@@ -34,17 +34,18 @@ function wasDismissed() {
   }
 }
 
+function initialMode() {
+  if (isInstalled() || wasDismissed()) return null;
+  if (isIos()) return 'ios';
+  return window.__installPrompt ? 'prompt' : null;
+}
+
 /** Banner that tells people they can add the web app to their home screen. */
 export function InstallHint() {
-  const [mode, setMode] = useState<'ios' | 'prompt' | null>(null);
+  const [mode, setMode] = useState<'ios' | 'prompt' | null>(initialMode);
 
   useEffect(() => {
-    if (isInstalled() || wasDismissed()) return;
-    if (isIos()) {
-      setMode('ios');
-      return;
-    }
-    if (window.__installPrompt) setMode('prompt');
+    if (isInstalled() || wasDismissed() || isIos()) return;
     const onPrompt = (event: Event) => {
       event.preventDefault();
       window.__installPrompt = event as InstallPromptEvent;
