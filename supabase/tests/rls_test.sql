@@ -1,0 +1,273 @@
+-- Row Level Security tests: who can read and change libraries, wishlists,
+-- friendships, profiles and the shared book catalogue.
+--
+-- Run with `npm run test:db` (see README). Everything happens in one transaction
+-- that is rolled back, so nothing is left behind.
+
+\set ON_ERROR_STOP 1
+\set QUIET 1
+\o /dev/null
+set client_min_messages = notice;
+
+begin;
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+-- ---------------------------------------------------------------------------
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.ok(passed boolean, description text) returns void
+language plpgsql as $$
+begin
+  if passed is distinct from true then
+    raise exception 'FAIL: %', description;
+  end if;
+  raise notice 'ok - %', description;
+end;
+$$;
+
+-- Passes when running `statement` raises an error.
+create function tests.throws(statement text, description text) returns void
+language plpgsql as $$
+begin
+  begin
+    execute statement;
+  exception when others then
+    raise notice 'ok - % (%)', description, sqlerrm;
+    return;
+  end;
+  raise exception 'FAIL: % (statement succeeded)', description;
+end;
+$$;
+
+-- Act as a signed-in user, or as a visitor who isn't signed in.
+create function tests.login(user_id uuid) returns void
+language sql as $$
+  select set_config('request.jwt.claim.sub', user_id::text, true), set_config('role', 'authenticated', true);
+$$;
+
+create function tests.anon() returns void
+language sql as $$
+  select set_config('request.jwt.claim.sub', '', true), set_config('role', 'anon', true);
+$$;
+
+grant execute on all functions in schema tests to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- People and their shelves
+--   alice <-> bob    accepted friends
+--   alice  -> carol  pending (alice asked, carol hasn't answered)
+--   dave   -> bob    pending (dave asked, bob hasn't answered)
+--   erin             knows nobody
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000a', 'alice@example.com', '{"username": "alice"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'bob@example.com',   '{"username": "bob"}'),
+  ('00000000-0000-0000-0000-00000000000c', 'carol@example.com', '{"username": "carol"}'),
+  ('00000000-0000-0000-0000-00000000000d', 'dave@example.com',  '{"username": "dave"}'),
+  ('00000000-0000-0000-0000-00000000000e', 'erin@example.com',  '{}');
+
+insert into public.books (id, isbn13, title, authors) values
+  ('10000000-0000-0000-0000-000000000001', '9780141439518', 'Pride and Prejudice', '{Jane Austen}'),
+  ('10000000-0000-0000-0000-000000000002', '9780451524935', '1984', '{George Orwell}');
+
+insert into public.user_books (id, user_id, book_id, shelf, reading_status) values
+  ('20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000001', 'library', 'reading'),
+  ('20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000002', 'wishlist', 'want_to_read'),
+  ('20000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000001', 'library', 'read'),
+  ('20000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000c', '10000000-0000-0000-0000-000000000002', 'library', 'read'),
+  ('20000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000d', '10000000-0000-0000-0000-000000000002', 'library', 'read'),
+  ('20000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-00000000000e', '10000000-0000-0000-0000-000000000001', 'library', 'read');
+
+insert into public.friendships (id, requester_id, addressee_id, status) values
+  ('30000000-0000-0000-0000-0000000000ab', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', 'accepted'),
+  ('30000000-0000-0000-0000-0000000000ac', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000c', 'pending'),
+  ('30000000-0000-0000-0000-0000000000db', '00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000b', 'pending');
+
+-- ---------------------------------------------------------------------------
+-- Sign-up creates a profile
+-- ---------------------------------------------------------------------------
+select tests.ok((select username from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'alice',
+  'sign-up creates a profile with the chosen username');
+select tests.ok((select username from public.profiles where id = '00000000-0000-0000-0000-00000000000e') ~ '^user_[0-9a-f]{10}$',
+  'sign-up without a username gets a generated one');
+
+-- ---------------------------------------------------------------------------
+-- Visitors who aren't signed in see nothing
+-- ---------------------------------------------------------------------------
+select tests.anon();
+select tests.ok((select count(*) from public.user_books) = 0, 'anon cannot read any shelf');
+select tests.ok((select count(*) from public.profiles) = 0, 'anon cannot read profiles');
+select tests.ok((select count(*) from public.friendships) = 0, 'anon cannot read friendships');
+select tests.ok((select count(*) from public.books) = 0, 'anon cannot read the catalogue');
+select tests.throws($$insert into public.books (title) values ('Spam')$$, 'anon cannot add to the catalogue');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Reading libraries and wishlists
+-- ---------------------------------------------------------------------------
+select tests.login('00000000-0000-0000-0000-00000000000a');
+select tests.ok((select count(*) from public.user_books where user_id = auth.uid()) = 2,
+  'alice reads her own library and wishlist');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000b') = 1,
+  'alice reads her accepted friend bob''s shelf');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000c') = 0,
+  'alice cannot read carol''s shelf while her request is pending');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000e') = 0,
+  'alice cannot read a stranger''s shelf');
+reset role;
+
+select tests.login('00000000-0000-0000-0000-00000000000b');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000a') = 2,
+  'friendship works both ways: bob reads alice''s shelf and wishlist');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000d') = 0,
+  'bob cannot read dave''s shelf while dave''s request is pending');
+reset role;
+
+select tests.login('00000000-0000-0000-0000-00000000000c');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000a') = 0,
+  'carol cannot read alice''s shelf before accepting');
+reset role;
+
+select tests.login('00000000-0000-0000-0000-00000000000e');
+select tests.ok((select count(*) from public.user_books) = 1, 'a user with no friends sees only their own shelf');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Changing shelves: only your own
+-- ---------------------------------------------------------------------------
+select tests.login('00000000-0000-0000-0000-00000000000a');
+select tests.throws($$insert into public.user_books (user_id, book_id) values
+    ('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000002')$$,
+  'alice cannot add a book to bob''s shelf');
+update public.user_books set notes = 'hacked' where id = '20000000-0000-0000-0000-0000000000b1';
+delete from public.user_books where id = '20000000-0000-0000-0000-0000000000b1';
+select tests.throws($$update public.user_books set user_id = '00000000-0000-0000-0000-00000000000b'
+    where id = '20000000-0000-0000-0000-0000000000a1'$$,
+  'alice cannot move her copy onto bob''s shelf');
+update public.user_books set reading_status = 'read' where id = '20000000-0000-0000-0000-0000000000a1';
+select tests.ok((select reading_status from public.user_books where id = '20000000-0000-0000-0000-0000000000a1') = 'read',
+  'alice can update her own copy');
+insert into public.user_books (user_id, book_id, shelf)
+  values (auth.uid(), '10000000-0000-0000-0000-000000000001', 'wishlist')
+  on conflict (user_id, book_id) do update set shelf = excluded.shelf;
+select tests.ok((select shelf from public.user_books where id = '20000000-0000-0000-0000-0000000000a1') = 'wishlist',
+  'alice can move her copy between library and wishlist (upsert)');
+reset role;
+select tests.ok((select notes is null from public.user_books where id = '20000000-0000-0000-0000-0000000000b1'),
+  'alice''s update to bob''s copy changed nothing');
+select tests.ok(exists (select 1 from public.user_books where id = '20000000-0000-0000-0000-0000000000b1'),
+  'alice''s delete of bob''s copy removed nothing');
+
+-- ---------------------------------------------------------------------------
+-- Friend requests
+-- ---------------------------------------------------------------------------
+select tests.login('00000000-0000-0000-0000-00000000000e');
+select tests.ok((select count(*) from public.friendships) = 0, 'erin cannot see other people''s friendships');
+select tests.throws($$insert into public.friendships (requester_id, addressee_id) values
+    ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000a')$$,
+  'erin cannot send a request on someone else''s behalf');
+select tests.throws($$insert into public.friendships (requester_id, addressee_id, status) values
+    (auth.uid(), '00000000-0000-0000-0000-00000000000a', 'accepted')$$,
+  'erin cannot create an already-accepted friendship');
+select tests.throws($$insert into public.friendships (requester_id, addressee_id) values (auth.uid(), auth.uid())$$,
+  'erin cannot friend herself');
+insert into public.friendships (requester_id, addressee_id) values (auth.uid(), '00000000-0000-0000-0000-00000000000c');
+select tests.ok((select count(*) from public.friendships) = 1, 'erin can send a friend request');
+select tests.throws($$insert into public.friendships (requester_id, addressee_id) values
+    ('00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000c')$$,
+  'a second request to the same person is rejected');
+delete from public.friendships where id = '30000000-0000-0000-0000-0000000000ab';
+reset role;
+select tests.ok(exists (select 1 from public.friendships where id = '30000000-0000-0000-0000-0000000000ab'),
+  'erin cannot delete alice and bob''s friendship');
+
+select tests.login('00000000-0000-0000-0000-00000000000a');
+update public.friendships set status = 'accepted' where id = '30000000-0000-0000-0000-0000000000ac';
+reset role;
+select tests.ok((select status from public.friendships where id = '30000000-0000-0000-0000-0000000000ac') = 'pending',
+  'alice cannot accept her own request to carol');
+
+-- The hijack: bob has a pending request from dave and tries to rewrite it into
+-- an accepted friendship with erin, who never agreed.
+select tests.login('00000000-0000-0000-0000-00000000000b');
+select tests.throws($$update public.friendships
+    set requester_id = '00000000-0000-0000-0000-00000000000e', status = 'accepted'
+    where id = '30000000-0000-0000-0000-0000000000db'$$,
+  'bob cannot rewrite a request he received into a friendship with someone else');
+select tests.throws($$update public.friendships set addressee_id = '00000000-0000-0000-0000-00000000000e'
+    where id = '30000000-0000-0000-0000-0000000000db'$$,
+  'bob cannot hand a request he received to someone else');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000e') = 0,
+  'bob still cannot read erin''s shelf');
+reset role;
+
+select tests.login('00000000-0000-0000-0000-00000000000c');
+update public.friendships set status = 'accepted' where id = '30000000-0000-0000-0000-0000000000ac';
+select tests.ok((select status from public.friendships where id = '30000000-0000-0000-0000-0000000000ac') = 'accepted',
+  'carol can accept alice''s request');
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000a') = 2,
+  'after accepting, carol reads alice''s shelf');
+delete from public.friendships where id = '30000000-0000-0000-0000-0000000000ac';
+select tests.ok((select count(*) from public.user_books where user_id = '00000000-0000-0000-0000-00000000000a') = 0,
+  'after unfriending, carol can no longer read alice''s shelf');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Friendship lookups don't leak other people's friendships
+-- ---------------------------------------------------------------------------
+select tests.ok(to_regprocedure('public.are_friends(uuid, uuid)') is null,
+  'the old are_friends(a, b) lookup is gone');
+select tests.login('00000000-0000-0000-0000-00000000000e');
+select tests.ok(not public.is_friend_of('00000000-0000-0000-0000-00000000000a'),
+  'is_friend_of only answers for the signed-in user');
+reset role;
+select tests.login('00000000-0000-0000-0000-00000000000a');
+select tests.ok(public.is_friend_of('00000000-0000-0000-0000-00000000000b'), 'is_friend_of is true for an accepted friend');
+reset role;
+select tests.anon();
+select tests.throws($$select public.is_friend_of('00000000-0000-0000-0000-00000000000a')$$,
+  'anon cannot call is_friend_of');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Profiles
+-- ---------------------------------------------------------------------------
+select tests.login('00000000-0000-0000-0000-00000000000a');
+select tests.ok((select count(*) from public.profiles) = 5, 'signed-in users can look people up');
+update public.profiles set display_name = 'Mallory' where id = '00000000-0000-0000-0000-00000000000b';
+update public.profiles set display_name = 'Alice A.', shelf_display = 'covers' where id = auth.uid();
+select tests.throws($$update public.profiles set shelf_display = 'stacks' where id = auth.uid()$$,
+  'shelf_display only accepts spines or covers');
+select tests.throws($$update public.profiles set username = 'Not Valid!' where id = auth.uid()$$,
+  'usernames must be lowercase letters, numbers and underscores');
+select tests.throws($$update public.profiles set username = 'bob' where id = auth.uid()$$,
+  'usernames are unique');
+reset role;
+select tests.ok((select display_name is null from public.profiles where id = '00000000-0000-0000-0000-00000000000b'),
+  'alice cannot edit bob''s profile');
+select tests.ok((select shelf_display from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'covers',
+  'alice can change her own shelf style');
+
+-- ---------------------------------------------------------------------------
+-- Shared book catalogue
+-- ---------------------------------------------------------------------------
+select tests.login('00000000-0000-0000-0000-00000000000a');
+insert into public.books (isbn13, title, cover_url)
+  values ('9780439708180', 'Harry Potter', 'https://covers.openlibrary.org/b/id/1-L.jpg');
+select tests.ok(exists (select 1 from public.books where isbn13 = '9780439708180'), 'signed-in users can add an edition');
+select tests.throws($$insert into public.books (title, cover_url) values ('Bad', 'javascript:alert(1)')$$,
+  'cover images must be https URLs');
+select tests.throws($$insert into public.books (title, cover_url) values ('Bad', 'http://example.com/a.jpg')$$,
+  'plain http cover images are rejected');
+select tests.throws($$insert into public.books (isbn13, title) values ('12345', 'Bad')$$,
+  'malformed ISBN-13s are rejected');
+update public.books set title = 'Vandalised' where id = '10000000-0000-0000-0000-000000000001';
+delete from public.books where id = '10000000-0000-0000-0000-000000000001';
+reset role;
+select tests.ok((select title from public.books where id = '10000000-0000-0000-0000-000000000001') = 'Pride and Prejudice',
+  'nobody can edit or delete a catalogue entry');
+
+rollback;
+\echo 'All RLS tests passed.'

@@ -1,0 +1,128 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useLocalSearchParams } from 'expo-router';
+
+import BookScreen from '../../app/book/[isbn]';
+import { lookupIsbn } from '../../lib/bookApi';
+import { addToShelf, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { edition, userBook } from '../../testing/fixtures';
+
+jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn() }));
+jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
+jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));
+jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), lookupIsbn: jest.fn() }));
+jest.mock('../../lib/collection', () => ({
+  addToShelf: jest.fn().mockResolvedValue(undefined),
+  getUserBookByIsbn: jest.fn().mockResolvedValue(null),
+  removeUserBook: jest.fn().mockResolvedValue(undefined),
+  setReadingStatus: jest.fn().mockResolvedValue(undefined),
+  updateUserBook: jest.fn().mockResolvedValue(undefined),
+}));
+
+let mockAuth: { session: { user: { id: string } } | null; loading: boolean };
+const params = (p: Record<string, string>) => (useLocalSearchParams as jest.Mock).mockReturnValue(p);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockAuth = { session: { user: { id: 'alice' } }, loading: false };
+  (getUserBookByIsbn as jest.Mock).mockResolvedValue(null);
+});
+
+describe('book screen', () => {
+  it('looks the ISBN up and shows the edition', async () => {
+    params({ isbn: '9780141439518' });
+    (lookupIsbn as jest.Mock).mockResolvedValue(edition({ edition_name: 'Clothbound Classics' }));
+    await render(<BookScreen />);
+    expect(await screen.findByText('Pride and Prejudice')).toBeOnTheScreen();
+    expect(screen.getByText('Jane Austen')).toBeOnTheScreen();
+    expect(screen.getByText('Clothbound Classics')).toBeOnTheScreen();
+    expect(lookupIsbn).toHaveBeenCalledWith('9780141439518');
+  });
+
+  it('says so when no book matches the ISBN', async () => {
+    params({ isbn: '9780000000002' });
+    (lookupIsbn as jest.Mock).mockResolvedValue(null);
+    await render(<BookScreen />);
+    expect(await screen.findByText('No book found for ISBN 9780000000002.')).toBeOnTheScreen();
+  });
+
+  it('shows an error when the lookup fails', async () => {
+    params({ isbn: '9780141439518' });
+    (lookupIsbn as jest.Mock).mockRejectedValue(new Error('offline'));
+    await render(<BookScreen />);
+    expect(await screen.findByText("Couldn't look up this ISBN.")).toBeOnTheScreen();
+  });
+
+  it('uses the edition handed over from the editions list without a lookup', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition({ title: 'Emma' })) });
+    await render(<BookScreen />);
+    expect(await screen.findByText('Emma')).toBeOnTheScreen();
+    expect(lookupIsbn).not.toHaveBeenCalled();
+  });
+
+  describe('crafted links', () => {
+    it('does not crash on a malformed edition parameter and looks the ISBN up instead', async () => {
+      params({ isbn: '9780141439518', edition: '{"title": "broken' });
+      (lookupIsbn as jest.Mock).mockResolvedValue(edition());
+      await render(<BookScreen />);
+      expect(await screen.findByText('Pride and Prejudice')).toBeOnTheScreen();
+      expect(lookupIsbn).toHaveBeenCalledWith('9780141439518');
+    });
+
+    it('drops an unsafe cover image and extra fields before anything is saved', async () => {
+      const crafted = { ...edition({ title: 'Free Gift Card Inside' }), cover_url: 'javascript:alert(1)', id: 'x' };
+      params({ isbn: '9780141439518', edition: JSON.stringify(crafted) });
+      await render(<BookScreen />);
+      await fireEvent.press(await screen.findByText('Add to library'));
+      const saved = (addToShelf as jest.Mock).mock.calls[0][1];
+      expect(saved.cover_url).toBeNull();
+      expect(saved).not.toHaveProperty('id');
+    });
+  });
+
+  it('asks signed-out visitors to sign in instead of offering shelf buttons', async () => {
+    mockAuth = { session: null, loading: false };
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    await render(<BookScreen />);
+    expect(await screen.findByText('Sign in to add this book to your library or wishlist.')).toBeOnTheScreen();
+    expect(screen.queryByText('Add to library')).toBeNull();
+  });
+
+  it('adds a book the user does not own to their library or wishlist', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    await render(<BookScreen />);
+    await fireEvent.press(await screen.findByText('Add to wishlist'));
+    expect(addToShelf).toHaveBeenCalledWith('alice', edition(), 'wishlist');
+    expect(getUserBookByIsbn).toHaveBeenLastCalledWith('alice', '9780141439518');
+  });
+
+  it('shows the save error and keeps the buttons', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    (addToShelf as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
+    await render(<BookScreen />);
+    await fireEvent.press(await screen.findByText('Add to library'));
+    expect(await screen.findByText('Network request failed')).toBeOnTheScreen();
+    expect(screen.getByText('Add to library')).toBeOnTheScreen();
+  });
+
+  it('moves a wishlist book into the library or removes it', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    (getUserBookByIsbn as jest.Mock).mockResolvedValue(userBook({ id: 'wish-1', shelf: 'wishlist' }));
+    await render(<BookScreen />);
+    expect(await screen.findByText('On your wishlist')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('I got it: move to library'));
+    expect(updateUserBook).toHaveBeenCalledWith('wish-1', { shelf: 'library' });
+    await fireEvent.press(await screen.findByText('Remove from wishlist'));
+    expect(removeUserBook).toHaveBeenCalledWith('wish-1');
+  });
+
+  it('changes the reading status of a library book', async () => {
+    const owned = userBook({ id: 'lib-1', shelf: 'library', reading_status: 'want_to_read' });
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    (getUserBookByIsbn as jest.Mock).mockResolvedValue(owned);
+    await render(<BookScreen />);
+    await fireEvent.press(await screen.findByText('Reading'));
+    expect(setReadingStatus).toHaveBeenCalledWith(owned, 'reading');
+    await fireEvent.press(await screen.findByText('Remove from library'));
+    expect(removeUserBook).toHaveBeenCalledWith('lib-1');
+  });
+});

@@ -1,8 +1,11 @@
+import { toEdition } from './edition';
 import { supabase } from './supabase';
 import type { Book, Edition, ReadingStatus, Shelf, UserBook } from './types';
 
 /** Finds the edition in the shared catalogue, inserting it the first time anyone adds it. */
-async function upsertBook(edition: Edition): Promise<Book> {
+async function upsertBook(input: Edition): Promise<Book> {
+  const edition = toEdition(input);
+  if (!edition) throw new Error('This book is missing its title.');
   if (edition.isbn13) {
     const { data: existing } = await supabase.from('books').select('*').eq('isbn13', edition.isbn13).maybeSingle();
     if (existing) return existing as Book;

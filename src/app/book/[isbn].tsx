@@ -8,6 +8,7 @@ import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn } from '../../lib/bookApi';
 import { addToShelf, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { parseEditionParam } from '../../lib/edition';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { READING_STATUS_LABELS, type Edition, type ReadingStatus, type Shelf, type UserBook } from '../../lib/types';
 
@@ -19,19 +20,20 @@ export default function BookScreen() {
   const userId = session?.user.id;
   const wide = useIsWide();
 
-  const [edition, setEdition] = useState<Edition | null>(editionParam ? JSON.parse(editionParam) : null);
-  const [loading, setLoading] = useState(!editionParam);
+  const [linkedEdition] = useState(() => parseEditionParam(editionParam));
+  const [edition, setEdition] = useState<Edition | null>(linkedEdition);
+  const [loading, setLoading] = useState(!linkedEdition);
   const [owned, setOwned] = useState<UserBook | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (editionParam) return;
+    if (linkedEdition) return;
     lookupIsbn(isbn)
       .then(setEdition)
       .catch(() => setError("Couldn't look up this ISBN."))
       .finally(() => setLoading(false));
-  }, [isbn, editionParam]);
+  }, [isbn, linkedEdition]);
 
   const isbn13 = edition?.isbn13;
   const refreshOwned = useCallback(
