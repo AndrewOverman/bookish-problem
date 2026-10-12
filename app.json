@@ -23,7 +23,7 @@
       "bundler": "metro",
       "output": "single"
     },
-    "scheme": "bookcollector",
+    "scheme": "bookishproblem",
     "plugins": [
       "expo-router",
       [
