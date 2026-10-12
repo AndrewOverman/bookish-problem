@@ -33,23 +33,37 @@ const FRAME = 10;
 const SPINE_GAP = 3;
 const COVER_GAP = 12;
 const COVER_MIN_WIDTH = 96;
+/** The bookcase always shows at least this many shelves, empty ones included. */
+export const MIN_SHELVES = 3;
+/** Height of an empty spine shelf: a typical spine, so empty shelves match full ones. */
+const EMPTY_SPINE_HEIGHT = 164;
 
 type Placed = { item: UserBook; width: number; height: number };
+export type Shelf = { key: string; books: Placed[]; emptyHeight: number };
 
-/** Packs books left to right into shelves that fit the available width. */
-function layoutShelves(items: UserBook[], display: ShelfDisplay, width: number): Placed[][] {
+/** Packs books into shelves, then adds empty shelves until there are at least MIN_SHELVES. */
+export function layoutShelves(items: UserBook[], display: ShelfDisplay, width: number): Shelf[] {
   const inner = width - (SIDE + FRAME) * 2;
   if (inner <= 0) return [];
+  let rows: Placed[][];
+  let emptyHeight = EMPTY_SPINE_HEIGHT;
   if (display === 'covers') {
     const cols = Math.max(3, Math.floor((inner + COVER_GAP) / (COVER_MIN_WIDTH + COVER_GAP)));
     const w = (inner - COVER_GAP * (cols - 1)) / cols;
-    const rows: Placed[][] = [];
+    emptyHeight = w * SHELF_COVER_RATIO;
+    rows = [];
     items.forEach((item, i) => {
       if (i % cols === 0) rows.push([]);
       rows[rows.length - 1].push({ item, width: w, height: w * SHELF_COVER_RATIO });
     });
-    return rows;
+  } else {
+    rows = packSpines(items, inner);
   }
+  while (rows.length < MIN_SHELVES) rows.push([]);
+  return rows.map((books, i) => ({ key: books[0]?.item.id ?? `empty-${i}`, books, emptyHeight }));
+}
+
+function packSpines(items: UserBook[], inner: number): Placed[][] {
   const rows: Placed[][] = [];
   let used = Infinity;
   for (const item of items) {
@@ -78,21 +92,24 @@ export function Bookshelf({ items, loading, onRefresh, emptyText, display, showS
       style={[styles.wall, fitContent && styles.fit]}
       onLayout={onLayout}
       data={shelves}
-      keyExtractor={(row) => row[0].item.id}
+      keyExtractor={(shelf) => shelf.key}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
         <>
           {showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null}
           <View style={styles.crown} />
+          {!loading && width > 0 && visible.length === 0 ? (
+            <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
+          ) : null}
         </>
       }
-      ListEmptyComponent={loading || !width ? null : <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>}
       contentContainerStyle={styles.content}
-      renderItem={({ item: row }) => (
+      renderItem={({ item: shelf }) => (
         <View>
           <View style={[styles.row, { gap: display === 'covers' ? COVER_GAP : SPINE_GAP }]}>
             <Compartment width={width} />
-            {row.map((p) => (
+            {shelf.books.length === 0 ? <View style={{ height: shelf.emptyHeight }} /> : null}
+            {shelf.books.map((p) => (
               <ShelfBook key={p.item.id} placed={p} display={display} />
             ))}
           </View>
@@ -166,7 +183,7 @@ const styles = StyleSheet.create({
   fit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   content: { paddingBottom: 24 },
   crown: { height: 14, backgroundColor: FRAME_WOOD, borderBottomWidth: 3, borderBottomColor: '#5E3E27' },
-  emptyText: { color: '#EADBC6', paddingHorizontal: 24 },
+  emptyText: { color: '#EADBC6', paddingHorizontal: 24, marginTop: 20 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
