@@ -1,4 +1,4 @@
--- Book Collector: initial schema
+-- Bookish Problem: initial schema
 -- Run in the Supabase SQL editor (or `supabase db push`).
 
 -- ---------------------------------------------------------------------------

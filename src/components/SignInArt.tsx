@@ -51,7 +51,7 @@ function Shelf({ scale = 1 }: { scale?: number }) {
 export function SignInHero() {
   return (
     <View style={styles.hero}>
-      <Text style={styles.brand}>Book Collector</Text>
+      <Text style={styles.brand}>Bookish Problem</Text>
       <View style={styles.heroBody}>
         <Text style={styles.heroTitle}>Every book you own, love, and want, on one shelf.</Text>
         <Text style={styles.heroText}>
@@ -68,7 +68,7 @@ export function SignInBadge() {
   return (
     <View style={styles.badge}>
       <Shelf scale={0.32} />
-      <Text style={[styles.brand, { color: colors.primary, fontSize: 18 }]}>Book Collector</Text>
+      <Text style={[styles.brand, { color: colors.primary, fontSize: 18 }]}>Bookish Problem</Text>
     </View>
   );
 }

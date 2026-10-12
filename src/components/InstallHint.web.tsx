@@ -80,8 +80,8 @@ export function InstallHint() {
     <View style={styles.banner}>
       <Text style={styles.text}>
         {mode === 'ios'
-          ? 'Install Book Collector: tap Share, then "Add to Home Screen".'
-          : 'Install Book Collector on your home screen.'}
+          ? 'Install Bookish Problem: tap Share, then "Add to Home Screen".'
+          : 'Install Bookish Problem on your home screen.'}
       </Text>
       {mode === 'prompt' && (
         <Pressable accessibilityRole="button" onPress={install} style={styles.install}>

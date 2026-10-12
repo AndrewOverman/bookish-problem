@@ -125,7 +125,7 @@ export default function SignInScreen() {
       <Button title={signIn ? 'Sign in' : 'Create account'} onPress={submit} loading={loading} />
 
       <Text style={styles.switch}>
-        {signIn ? 'New to Book Collector? ' : 'Already have an account? '}
+        {signIn ? 'New to Bookish Problem? ' : 'Already have an account? '}
         <Text style={styles.switchLink} onPress={() => setMode(signIn ? 'sign-up' : 'sign-in')}>
           {signIn ? 'Create an account' : 'Sign in'}
         </Text>

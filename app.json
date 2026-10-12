@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Book Collector",
-    "slug": "book-collector",
+    "name": "Bookish Problem",
+    "slug": "bookish-problem",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -20,7 +20,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "Book Collector",
+      "name": "Bookish Problem",
       "shortName": "Books",
       "description": "Track your book collection, wishlist and what your friends are reading.",
       "themeColor": "#FBF8F3",
@@ -28,13 +28,13 @@
       "bundler": "metro",
       "output": "single"
     },
-    "scheme": "bookcollector",
+    "scheme": "bookishproblem",
     "plugins": [
       "expo-router",
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Book Collector to use your camera to scan book barcodes.",
+          "cameraPermission": "Allow Bookish Problem to use your camera to scan book barcodes.",
           "recordAudioAndroid": false
         }
       ]
