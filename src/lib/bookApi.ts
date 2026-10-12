@@ -160,7 +160,7 @@ export async function searchWorks(query: string, { limit = 30, prefix = false, s
 
 /** Lists the editions of a work: where special, collector's and signed editions show up. */
 export async function getEditions(workKey: string, authors: string[] = []): Promise<Edition[]> {
-  const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${workKey}/editions.json?limit=100`);
+  const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${encodeURIComponent(workKey)}/editions.json?limit=100`);
   return (data?.entries ?? [])
     .map((e) => fromOLEdition(e, authors))
     .sort((a, b) => Number(Boolean(b.edition_name)) - Number(Boolean(a.edition_name)));
