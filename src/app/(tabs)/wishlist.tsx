@@ -1,5 +1,7 @@
 import { Text } from 'react-native';
 
+import { EmptyState } from '../../components/EmptyState';
+import { PageHeader } from '../../components/layout';
 import { ShelfList } from '../../components/ShelfList';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { ui } from '../../components/theme';
@@ -17,7 +19,14 @@ export default function WishlistScreen() {
       items={items}
       loading={loading}
       onRefresh={reload}
+      header={
+        <PageHeader
+          title="Wishlist"
+          subtitle={items.length ? `${items.length} ${items.length === 1 ? 'book' : 'books'} you'd like to own` : null}
+        />
+      }
       emptyText="Nothing on your wishlist yet. Add books from search or a scan."
+      empty={<EmptyState icon="heart-outline" title="Nothing on your wishlist yet" text="Add books from search or a scan." />}
     />
   );
 }

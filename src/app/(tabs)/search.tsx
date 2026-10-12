@@ -1,8 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
+import { BookGrid } from '../../components/BookGrid';
 import { BookRow } from '../../components/BookRow';
+import { EmptyState } from '../../components/EmptyState';
+import { Page, PageHeader, useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { normalizeIsbn, searchWorks } from '../../lib/bookApi';
 import type { Work } from '../../lib/types';
@@ -29,6 +33,8 @@ export default function SearchScreen() {
   const [error, setError] = useState<string | null>(null);
   const inflight = useRef<AbortController | null>(null);
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wide = useIsWide();
+  const [focused, setFocused] = useState(false);
 
   async function search(q: string, live: boolean) {
     inflight.current?.abort();
@@ -92,30 +98,46 @@ export default function SearchScreen() {
 
   return (
     <View style={ui.screen}>
-      <View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <TextInput
-          style={[ui.input, { flex: 1 }]}
-          placeholder="Title, author or ISBN"
-          placeholderTextColor={colors.muted}
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={submit}
-          returnKeyType="search"
-          autoCorrect={false}
-        />
-        {loading && results.length > 0 ? <ActivityIndicator size="small" color={colors.primary} /> : null}
-      </View>
+      <Page width="wide">
+        <PageHeader title="Search" subtitle="Find any book by title, author or ISBN, then pick your edition." />
+        <View style={[styles.bar, wide && styles.wideBar]}>
+          <View style={[ui.input, styles.field, focused && styles.focused]}>
+            <Ionicons name="search" size={18} color={colors.muted} />
+            <TextInput
+              style={styles.input}
+              placeholder="Title, author or ISBN"
+              placeholderTextColor={colors.muted}
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={submit}
+              // The field draws the focus ring, so the input's own outline is turned off.
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+          </View>
+          {loading && results.length > 0 ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+        </View>
+      </Page>
       {loading && results.length === 0 ? (
         <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
       ) : (
-        <FlatList
+        <BookGrid
           data={results}
           keyExtractor={(w) => w.key}
-          ListEmptyComponent={
-            <Text style={ui.empty}>{error ?? (searched ? 'No books found.' : 'Search millions of books on Open Library.')}</Text>
+          empty={
+            error ? (
+              <EmptyState icon="cloud-offline-outline" title="Search is unavailable" text={error} />
+            ) : searched ? (
+              <EmptyState icon="book-outline" title="No books found" text="Try a different spelling, an author's name or an ISBN." />
+            ) : (
+              <EmptyState icon="search-outline" title="Search millions of books" text="Results come from Open Library." />
+            )
           }
-          renderItem={({ item }) => (
+          renderItem={(item, card) => (
             <BookRow
+              variant={card ? 'card' : 'row'}
               title={item.title}
               authors={item.authors}
               coverUrl={item.coverUrl}
@@ -133,3 +155,11 @@ export default function SearchScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: { padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wideBar: { paddingHorizontal: 0, paddingTop: 0, maxWidth: 680 },
+  field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0 },
+  input: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text, outlineWidth: 0 },
+  focused: { borderColor: colors.primary },
+});

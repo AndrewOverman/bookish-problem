@@ -23,6 +23,8 @@ type Props = {
   emptyText: string;
   display: ShelfDisplay;
   showStatusFilter?: boolean;
+  /** Shrink the bookcase to its shelves instead of filling the screen (wide screens). */
+  fitContent?: boolean;
 };
 
 const SIDE = 10;
@@ -63,7 +65,7 @@ function layoutShelves(items: UserBook[], display: ShelfDisplay, width: number):
 }
 
 /** A library drawn as wooden shelves of books, as spines or covers. Tapping a book opens it. */
-export function Bookshelf({ items, loading, onRefresh, emptyText, display, showStatusFilter }: Props) {
+export function Bookshelf({ items, loading, onRefresh, emptyText, display, showStatusFilter, fitContent }: Props) {
   const [width, setWidth] = useState(0);
   const [filter, setFilter] = useState<StatusFilterValue>('all');
   const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);
@@ -73,7 +75,7 @@ export function Bookshelf({ items, loading, onRefresh, emptyText, display, showS
 
   return (
     <FlatList
-      style={styles.wall}
+      style={[styles.wall, fitContent && styles.fit]}
       onLayout={onLayout}
       data={shelves}
       keyExtractor={(row) => row[0].item.id}
@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
     borderRightWidth: FRAME,
     borderColor: FRAME_WOOD,
   },
+  fit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   content: { paddingBottom: 24 },
   crown: { height: 14, backgroundColor: FRAME_WOOD, borderBottomWidth: 3, borderBottomColor: '#5E3E27' },
   emptyText: { color: '#EADBC6', paddingHorizontal: 24 },
