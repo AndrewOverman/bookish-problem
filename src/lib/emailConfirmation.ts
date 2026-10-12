@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase';
 
 /**
- * Where the confirmation email sends people back to: bookishproblem://auth/callback in builds,
+ * Where the confirmation email sends people back to: bookcollector://auth/callback in builds,
  * exp://…/--/auth/callback in Expo Go, and <site>/auth/callback on the web.
  * Each form must be on the Supabase project's Redirect URLs allow list.
  */
