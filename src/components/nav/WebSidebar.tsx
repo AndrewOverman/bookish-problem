@@ -22,9 +22,9 @@ export function WebSidebar({ state, navigation, compact }: Props) {
 
   return (
     <View style={[styles.panel, compact ? styles.panelCompact : styles.panelFull]} role="navigation">
-      <Pressable onPress={() => press('index')} accessibilityLabel="Book Collector, go to Library" style={styles.brand}>
+      <Pressable onPress={() => press('index')} accessibilityLabel="Bookish Problem, go to Library" style={styles.brand}>
         <BrandMark />
-        {!compact && <Text style={styles.brandText}>Book Collector</Text>}
+        {!compact && <Text style={styles.brandText}>Bookish Problem</Text>}
       </Pressable>
 
       <View style={styles.items}>
