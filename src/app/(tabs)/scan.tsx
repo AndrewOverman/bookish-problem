@@ -5,6 +5,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { colors, ui } from '../../components/theme';
+import '../../lib/barcodeWasm';
 import { normalizeIsbn } from '../../lib/bookApi';
 
 export default function ScanScreen() {

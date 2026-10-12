@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { InstallHint } from '../components/InstallHint';
 import { colors } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
 
@@ -8,6 +9,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="dark" />
+      <InstallHint />
       <Stack
         screenOptions={{
           headerTintColor: colors.primary,

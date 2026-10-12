@@ -20,6 +20,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
+      "name": "Book Collector",
+      "shortName": "Books",
+      "description": "Track your book collection, wishlist and what your friends are reading.",
+      "themeColor": "#FBF8F3",
+      "backgroundColor": "#FBF8F3",
       "bundler": "metro",
       "output": "single"
     },
