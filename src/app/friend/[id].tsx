@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Bookshelf } from '../../components/bookshelf/Bookshelf';
+import { Page, useIsWide } from '../../components/layout';
 import { ShelfList } from '../../components/ShelfList';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
@@ -20,6 +21,7 @@ export default function FriendScreen() {
   // Friends' shelves are drawn the way the viewer likes their own.
   const { session } = useAuth();
   const { display } = useShelfDisplay(session?.user.id);
+  const wide = useIsWide();
 
   useEffect(() => {
     getProfile(id).then(setProfile);
@@ -30,26 +32,37 @@ export default function FriendScreen() {
   return (
     <View style={ui.screen}>
       <Stack.Screen options={{ title: name }} />
-      <View style={styles.tabs}>
-        {(['library', 'wishlist'] as Shelf[]).map((s) => (
-          <Pressable key={s} onPress={() => setShelf(s)} style={[styles.tab, shelf === s && styles.tabActive]}>
-            <Text style={[ui.body, shelf === s && { color: colors.primary, fontWeight: '700' }]}>
-              {s === 'library' ? 'Library' : 'Wishlist'}
-            </Text>
-          </Pressable>
-        ))}
+      <View style={styles.tabBar}>
+        <Page width="wide" style={styles.tabs}>
+          {(['library', 'wishlist'] as Shelf[]).map((s) => (
+            <Pressable
+              key={s}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: shelf === s }}
+              onPress={() => setShelf(s)}
+              style={[styles.tab, wide && styles.wideTab, shelf === s && styles.tabActive]}
+            >
+              <Text style={[ui.body, shelf === s && { color: colors.primary, fontWeight: '700' }]}>
+                {s === 'library' ? 'Library' : 'Wishlist'}
+              </Text>
+            </Pressable>
+          ))}
+        </Page>
       </View>
       {error ? (
         <Text style={ui.empty}>{error}</Text>
       ) : shelf === 'library' ? (
-        <Bookshelf
-          items={items}
-          loading={loading}
-          onRefresh={reload}
-          display={display}
-          showStatusFilter
-          emptyText={`${name} hasn't added any books yet.`}
-        />
+        <Page width="wide" style={[styles.shelf, wide && styles.wideShelf]}>
+          <Bookshelf
+            items={items}
+            loading={loading}
+            onRefresh={reload}
+            display={display}
+            showStatusFilter
+            fitContent={wide}
+            emptyText={`${name} hasn't added any books yet.`}
+          />
+        </Page>
       ) : (
         <ShelfList items={items} loading={loading} onRefresh={reload} readOnly emptyText={`${name}'s wishlist is empty.`} />
       )}
@@ -58,7 +71,12 @@ export default function FriendScreen() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border },
+  tabBar: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  tabs: { flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 12 },
+  // On wide screens the tabs sit at the left edge of the content instead of splitting the full width.
+  wideTab: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 20, marginBottom: -1 },
+  shelf: { flex: 1 },
+  wideShelf: { paddingTop: 24, paddingBottom: 32 },
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.primary },
 });

@@ -1,4 +1,4 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type PressableStateCallbackType } from 'react-native';
 
 import { colors } from './theme';
 
@@ -9,20 +9,34 @@ type Props = {
   meta?: string | null;
   badge?: string | null;
   onPress?: () => void;
+  /** `row` is a full-width list row (phones); `card` is a bordered tile for the wide-screen grid. */
+  variant?: 'row' | 'card';
 };
 
-export function BookRow({ title, authors, coverUrl, meta, badge, onPress }: Props) {
+/** react-native-web adds `hovered` to the Pressable state. */
+type PressState = PressableStateCallbackType & { hovered?: boolean };
+
+export function BookRow({ title, authors, coverUrl, meta, badge, onPress, variant = 'row' }: Props) {
+  const card = variant === 'card';
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed, hovered }: PressState) => [
+        card ? styles.card : styles.row,
+        card && hovered && onPress && styles.cardHovered,
+        pressed && { opacity: 0.7 },
+      ]}
+    >
       {coverUrl ? (
-        <Image source={{ uri: coverUrl }} style={styles.cover} />
+        <Image source={{ uri: coverUrl }} style={[styles.cover, card && styles.cardCover]} />
       ) : (
-        <View style={[styles.cover, styles.placeholder]}>
+        <View style={[styles.cover, card && styles.cardCover, styles.placeholder]}>
           <Text style={styles.placeholderText}>{title.slice(0, 1)}</Text>
         </View>
       )}
       <View style={styles.text}>
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={[styles.title, card && styles.cardTitle]} numberOfLines={2}>
           {title}
         </Text>
         {authors.length > 0 && (
@@ -46,11 +60,30 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  card: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 16,
+    padding: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+  },
+  cardHovered: {
+    borderColor: '#D6C3B0',
+    shadowColor: colors.ink,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
   cover: { width: 52, height: 78, borderRadius: 4, backgroundColor: colors.border },
+  cardCover: { width: 72, height: 108 },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
   placeholderText: { fontSize: 22, fontWeight: '700', color: colors.muted },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 16, fontWeight: '600', color: colors.text },
+  cardTitle: { fontSize: 17, lineHeight: 22, marginBottom: 2 },
   authors: { fontSize: 14, color: colors.muted },
   meta: { fontSize: 13, color: colors.muted },
   badge: {
