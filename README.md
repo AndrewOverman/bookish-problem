@@ -13,7 +13,7 @@ npm run web            # browser
 npm start              # then open on a phone (development build or Expo Go)
 ```
 
-Set up the database by running `supabase/migrations/0001_init.sql` in your Supabase project's SQL editor.
+Set up the database by running each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_shelf_display.sql`, `0003_security_hardening.sql`, ...) in your Supabase project's SQL editor.
 
 ## Install on a phone without the app stores
 
@@ -27,6 +27,13 @@ It opens full screen with its own icon. The camera only works over HTTPS (or on 
 ## Checks
 
 ```bash
+npm test             # unit and screen tests (Jest + React Native Testing Library)
+npm run test:db      # database security (Row Level Security) tests
 npm run typecheck
+npm run lint
 npm run build:web
 ```
+
+`npm test` mocks Supabase and the book APIs, so it needs no network or credentials. Tests live next to the code in `__tests__/` folders, and screen tests in `src/__tests__/screens/` (files in `src/app/` are routes).
+
+`npm run test:db` runs `supabase/tests/*_test.sql` against a throwaway local Postgres with every migration applied. It checks who can read and change libraries, wishlists, friendships, profiles and the book catalogue, and never touches your Supabase project. It needs Postgres installed (macOS: `brew install postgresql@16`); set `PG_BIN` if `initdb` isn't on your PATH.
