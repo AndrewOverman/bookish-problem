@@ -30,8 +30,8 @@ type Props = {
 const SIDE = 10;
 /** Width of the bookcase's side panels. */
 const FRAME = 10;
-const SPINE_GAP = 3;
-const COVER_GAP = 12;
+export const SPINE_GAP = 3;
+export const COVER_GAP = 12;
 const COVER_MIN_WIDTH = 96;
 /** The bookcase always shows at least this many shelves, empty ones included. */
 export const MIN_SHELVES = 3;

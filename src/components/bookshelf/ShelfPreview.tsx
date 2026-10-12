@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+
+import type { Book, ShelfDisplay } from '../../lib/types';
+import { CoverFace, SpineFace } from './BookFaces';
+import { COVER_GAP, SPINE_GAP } from './Bookshelf';
+import { bookLook, SHELF_COVER_RATIO } from './bookLook';
+
+const classic = (title: string, author: string, isbn13: string, page_count: number): Book => ({
+  id: isbn13,
+  isbn13,
+  isbn10: null,
+  title,
+  subtitle: null,
+  authors: [author],
+  publisher: null,
+  published_date: null,
+  edition_name: null,
+  format: null,
+  page_count,
+  cover_url: `https://covers.openlibrary.org/b/isbn/${isbn13}-M.jpg?default=false`,
+  work_key: null,
+  open_library_key: null,
+  google_books_id: null,
+});
+
+// Well-known books, so the preview reads like a real shelf.
+const CLASSICS = [
+  classic('The Great Gatsby', 'F. Scott Fitzgerald', '9780743273565', 180),
+  classic('A Court of Thorns and Roses', 'Sarah J. Maas', '9781635575569', 448),
+  classic("Harry Potter and the Sorcerer's Stone", 'J.K. Rowling', '9780590353427', 309),
+  classic('Pride and Prejudice', 'Jane Austen', '9780141439518', 480),
+  classic('To Kill a Mockingbird', 'Harper Lee', '9780061120084', 336),
+  classic('1984', 'George Orwell', '9780451524935', 328),
+  classic('The Hobbit', 'J.R.R. Tolkien', '9780547928227', 300),
+  classic('Jane Eyre', 'Charlotte Brontë', '9780141441146', 532),
+  classic('The Catcher in the Rye', 'J.D. Salinger', '9780316769488', 277),
+  classic('Little Women', 'Louisa May Alcott', '9780147514011', 449),
+  classic('Fahrenheit 451', 'Ray Bradbury', '9781451673319', 249),
+];
+
+/** The preview is the library shelf drawn at this fraction of its real size. */
+const SCALE = 0.6;
+/** Cover width on a phone-width library shelf (three across). */
+const COVER_WIDTH = 104;
+const SPINE_ROW = Math.max(...CLASSICS.map((b) => bookLook(b).height));
+const COVER_ROW = COVER_WIDTH * SHELF_COVER_RATIO;
+const HEADROOM = 16;
+
+/**
+ * One shelf of real books in the given style, drawn with the library's own book faces
+ * and sizes, then scaled down so it fits in a settings card.
+ */
+export function ShelfPreview({ display }: { display: ShelfDisplay }) {
+  const [width, setWidth] = useState(0);
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const rowHeight = (display === 'covers' ? COVER_ROW : SPINE_ROW) + HEADROOM;
+
+  return (
+    <View onLayout={onLayout} style={styles.case} accessible={false} importantForAccessibility="no-hide-descendants">
+      <View style={[styles.back, { height: rowHeight * SCALE }]}>
+        <View style={styles.shade} />
+        {width ? (
+          <View
+            style={[
+              styles.row,
+              {
+                width: width / SCALE,
+                height: rowHeight,
+                gap: display === 'covers' ? COVER_GAP : SPINE_GAP,
+                transform: [{ scale: SCALE }],
+              },
+            ]}
+          >
+            {display === 'covers'
+              ? CLASSICS.map((b) => <CoverFace key={b.id} book={b} width={COVER_WIDTH} height={COVER_ROW} />)
+              : CLASSICS.map((b) => {
+                  const { thickness, height } = bookLook(b);
+                  return <SpineFace key={b.id} book={b} width={thickness} height={height} />;
+                })}
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.plank} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  case: { borderRadius: 8, overflow: 'hidden', borderWidth: 4, borderBottomWidth: 0, borderColor: '#7A5235' },
+  back: { backgroundColor: '#4E3423', overflow: 'hidden' },
+  shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: 'rgba(0,0,0,0.25)' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingHorizontal: 10,
+    transformOrigin: 'top left',
+  },
+  plank: { height: 8, backgroundColor: '#9A6A43', borderTopWidth: 2, borderTopColor: '#B9875C' },
+});
