@@ -1,0 +1,153 @@
+# After every merge to main, Claude runs a security and vulnerability scan
+# (fixing what it finds), then writes tests for the merged changes and updates
+# affected existing tests. Results land in one PR; nothing is pushed to main.
+#
+# Setup (one time):
+#   Add ONE of these repository secrets (Settings > Secrets and variables > Actions):
+#     CLAUDE_CODE_OAUTH_TOKEN  - from `claude setup-token` (uses your Claude subscription)
+#     ANTHROPIC_API_KEY        - from console.anthropic.com (billed per use)
+#   The Claude GitHub App must be installed on this repo (it already is).
+
+name: Post-merge security scan and QA tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - ".github/**"
+      - "**/*.md"
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: "Scan changes since this commit (leave empty to scan all of main)"
+        required: false
+        default: ""
+
+concurrency:
+  group: post-merge-security-qa
+  cancel-in-progress: false
+
+jobs:
+  scan-and-test:
+    # Don't re-run on merges of this workflow's own PRs.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!contains(github.event.head_commit.message, '[post-merge-qa]') &&
+       !contains(github.event.head_commit.message, 'claude/post-merge-'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - name: Check for Claude credentials
+        id: auth
+        env:
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$OAUTH" ] && [ -z "$API_KEY" ]; then
+            echo "::warning::Add a CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY repository secret to enable the post-merge scan."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v6
+        if: steps.auth.outputs.ok == 'true'
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        if: steps.auth.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.auth.outputs.ok == 'true'
+        run: npm ci
+
+      - name: Work out the commit range
+        if: steps.auth.outputs.ok == 'true'
+        id: range
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          INPUT_BASE: ${{ inputs.base_sha }}
+        run: |
+          base=""
+          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            base="$BEFORE"
+          elif [ "$EVENT" = "workflow_dispatch" ] && [ -n "$INPUT_BASE" ]; then
+            base="$INPUT_BASE"
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.auth.outputs.ok == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            HEAD (just merged to main): ${{ steps.range.outputs.head }}
+            BASE (previous main): ${{ steps.range.outputs.base || 'none - scan the whole repository as a baseline' }}
+
+            This is an Expo SDK 57 + TypeScript + Expo Router app (routes in src/app) with a
+            Supabase backend (SQL migrations and row-level security in supabase/migrations) and
+            Open Library / Google Books lookups (src/lib/bookApi.ts). Follow AGENTS.md.
+            Dependencies are already installed. `npx expo install` may not work here; when
+            adding Expo-managed packages, take versions from node_modules/expo/bundledNativeModules.json.
+
+            Start by reading `git log --oneline BASE..HEAD` and `git diff BASE..HEAD` (or the whole
+            repo if there is no BASE) and the merged PRs (`gh pr list --state merged --search <sha>`).
+
+            ## Step 1: act as a security administrator
+            Run a full security and vulnerability scan. Look closely at the changed code and broadly
+            at the rest of the repo:
+            - Dependencies: `npm audit`. Fix with compatible upgrades only.
+            - Secrets: nothing committed. Only the EXPO_PUBLIC_ Supabase URL and anon key are meant
+              to be public; a service_role key in client code is critical. .env stays gitignored.
+            - Supabase: RLS is enabled on every table; users can only write their own rows; friends
+              can read user_books only when the friendship is accepted; pending requests leak
+              nothing; nobody can accept a request they sent or edit another user's profile;
+              SECURITY DEFINER functions set search_path and can't be abused.
+            - App code: auth and session handling, deep-link and redirect validation, input
+              validation, encodeURIComponent on external API URLs, no sensitive data in logs,
+              safe AsyncStorage use, no eval or dangerouslySetInnerHTML on web.
+            Fix every real issue. For each, trace a realistic path; skip far-fetched ones and say why.
+            Commit the security fixes as their own commit(s) before any test work.
+
+            ## Step 2: act as a QA / senior engineer
+            - If there is no test setup yet, add one: jest-expo and @testing-library/react-native
+              compatible with Expo SDK 57, a "test" npm script and jest config. Put SQL/RLS tests in
+              supabase/tests (runnable with `supabase test db`) and document how to run them in
+              README.md. Set up `npx expo lint` if there is no lint config.
+            - Write extensive tests for every feature or change in the range: happy paths, edge
+              cases, error states, and the security properties above (non-friend and pending friend
+              can't read, accepted friend can). Mock Supabase and network calls.
+            - Update existing tests the changes affect. Never skip, disable or delete tests to get green.
+            - `npm test`, `npx tsc --noEmit` and `npx expo lint` must all pass before you push.
+
+            ## Step 3: deliver
+            - Create branch claude/post-merge-${{ steps.range.outputs.short }} from HEAD, push it,
+              and open ONE pull request into main with `gh pr create`. Never push to main.
+            - Title: "[post-merge-qa] Security fixes and tests through ${{ steps.range.outputs.short }}"
+            - Body: a "Before:" and "After:" paragraph; the security findings (severity, file:line,
+              fix) or "No security issues found"; the test files added or updated and what they
+              cover; anything the owner must do by hand (for example running a new migration in the
+              Supabase dashboard); and the line "Scanned through: ${{ steps.range.outputs.head }}".
+            - Commit messages: a short title, a blank line, then a bulleted summary.
+            - Request a review from @${{ github.repository_owner }} (`gh pr edit --add-reviewer`)
+              and assign them (`--add-assignee`).
+            - If nothing at all needed changing and no tests were worth adding, open no PR and just
+              print a summary.
+          claude_args: |
+            --max-turns 150
+            --allowedTools "Read,Write,Edit,Glob,Grep,TodoWrite,WebFetch,Bash(git:*),Bash(gh pr:*),Bash(gh api:*),Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*)"
