@@ -31,9 +31,11 @@ export default function BookScreen() {
       .finally(() => setLoading(false));
   }, [isbn, editionParam]);
 
-  const refreshOwned = useCallback(async () => {
-    if (userId && edition?.isbn13) setOwned(await getUserBookByIsbn(userId, edition.isbn13));
-  }, [userId, edition?.isbn13]);
+  const isbn13 = edition?.isbn13;
+  const refreshOwned = useCallback(
+    () => (userId && isbn13 ? getUserBookByIsbn(userId, isbn13).then(setOwned) : Promise.resolve()),
+    [userId, isbn13],
+  );
 
   useEffect(() => {
     refreshOwned();

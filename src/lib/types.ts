@@ -57,3 +57,6 @@ export type Profile = {
   display_name: string | null;
   avatar_url: string | null;
 };
+
+/** How bookshelves are drawn: book spines (default) or front covers. */
+export type ShelfDisplay = 'spines' | 'covers';
