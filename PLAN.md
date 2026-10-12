@@ -76,4 +76,4 @@ Scanning needs a development build (`npx expo run:ios` / `run:android` or `eas b
 
 - Supabase OK, or would you rather back this with Laravel like your other app?
 - Should friends see *everything*, or should each user be able to mark items/lists private?
-- Where should the code live? (A new GitHub repo, e.g. `AndrewOverman/book-collector`, when you're ready.)
+- Where should the code live? (A new GitHub repo, `AndrewOverman/bookish-problem`, when you're ready.)
