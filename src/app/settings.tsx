@@ -1,33 +1,13 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { CoverFace, SpineFace } from '../components/bookshelf/BookFaces';
+import { ShelfPreview } from '../components/bookshelf/ShelfPreview';
 import { pageStyle, useIsWide } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
 import { colors, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { useShelfDisplay } from '../lib/preferences';
-import type { Book, ShelfDisplay } from '../lib/types';
-
-// Placeholder books for the little previews on each option.
-const sample = (title: string, isbn13: string, page_count: number): Book => ({
-  id: isbn13,
-  isbn13,
-  isbn10: null,
-  title,
-  subtitle: null,
-  authors: ['A. Author'],
-  publisher: null,
-  published_date: null,
-  edition_name: null,
-  format: null,
-  page_count,
-  cover_url: null,
-  work_key: null,
-  open_library_key: null,
-  google_books_id: null,
-});
-const SAMPLES = [sample('Dune', '1', 600), sample('Emma', '2', 380), sample('Kindred', '3', 260)];
+import type { ShelfDisplay } from '../lib/types';
 
 const OPTIONS: { value: ShelfDisplay; title: string; detail: string }[] = [
   { value: 'spines', title: 'Spines', detail: 'Books stand side by side, showing their spines.' },
@@ -64,16 +44,8 @@ export default function SettingsScreen() {
             accessibilityState={{ checked: selected }}
             style={[ui.card, styles.option, selected && styles.selected]}
           >
-            <View style={styles.preview}>
-              {SAMPLES.map((b) =>
-                o.value === 'spines' ? (
-                  <SpineFace key={b.id} book={b} width={18 + (b.page_count ?? 0) / 40} height={64} />
-                ) : (
-                  <CoverFace key={b.id} book={b} width={40} height={60} />
-                ),
-              )}
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <ShelfPreview display={o.value} />
+            <View style={{ gap: 2 }}>
               <Text style={[ui.body, { fontWeight: '700' }]}>{o.title}</Text>
               <Text style={ui.subtitle}>{o.detail}</Text>
             </View>
@@ -88,7 +60,6 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   wideContent: { paddingTop: 32 },
   heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  option: { gap: 12 },
   selected: { borderColor: colors.primary, borderWidth: 2 },
-  preview: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, width: 132 },
 });

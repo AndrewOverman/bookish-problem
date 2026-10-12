@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { Book } from '../../lib/types';
@@ -35,10 +36,13 @@ export function SpineFace({ book, width, height, style }: FaceProps) {
 /** The front of a book: its cover image, or a cloth cover with the title when there isn't one. */
 export function CoverFace({ book, width, height, style }: FaceProps) {
   const { cloth, foil } = bookLook(book);
-  if (book.cover_url) {
+  // A cover that fails to load (missing, or offline) falls back to the cloth cover.
+  const [failed, setFailed] = useState<string | null>(null);
+  if (book.cover_url && failed !== book.cover_url) {
+    const uri = book.cover_url;
     return (
       <View style={[styles.cover, { width, height, backgroundColor: cloth }, style]}>
-        <Image source={{ uri: book.cover_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={{ uri }} onError={() => setFailed(uri)} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <View style={styles.hinge} />
       </View>
     );
