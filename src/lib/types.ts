@@ -48,6 +48,8 @@ export type UserBook = {
   started_at: string | null;
   finished_at: string | null;
   notes: string | null;
+  /** The collector's own labels. Missing until migration 0004 has run. */
+  tags?: string[];
   books: Book;
 };
 
@@ -58,5 +60,5 @@ export type Profile = {
   avatar_url: string | null;
 };
 
-/** How bookshelves are drawn: book spines (default) or front covers. */
-export type ShelfDisplay = 'spines' | 'covers';
+/** How libraries are drawn: shelves of book spines (default), shelves of front covers, or a list. */
+export type ShelfDisplay = 'spines' | 'covers' | 'list';

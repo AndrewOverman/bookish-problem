@@ -16,7 +16,7 @@ async function fetchShelfDisplay(userId: string): Promise<ShelfDisplay> {
   const { data, error } = await supabase.from('profiles').select('shelf_display').eq('id', userId).maybeSingle();
   // Before migration 0002 runs the column doesn't exist; fall back to spines.
   if (error || !data) return 'spines';
-  return data.shelf_display === 'covers' ? 'covers' : 'spines';
+  return data.shelf_display === 'covers' || data.shelf_display === 'list' ? data.shelf_display : 'spines';
 }
 
 /** The signed-in user's bookshelf style, saved on their profile. */

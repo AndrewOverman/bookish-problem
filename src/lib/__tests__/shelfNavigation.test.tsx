@@ -61,6 +61,13 @@ describe('useShelfDisplay', () => {
     );
   });
 
+  it('loads the list style', async () => {
+    mock.respond('profiles', { data: { shelf_display: 'list' } });
+    const user = newUser();
+    const { result } = await renderHook(() => useShelfDisplay(user));
+    await waitFor(() => expect(result.current.display).toBe('list'));
+  });
+
   it.each([
     ['the column is missing (migration 0002 not run)', { error: new Error('column does not exist') }],
     ['there is no profile', { data: null }],

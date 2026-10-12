@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { Book, ShelfDisplay } from '../../lib/types';
+import { colors } from '../theme';
 import { CoverFace, SpineFace } from './BookFaces';
+import { BookListRow, THUMB_HEIGHT } from './BookList';
 import { COVER_GAP, SPINE_GAP } from './Bookshelf';
 import { bookLook, SHELF_COVER_RATIO } from './bookLook';
 
@@ -47,11 +49,24 @@ const SPINE_ROW = Math.max(...CLASSICS.map((b) => bookLook(b).height));
 const COVER_ROW = COVER_WIDTH * SHELF_COVER_RATIO;
 const HEADROOM = 16;
 
+// What a few list rows might say: a rating and the collector's own tags.
+const LIST_ROWS = [
+  { book: CLASSICS[0], rating: 5, tags: ['favorite', 'signed'] },
+  { book: CLASSICS[2], rating: 4, tags: ['book club'] },
+  { book: CLASSICS[3], rating: null, tags: [] },
+];
+/** Rough height of one list row, used until the real rows have been measured. */
+const LIST_ROW = THUMB_HEIGHT + 24;
+
 /**
  * One shelf of real books in the given style, drawn with the library's own book faces
  * and sizes, then scaled down so it fits in a settings card.
  */
 export function ShelfPreview({ display }: { display: ShelfDisplay }) {
+  return display === 'list' ? <ListPreview /> : <BookcasePreview display={display} />;
+}
+
+function BookcasePreview({ display }: { display: 'spines' | 'covers' }) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const rowHeight = (display === 'covers' ? COVER_ROW : SPINE_ROW) + HEADROOM;
@@ -86,6 +101,34 @@ export function ShelfPreview({ display }: { display: ShelfDisplay }) {
   );
 }
 
+/** A few rows of the list view, drawn with the library's own row and scaled like the shelves. */
+function ListPreview() {
+  const [width, setWidth] = useState(0);
+  // Layout sizes are measured before the scale is applied.
+  const [rowsHeight, setRowsHeight] = useState(LIST_ROWS.length * LIST_ROW);
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+
+  return (
+    <View
+      onLayout={onLayout}
+      style={[styles.listCase, { height: rowsHeight * SCALE }]}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      {width ? (
+        <View
+          onLayout={(e) => setRowsHeight(e.nativeEvent.layout.height)}
+          style={[styles.listRows, { width: width / SCALE, transform: [{ scale: SCALE }] }]}
+        >
+          {LIST_ROWS.map((r) => (
+            <BookListRow key={r.book.id} book={r.book} rating={r.rating} tags={r.tags} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   case: { borderRadius: 8, overflow: 'hidden', borderWidth: 4, borderBottomWidth: 0, borderColor: '#7A5235' },
   back: { backgroundColor: '#4E3423', overflow: 'hidden' },
@@ -97,4 +140,6 @@ const styles = StyleSheet.create({
     transformOrigin: 'top left',
   },
   plank: { height: 8, backgroundColor: '#9A6A43', borderTopWidth: 2, borderTopColor: '#B9875C' },
+  listCase: { borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
+  listRows: { transformOrigin: 'top left' },
 });

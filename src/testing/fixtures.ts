@@ -35,6 +35,7 @@ export function userBook(overrides: Partial<UserBook> = {}): UserBook {
     started_at: null,
     finished_at: null,
     notes: null,
+    tags: [],
     books: book(),
     ...overrides,
   };

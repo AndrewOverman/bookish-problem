@@ -1,0 +1,147 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRef, useState, type Ref } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+
+import { openShelfBook } from '../../lib/openBook';
+import { READING_STATUS_LABELS, type Book, type UserBook } from '../../lib/types';
+import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
+import { colors, ui } from '../theme';
+import { CoverFace } from './BookFaces';
+
+type Props = {
+  items: UserBook[];
+  loading: boolean;
+  onRefresh: () => void;
+  emptyText: string;
+  showStatusFilter?: boolean;
+  fitContent?: boolean;
+};
+
+export const THUMB_WIDTH = 48;
+export const THUMB_HEIGHT = 72;
+
+/** A library drawn as a list: cover thumbnail, title, author, rating and tags. Tapping a row opens the book. */
+export function BookList({ items, loading, onRefresh, emptyText, showStatusFilter, fitContent }: Props) {
+  const [filter, setFilter] = useState<StatusFilterValue>('all');
+  const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);
+
+  return (
+    <FlatList
+      style={[styles.list, fitContent && styles.fit]}
+      data={visible}
+      keyExtractor={(item) => item.id}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
+      ListHeaderComponent={
+        showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null
+      }
+      ListEmptyComponent={loading ? null : <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>}
+      renderItem={({ item }) => <ListBook item={item} />}
+    />
+  );
+}
+
+function ListBook({ item }: { item: UserBook }) {
+  const thumb = useRef<View>(null);
+  const book = item.books;
+  const tags = item.tags ?? [];
+  const label = [
+    book.title,
+    book.authors.join(', '),
+    item.shelf === 'library' ? READING_STATUS_LABELS[item.reading_status] : null,
+    item.rating ? `${item.rating} out of 5 stars` : null,
+    tags.length ? `Tags: ${tags.join(', ')}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  // The book screen grows out of the thumbnail, the same way it grows out of a cover on the shelf.
+  const open = () => {
+    const node = thumb.current;
+    if (!node) return openShelfBook(item, null, 'covers');
+    node.measureInWindow((x, y, w, h) => openShelfBook(item, { x, y, width: w, height: h }, 'covers'));
+  };
+
+  return (
+    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={label}>
+      {({ pressed }) => (
+        <BookListRow book={book} rating={item.rating} tags={tags} pressed={pressed} thumbRef={thumb} />
+      )}
+    </Pressable>
+  );
+}
+
+type RowProps = {
+  book: Book;
+  rating: number | null;
+  tags: string[];
+  pressed?: boolean;
+  thumbRef?: Ref<View>;
+};
+
+/** One row of the list view. Also drawn, scaled down, in the Settings preview. */
+export function BookListRow({ book, rating, tags, pressed, thumbRef }: RowProps) {
+  return (
+    <View style={[styles.row, pressed && styles.pressed]}>
+      <View ref={thumbRef} collapsable={false}>
+        <CoverFace book={book} width={THUMB_WIDTH} height={THUMB_HEIGHT} />
+      </View>
+      <View style={styles.text}>
+        <Text numberOfLines={2} style={styles.title}>
+          {book.title}
+        </Text>
+        {book.authors.length ? (
+          <Text numberOfLines={1} style={styles.author}>
+            {book.authors.join(', ')}
+          </Text>
+        ) : null}
+        {rating ? (
+          <View style={styles.stars}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Ionicons key={n} name={n <= rating ? 'star' : 'star-outline'} size={14} color={colors.primary} />
+            ))}
+          </View>
+        ) : null}
+        {tags.length ? (
+          <View style={styles.tags}>
+            {tags.map((t) => (
+              <Text key={t} numberOfLines={1} style={styles.tag}>
+                {t}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { flex: 1, backgroundColor: colors.background },
+  fit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
+  emptyText: { paddingHorizontal: 24, marginTop: 24 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  pressed: { backgroundColor: colors.tint },
+  text: { flex: 1, gap: 4 },
+  title: { fontSize: 16, fontWeight: '700', color: colors.text },
+  author: { fontSize: 14, color: colors.muted },
+  stars: { flexDirection: 'row', gap: 2, marginTop: 2 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  tag: {
+    fontSize: 12,
+    color: colors.primary,
+    backgroundColor: colors.tint,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
+});
