@@ -24,6 +24,12 @@ The web build is an installable web app. Host the output of `npm run build:web` 
 
 It opens full screen with its own icon. The camera only works over HTTPS (or on localhost).
 
+So the sign-up confirmation email opens the app, add these under Authentication > URL Configuration > Redirect URLs in Supabase:
+
+- `bookishproblem://**` (development and store builds)
+- `exp://**` (Expo Go)
+- `http://localhost:8081/**` (web while developing), plus your deployed web URL followed by `/**`
+
 ## Checks
 
 ```bash

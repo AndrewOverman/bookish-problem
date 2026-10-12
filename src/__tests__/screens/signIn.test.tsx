@@ -4,29 +4,35 @@ import { router } from 'expo-router';
 import SignInScreen from '../../app/sign-in';
 import { supabase } from '../../lib/supabase';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  Stack: { Screen: () => null },
+}));
+jest.mock('expo-linking', () => ({ createURL: (path: string) => `bookishproblem://${path}` }));
 jest.mock('../../lib/supabase', () => ({
-  supabase: { auth: { signInWithPassword: jest.fn(), signUp: jest.fn() } },
+  supabase: { auth: { signInWithPassword: jest.fn(), signUp: jest.fn(), resend: jest.fn() } },
   isSupabaseConfigured: true,
 }));
 
-const auth = supabase.auth as unknown as { signInWithPassword: jest.Mock; signUp: jest.Mock };
+const auth = supabase.auth as unknown as { signInWithPassword: jest.Mock; signUp: jest.Mock; resend: jest.Mock };
 const session = { access_token: 't' };
 
 beforeEach(() => jest.clearAllMocks());
 
 async function fill(fields: Record<string, string>) {
-  for (const [placeholder, value] of Object.entries(fields)) {
-    await fireEvent.changeText(screen.getByPlaceholderText(placeholder), value);
+  for (const [label, value] of Object.entries(fields)) {
+    await fireEvent.changeText(screen.getByLabelText(label), value);
   }
 }
+
+const submitButton = (name: string) => screen.getByRole('button', { name });
 
 describe('sign-in screen', () => {
   it('signs in with email and password and goes back', async () => {
     auth.signInWithPassword.mockResolvedValue({ data: { session }, error: null });
     await render(<SignInScreen />);
     await fill({ Email: 'alice@example.com', Password: 'hunter22' });
-    await fireEvent.press(screen.getByText('Sign in'));
+    await fireEvent.press(submitButton('Sign in'));
     expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'hunter22' });
     expect(router.back).toHaveBeenCalled();
   });
@@ -35,47 +41,69 @@ describe('sign-in screen', () => {
     auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: { message: 'Invalid login credentials' } });
     await render(<SignInScreen />);
     await fill({ Email: 'alice@example.com', Password: 'wrong' });
-    await fireEvent.press(screen.getByText('Sign in'));
+    await fireEvent.press(submitButton('Sign in'));
     expect(await screen.findByText('Invalid login credentials')).toBeOnTheScreen();
     expect(router.back).not.toHaveBeenCalled();
   });
 
   it('hides the password as it is typed', async () => {
     await render(<SignInScreen />);
-    expect(screen.getByPlaceholderText('Password').props.secureTextEntry).toBe(true);
+    expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(true);
   });
 
-  it('signs up with a trimmed, lowercased username', async () => {
+  it('signs up with a trimmed, lowercased username and a link back into the app', async () => {
     auth.signUp.mockResolvedValue({ data: { session }, error: null });
     await render(<SignInScreen />);
-    await fireEvent.press(screen.getByText('New here? Create an account'));
-    expect(screen.getByText('Create your account')).toBeOnTheScreen();
-    await fill({ Email: 'bob@example.com', Password: 'hunter22', 'Username (friends find you by this)': '  Bob_Reads ' });
-    await fireEvent.press(screen.getByText('Sign up'));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    expect(screen.getByText('Start your collection')).toBeOnTheScreen();
+    await fill({ Email: 'bob@example.com', Password: 'hunter22', Username: '  Bob_Reads ' });
+    await fireEvent.press(submitButton('Create account'));
     expect(auth.signUp).toHaveBeenCalledWith({
       email: 'bob@example.com',
       password: 'hunter22',
-      options: { data: { username: 'bob_reads' } },
+      options: { data: { username: 'bob_reads' }, emailRedirectTo: 'bookishproblem://auth/callback' },
     });
     expect(router.back).toHaveBeenCalled();
   });
 
-  it('asks the user to confirm their email when sign-up returns no session', async () => {
+  it('asks the user to check their email when sign-up returns no session, and can resend it', async () => {
     auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    auth.resend.mockResolvedValue({ error: null });
     await render(<SignInScreen />);
-    await fireEvent.press(screen.getByText('New here? Create an account'));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
     await fill({ Email: 'bob@example.com', Password: 'hunter22' });
-    await fireEvent.press(screen.getByText('Sign up'));
-    expect(await screen.findByText('Check your email to confirm your account, then sign in.')).toBeOnTheScreen();
+    await fireEvent.press(submitButton('Create account'));
+    expect(await screen.findByText('Check your email')).toBeOnTheScreen();
     expect(router.back).not.toHaveBeenCalled();
+
+    await fireEvent.press(submitButton('Resend confirmation email'));
+    expect(auth.resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'bob@example.com',
+      options: { emailRedirectTo: 'bookishproblem://auth/callback' },
+    });
+    expect(await screen.findByText('Sent a new confirmation email to bob@example.com.')).toBeOnTheScreen();
+  });
+
+  it('offers to resend instead of showing a raw error when the email is not confirmed', async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'Email not confirmed', code: 'email_not_confirmed' },
+    });
+    await render(<SignInScreen />);
+    await fill({ Email: 'alice@example.com', Password: 'hunter22' });
+    await fireEvent.press(submitButton('Sign in'));
+    expect(await screen.findByText('Confirm your email first')).toBeOnTheScreen();
+    expect(screen.queryByText('Email not confirmed')).toBeNull();
+    expect(submitButton('Resend confirmation email')).toBeOnTheScreen();
   });
 
   it('only asks for a username when signing up', async () => {
     await render(<SignInScreen />);
-    expect(screen.queryByPlaceholderText('Username (friends find you by this)')).toBeNull();
-    await fireEvent.press(screen.getByText('New here? Create an account'));
-    expect(screen.getByPlaceholderText('Username (friends find you by this)')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Have an account? Sign in'));
-    expect(screen.queryByPlaceholderText('Username (friends find you by this)')).toBeNull();
+    expect(screen.queryByLabelText('Username')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    expect(screen.getByLabelText('Username')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Sign in' }));
+    expect(screen.queryByLabelText('Username')).toBeNull();
   });
 });

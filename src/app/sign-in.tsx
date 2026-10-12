@@ -14,8 +14,10 @@ import {
 } from 'react-native';
 
 import { Button } from '../components/Button';
+import { ResendConfirmation } from '../components/ResendConfirmation';
 import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
+import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { supabase } from '../lib/supabase';
 
 const WIDE = 900;
@@ -27,23 +29,30 @@ export default function SignInScreen() {
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // Set when the account exists but its email isn't confirmed yet.
+  const [unconfirmed, setUnconfirmed] = useState<'just-signed-up' | 'not-confirmed' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const wide = useWindowDimensions().width >= WIDE;
 
   async function submit() {
     setLoading(true);
     setMessage(null);
+    setUnconfirmed(null);
     const result =
       mode === 'sign-in'
         ? await supabase.auth.signInWithPassword({ email, password })
         : await supabase.auth.signUp({
             email,
             password,
-            options: { data: { username: username.trim().toLowerCase() } },
+            options: {
+              data: { username: username.trim().toLowerCase() },
+              emailRedirectTo: confirmRedirectUrl(),
+            },
           });
     setLoading(false);
+    if (result.error?.code === 'email_not_confirmed') return setUnconfirmed('not-confirmed');
     if (result.error) return setMessage(result.error.message);
-    if (!result.data.session) return setMessage('Check your email to confirm your account, then sign in.');
+    if (!result.data.session) return setUnconfirmed('just-signed-up');
     router.back();
   }
 
@@ -133,6 +142,34 @@ export default function SignInScreen() {
     </View>
   );
 
+  const confirmPanel = unconfirmed && (
+    <View style={styles.form}>
+      {!wide && <SignInBadge />}
+      <View style={styles.header}>
+        <Text style={styles.title}>{unconfirmed === 'just-signed-up' ? 'Check your email' : 'Confirm your email first'}</Text>
+        <Text style={styles.subtitle}>
+          {unconfirmed === 'just-signed-up' ? 'We sent a confirmation link to ' : 'Your account is waiting on the link we sent to '}
+          <Text style={styles.strong}>{email.trim()}</Text>. Open it on this device and you’ll come straight back to
+          Bookish Problem, signed in.
+        </Text>
+      </View>
+      <Text style={styles.hint}>Can’t find it? Check your spam folder, or send a new one.</Text>
+      <ResendConfirmation email={email} />
+      <Text style={styles.switch}>
+        <Text
+          style={styles.switchLink}
+          onPress={() => {
+            setUnconfirmed(null);
+            setMode('sign-in');
+          }}
+        >
+          Back to sign in
+        </Text>
+      </Text>
+    </View>
+  );
+  const content = confirmPanel || form;
+
   if (wide) {
     return (
       <View style={styles.split}>
@@ -142,7 +179,7 @@ export default function SignInScreen() {
           <Pressable accessibilityRole="link" onPress={close} style={styles.back}>
             <Text style={styles.backLabel}>← Back</Text>
           </Pressable>
-          <View style={styles.card}>{form}</View>
+          <View style={styles.card}>{content}</View>
         </ScrollView>
       </View>
     );
@@ -151,7 +188,7 @@ export default function SignInScreen() {
   return (
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.phoneContent} keyboardShouldPersistTaps="handled">
-        {form}
+        {content}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -197,6 +234,7 @@ const styles = StyleSheet.create({
   header: { gap: 6, marginBottom: 4 },
   title: { fontFamily: serif, fontSize: 30, fontWeight: '600', color: colors.text },
   subtitle: { fontSize: 15, lineHeight: 22, color: colors.muted },
+  strong: { fontWeight: '600', color: colors.text },
   tabs: { flexDirection: 'row', backgroundColor: '#F0E8DC', borderRadius: 10, padding: 4 },
   tab: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
   tabActive: {
