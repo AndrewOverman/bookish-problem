@@ -1,4 +1,4 @@
-# Book Collector
+# Bookish Problem
 
 Track your book collection on iOS, Android and the web: scan barcodes, find special editions, track reading status, keep a wishlist, and share it all with friends.
 

@@ -2,7 +2,7 @@
 // Keeps the app shell and bundles cached so the app opens offline and launches fast.
 // Book data and Supabase calls are never cached here; they always go to the network.
 
-const CACHE = 'book-collector-v1';
+const CACHE = 'bookish-problem-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
