@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 export const colors = {
   background: '#FBF8F3',
@@ -9,7 +9,18 @@ export const colors = {
   primary: '#8C4A2F',
   primaryText: '#FFFFFF',
   danger: '#B3261E',
+  // Navigation chrome: dark walnut panel with brass highlights, like the sign-in hero.
+  ink: '#3A2418',
+  paper: '#F4ECE0',
+  brass: '#C9A27E',
+  tint: '#F0E8DC',
 };
+
+export const serif = Platform.select({
+  web: 'Georgia, "Iowan Old Style", "Times New Roman", serif',
+  ios: 'Georgia',
+  default: 'serif',
+});
 
 export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
