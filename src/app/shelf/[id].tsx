@@ -44,11 +44,11 @@ import type { UserBook } from '../../lib/types';
 // it lies open, so the opening is slow enough to watch.
 const LIFTED = 0.3;
 const OPENED = 0.65;
-const LIFT_MS = 600;
-const HOLD_MS = 300;
-const SPREAD_MS = 350;
-const SWING_MS = 1200;
-const GROW_MS = 550;
+const LIFT_MS = 360;
+const HOLD_MS = 180;
+const SPREAD_MS = 210;
+const SWING_MS = 720;
+const GROW_MS = 330;
 const CLOSE_MS = 900;
 const clamp = Extrapolation.CLAMP;
 
