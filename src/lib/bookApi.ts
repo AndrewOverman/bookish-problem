@@ -1,0 +1,153 @@
+import type { Edition, Work } from './types';
+
+const OL = 'https://openlibrary.org';
+const OL_COVERS = 'https://covers.openlibrary.org/b';
+const GOOGLE = 'https://www.googleapis.com/books/v1/volumes';
+
+/** Strips hyphens/spaces and converts a valid ISBN-10 to ISBN-13. Returns null for anything else. */
+export function normalizeIsbn(raw: string): string | null {
+  const s = raw.replace(/[^0-9Xx]/g, '').toUpperCase();
+  if (/^97[89]\d{10}$/.test(s)) return s;
+  if (/^\d{9}[\dX]$/.test(s)) {
+    const core = '978' + s.slice(0, 9);
+    const sum = [...core].reduce((acc, d, i) => acc + Number(d) * (i % 2 ? 3 : 1), 0);
+    return core + ((10 - (sum % 10)) % 10);
+  }
+  return null;
+}
+
+async function getJson<T>(url: string): Promise<T | null> {
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!res.ok) return null;
+  return (await res.json()) as T;
+}
+
+const lastKeyPart = (key?: string) => (key ? key.split('/').pop()! : null);
+
+type OLEdition = {
+  key: string;
+  title: string;
+  subtitle?: string;
+  publishers?: string[];
+  publish_date?: string;
+  edition_name?: string;
+  physical_format?: string;
+  number_of_pages?: number;
+  covers?: number[];
+  isbn_13?: string[];
+  isbn_10?: string[];
+  works?: { key: string }[];
+  authors?: { key: string }[];
+};
+
+function fromOLEdition(e: OLEdition, authors: string[]): Edition {
+  const cover = e.covers?.find((c) => c > 0);
+  return {
+    isbn13: e.isbn_13?.[0] ?? (e.isbn_10?.[0] ? normalizeIsbn(e.isbn_10[0]) : null),
+    isbn10: e.isbn_10?.[0] ?? null,
+    title: e.title,
+    subtitle: e.subtitle ?? null,
+    authors,
+    publisher: e.publishers?.[0] ?? null,
+    published_date: e.publish_date ?? null,
+    edition_name: e.edition_name ?? null,
+    format: e.physical_format ?? null,
+    page_count: e.number_of_pages ?? null,
+    cover_url: cover ? `${OL_COVERS}/id/${cover}-L.jpg` : null,
+    work_key: lastKeyPart(e.works?.[0]?.key),
+    open_library_key: lastKeyPart(e.key),
+    google_books_id: null,
+  };
+}
+
+async function authorNames(keys: { key: string }[] = []): Promise<string[]> {
+  const names = await Promise.all(
+    keys.slice(0, 3).map((a) => getJson<{ name: string }>(`${OL}${a.key}.json`).then((r) => r?.name)),
+  );
+  return names.filter((n): n is string => Boolean(n));
+}
+
+type GoogleVolume = {
+  id: string;
+  volumeInfo: {
+    title: string;
+    subtitle?: string;
+    authors?: string[];
+    publisher?: string;
+    publishedDate?: string;
+    pageCount?: number;
+    printType?: string;
+    imageLinks?: { thumbnail?: string };
+    industryIdentifiers?: { type: string; identifier: string }[];
+  };
+};
+
+async function lookupGoogle(isbn13: string): Promise<Edition | null> {
+  const data = await getJson<{ items?: GoogleVolume[] }>(`${GOOGLE}?q=isbn:${isbn13}`);
+  const v = data?.items?.[0];
+  if (!v) return null;
+  const ids = v.volumeInfo.industryIdentifiers ?? [];
+  return {
+    isbn13: ids.find((i) => i.type === 'ISBN_13')?.identifier ?? isbn13,
+    isbn10: ids.find((i) => i.type === 'ISBN_10')?.identifier ?? null,
+    title: v.volumeInfo.title,
+    subtitle: v.volumeInfo.subtitle ?? null,
+    authors: v.volumeInfo.authors ?? [],
+    publisher: v.volumeInfo.publisher ?? null,
+    published_date: v.volumeInfo.publishedDate ?? null,
+    edition_name: null,
+    format: null,
+    page_count: v.volumeInfo.pageCount ?? null,
+    cover_url: v.volumeInfo.imageLinks?.thumbnail?.replace('http://', 'https://') ?? null,
+    work_key: null,
+    open_library_key: null,
+    google_books_id: v.id,
+  };
+}
+
+/** Looks up one exact edition by ISBN: Open Library first, Google Books as a fallback. */
+export async function lookupIsbn(raw: string): Promise<Edition | null> {
+  const isbn = normalizeIsbn(raw);
+  if (!isbn) return null;
+  const ol = await getJson<OLEdition>(`${OL}/isbn/${isbn}.json`).catch(() => null);
+  if (ol) {
+    const edition = fromOLEdition(ol, await authorNames(ol.authors));
+    if (!edition.isbn13) edition.isbn13 = isbn;
+    if (!edition.cover_url) edition.cover_url = `${OL_COVERS}/isbn/${isbn}-L.jpg?default=false`;
+    return edition;
+  }
+  return lookupGoogle(isbn).catch(() => null);
+}
+
+type OLSearchDoc = {
+  key: string;
+  title: string;
+  author_name?: string[];
+  first_publish_year?: number;
+  edition_count?: number;
+  cover_i?: number;
+};
+
+/** Searches works by title, author or ISBN. */
+export async function searchWorks(query: string): Promise<Work[]> {
+  const q = encodeURIComponent(query.trim());
+  if (!q) return [];
+  const fields = 'key,title,author_name,first_publish_year,edition_count,cover_i';
+  const data = await getJson<{ docs: OLSearchDoc[] }>(`${OL}/search.json?q=${q}&fields=${fields}&limit=30`);
+  return (data?.docs ?? []).map((d) => ({
+    key: lastKeyPart(d.key)!,
+    title: d.title,
+    authors: d.author_name ?? [],
+    firstPublishYear: d.first_publish_year ?? null,
+    editionCount: d.edition_count ?? 0,
+    coverUrl: d.cover_i ? `${OL_COVERS}/id/${d.cover_i}-M.jpg` : null,
+  }));
+}
+
+/** Lists the editions of a work: where special, collector's and signed editions show up. */
+export async function getEditions(workKey: string, authors: string[] = []): Promise<Edition[]> {
+  const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${workKey}/editions.json?limit=100`);
+  return (data?.entries ?? [])
+    .map((e) => fromOLEdition(e, authors))
+    .sort((a, b) => Number(Boolean(b.edition_name)) - Number(Boolean(a.edition_name)));
+}

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "book-collector",
+    "name": "Book Collector",
     "slug": "book-collector",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,23 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "bookcollector",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Book Collector to use your camera to scan book barcodes.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
