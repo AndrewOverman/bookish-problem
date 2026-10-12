@@ -1,8 +1,11 @@
+import { toEdition } from './edition';
 import { supabase } from './supabase';
 import type { Book, Edition, ReadingStatus, Shelf, UserBook } from './types';
 
 /** Finds the edition in the shared catalogue, inserting it the first time anyone adds it. */
-async function upsertBook(edition: Edition): Promise<Book> {
+async function upsertBook(input: Edition): Promise<Book> {
+  const edition = toEdition(input);
+  if (!edition) throw new Error('This book is missing its title.');
   if (edition.isbn13) {
     const { data: existing } = await supabase.from('books').select('*').eq('isbn13', edition.isbn13).maybeSingle();
     if (existing) return existing as Book;
@@ -62,4 +65,11 @@ export async function setReadingStatus(item: UserBook, status: ReadingStatus): P
 export async function removeUserBook(id: string): Promise<void> {
   const { error } = await supabase.from('user_books').delete().eq('id', id);
   if (error) throw error;
+}
+
+/** One copy on someone's shelf. Friends can read it too (Row Level Security). */
+export async function getUserBook(id: string): Promise<UserBook | null> {
+  const { data, error } = await supabase.from('user_books').select('*, books(*)').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return (data as UserBook | null) ?? null;
 }

@@ -7,6 +7,8 @@ node_modules/
 .expo/
 dist/
 web-build/
+# Copied from node_modules on install (scripts/copy-zxing-wasm.js)
+public/zxing_reader.wasm
 expo-env.d.ts
 
 # Native

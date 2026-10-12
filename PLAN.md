@@ -1,4 +1,4 @@
-# Book Collector: Plan
+# Bookish Problem: Plan
 
 An app for tracking a personal book collection on iOS, Android and the web, from one React Native codebase.
 

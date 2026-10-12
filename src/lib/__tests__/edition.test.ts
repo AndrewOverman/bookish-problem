@@ -1,0 +1,86 @@
+import { edition } from '../../testing/fixtures';
+import { parseEditionParam, toEdition } from '../edition';
+
+describe('toEdition', () => {
+  it('keeps a well-formed edition as it is', () => {
+    expect(toEdition(edition())).toEqual(edition());
+  });
+
+  it.each([null, undefined, 'a string', 42, [], {}, { title: '   ' }, { title: 7 }])('rejects %p', (value) => {
+    expect(toEdition(value)).toBeNull();
+  });
+
+  it('drops fields that are not part of an edition', () => {
+    const result = toEdition({ ...edition(), id: 'someone-elses-book', created_at: '1999-01-01', is_admin: true });
+    expect(result).not.toHaveProperty('id');
+    expect(result).not.toHaveProperty('created_at');
+    expect(result).not.toHaveProperty('is_admin');
+    expect(Object.keys(result!).sort()).toEqual(Object.keys(edition()).sort());
+  });
+
+  it.each(['javascript:alert(1)', 'data:image/png;base64,AAAA', 'http://example.com/cover.jpg', 'not a url', 42])(
+    'refuses cover image %p',
+    (cover_url) => {
+      expect(toEdition(edition({ cover_url: cover_url as string }))?.cover_url).toBeNull();
+    },
+  );
+
+  it('keeps https cover images', () => {
+    const cover_url = 'https://books.google.com/books/content?id=abc&printsec=frontcover';
+    expect(toEdition(edition({ cover_url }))?.cover_url).toBe(cover_url);
+  });
+
+  it('normalises ISBNs and drops malformed ones', () => {
+    expect(toEdition(edition({ isbn13: '978-0-14-143951-8' }))?.isbn13).toBe('9780141439518');
+    expect(toEdition(edition({ isbn13: '0306406152' }))?.isbn13).toBe('9780306406157');
+    expect(toEdition(edition({ isbn13: 'DROP TABLE books' }))?.isbn13).toBeNull();
+    expect(toEdition(edition({ isbn10: '12345' }))?.isbn10).toBeNull();
+    expect(toEdition(edition({ isbn10: '080442957X' }))?.isbn10).toBe('080442957X');
+  });
+
+  it('trims text and caps its length', () => {
+    const result = toEdition(edition({ title: `  ${'a'.repeat(2000)}  `, subtitle: '   ' }));
+    expect(result?.title).toHaveLength(500);
+    expect(result?.subtitle).toBeNull();
+  });
+
+  it('keeps only string authors, at most 20', () => {
+    const authors = ['Jane Austen', 42, null, '  ', ...Array.from({ length: 30 }, (_, i) => `Author ${i}`)];
+    const result = toEdition({ ...edition(), authors });
+    expect(result?.authors[0]).toBe('Jane Austen');
+    expect(result?.authors).toHaveLength(20);
+    expect(result?.authors.every((a) => typeof a === 'string')).toBe(true);
+    expect(toEdition({ ...edition(), authors: 'Jane Austen' })?.authors).toEqual([]);
+  });
+
+  it.each([0, -5, 1.5, 1e9, '300', NaN])('drops an unrealistic page count %p', (page_count) => {
+    expect(toEdition({ ...edition(), page_count })?.page_count).toBeNull();
+  });
+
+  it('only accepts Open Library and Google ids that look like ids', () => {
+    const result = toEdition(
+      edition({ work_key: '../../etc', open_library_key: 'OL1W', google_books_id: 'a b<script>' }),
+    );
+    expect(result).toMatchObject({ work_key: null, open_library_key: null, google_books_id: null });
+    expect(toEdition(edition({ google_books_id: 'zyTCAlFPjgYC' }))?.google_books_id).toBe('zyTCAlFPjgYC');
+  });
+});
+
+describe('parseEditionParam', () => {
+  it('reads an edition passed between screens', () => {
+    expect(parseEditionParam(JSON.stringify(edition()))).toEqual(edition());
+  });
+
+  it.each([undefined, '', '{not json', 'null', '"just a string"', '[1,2,3]', '{"title":""}'])(
+    'returns null for %p instead of throwing',
+    (raw) => {
+      expect(parseEditionParam(raw)).toBeNull();
+    },
+  );
+
+  it('sanitises what a crafted link supplies', () => {
+    const crafted = JSON.stringify({ title: 'Totally real book', cover_url: 'javascript:alert(document.cookie)', id: 'x' });
+    expect(parseEditionParam(crafted)).toMatchObject({ title: 'Totally real book', cover_url: null });
+    expect(parseEditionParam(crafted)).not.toHaveProperty('id');
+  });
+});

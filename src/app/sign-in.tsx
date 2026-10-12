@@ -1,12 +1,26 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { Button } from '../components/Button';
 import { ResendConfirmation } from '../components/ResendConfirmation';
+import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { supabase } from '../lib/supabase';
+
+const WIDE = 900;
 
 export default function SignInScreen() {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in');
@@ -17,6 +31,8 @@ export default function SignInScreen() {
   const [message, setMessage] = useState<string | null>(null);
   // Set when the account exists but its email isn't confirmed yet.
   const [unconfirmed, setUnconfirmed] = useState<'just-signed-up' | 'not-confirmed' | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const wide = useWindowDimensions().width >= WIDE;
 
   async function submit() {
     setLoading(true);
@@ -40,51 +56,227 @@ export default function SignInScreen() {
     router.back();
   }
 
-  if (unconfirmed) {
-    return (
-      <View style={[ui.screen, ui.content]}>
-        <Text style={ui.title}>{unconfirmed === 'just-signed-up' ? 'Check your email' : 'Confirm your email first'}</Text>
-        <Text style={ui.body}>
-          {unconfirmed === 'just-signed-up' ? 'We sent a confirmation link to ' : 'Your account is waiting on the link we sent to '}
-          <Text style={{ fontWeight: '600' }}>{email.trim()}</Text>. Open it on this device and you’ll come straight
-          back to Bookish Problem, signed in.
+  const signIn = mode === 'sign-in';
+
+  const form = (
+    <View style={styles.form}>
+      {!wide && <SignInBadge />}
+      <View style={styles.header}>
+        <Text style={styles.title}>{signIn ? 'Welcome back' : 'Start your collection'}</Text>
+        <Text style={styles.subtitle}>
+          {signIn ? 'Sign in to pick up where you left off.' : 'Create an account to save your library and wishlist.'}
         </Text>
-        <Text style={ui.subtitle}>Can’t find it? Check your spam folder, or send a new one.</Text>
-        <ResendConfirmation email={email} />
-        <Button
-          variant="secondary"
-          title="Back to sign in"
+      </View>
+
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {(['sign-in', 'sign-up'] as const).map((m) => (
+          <Pressable
+            key={m}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: mode === m }}
+            onPress={() => setMode(m)}
+            style={[styles.tab, mode === m && styles.tabActive]}
+          >
+            <Text style={[styles.tabLabel, mode === m && styles.tabLabelActive]}>
+              {m === 'sign-in' ? 'Sign in' : 'Create account'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Field
+        label="Email"
+        placeholder="you@example.com"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+      />
+      <Field
+        label="Password"
+        placeholder={signIn ? 'Your password' : 'At least 6 characters'}
+        autoComplete={signIn ? 'current-password' : 'new-password'}
+        secureTextEntry={!showPassword}
+        value={password}
+        onChangeText={setPassword}
+        onSubmitEditing={signIn ? submit : undefined}
+        accessory={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+            onPress={() => setShowPassword(!showPassword)}
+            hitSlop={8}
+          >
+            <Text style={styles.accessory}>{showPassword ? 'Hide' : 'Show'}</Text>
+          </Pressable>
+        }
+      />
+      {!signIn && (
+        <Field
+          label="Username"
+          hint="Friends find you by this."
+          placeholder="e.g. bookworm42"
+          autoCapitalize="none"
+          autoComplete="username"
+          value={username}
+          onChangeText={setUsername}
+          onSubmitEditing={submit}
+        />
+      )}
+
+      {message && (
+        <View style={styles.notice} accessibilityLiveRegion="polite">
+          <Text style={styles.noticeText}>{message}</Text>
+        </View>
+      )}
+
+      <Button title={signIn ? 'Sign in' : 'Create account'} onPress={submit} loading={loading} />
+
+      <Text style={styles.switch}>
+        {signIn ? 'New to Bookish Problem? ' : 'Already have an account? '}
+        <Text style={styles.switchLink} onPress={() => setMode(signIn ? 'sign-up' : 'sign-in')}>
+          {signIn ? 'Create an account' : 'Sign in'}
+        </Text>
+      </Text>
+    </View>
+  );
+
+  const confirmPanel = unconfirmed && (
+    <View style={styles.form}>
+      {!wide && <SignInBadge />}
+      <View style={styles.header}>
+        <Text style={styles.title}>{unconfirmed === 'just-signed-up' ? 'Check your email' : 'Confirm your email first'}</Text>
+        <Text style={styles.subtitle}>
+          {unconfirmed === 'just-signed-up' ? 'We sent a confirmation link to ' : 'Your account is waiting on the link we sent to '}
+          <Text style={styles.strong}>{email.trim()}</Text>. Open it on this device and you’ll come straight back to
+          Bookish Problem, signed in.
+        </Text>
+      </View>
+      <Text style={styles.hint}>Can’t find it? Check your spam folder, or send a new one.</Text>
+      <ResendConfirmation email={email} />
+      <Text style={styles.switch}>
+        <Text
+          style={styles.switchLink}
           onPress={() => {
             setUnconfirmed(null);
             setMode('sign-in');
           }}
-        />
+        >
+          Back to sign in
+        </Text>
+      </Text>
+    </View>
+  );
+  const content = confirmPanel || form;
+
+  if (wide) {
+    return (
+      <View style={styles.split}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <SignInHero />
+        <ScrollView style={styles.pane} contentContainerStyle={styles.paneContent}>
+          <Pressable accessibilityRole="link" onPress={close} style={styles.back}>
+            <Text style={styles.backLabel}>← Back</Text>
+          </Pressable>
+          <View style={styles.card}>{content}</View>
+        </ScrollView>
       </View>
     );
   }
 
   return (
-    <View style={[ui.screen, ui.content]}>
-      <Text style={ui.title}>{mode === 'sign-in' ? 'Welcome back' : 'Create your account'}</Text>
-      <TextInput style={ui.input} placeholder="Email" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={ui.input} placeholder="Password" placeholderTextColor={colors.muted} secureTextEntry value={password} onChangeText={setPassword} />
-      {mode === 'sign-up' && (
+    <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={styles.phoneContent} keyboardShouldPersistTaps="handled">
+        {content}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function close() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+type FieldProps = TextInputProps & { label: string; hint?: string; accessory?: React.ReactNode };
+
+function Field({ label, hint, accessory, style, ...input }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={[styles.inputWrap, focused && styles.inputFocused]}>
         <TextInput
-          style={ui.input}
-          placeholder="Username (friends find you by this)"
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          value={username}
-          onChangeText={setUsername}
+          {...input}
+          accessibilityLabel={label}
+          placeholderTextColor="#A39A90"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={[styles.input, style]}
         />
-      )}
-      {message && <Text style={{ color: colors.danger }}>{message}</Text>}
-      <Button title={mode === 'sign-in' ? 'Sign in' : 'Sign up'} onPress={submit} loading={loading} />
-      <Button
-        variant="secondary"
-        title={mode === 'sign-in' ? 'New here? Create an account' : 'Have an account? Sign in'}
-        onPress={() => setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
-      />
+        {accessory}
+      </View>
+      {hint && <Text style={styles.hint}>{hint}</Text>}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  split: { flex: 1, flexDirection: 'row', backgroundColor: colors.background },
+  pane: { flex: 1 },
+  paneContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+  back: { position: 'absolute', top: 24, left: 32, paddingVertical: 4 },
+  backLabel: { color: colors.muted, fontSize: 14, fontWeight: '500' },
+  card: { width: '100%', maxWidth: 400 },
+  phoneContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  form: { width: '100%', maxWidth: 400, alignSelf: 'center', gap: 16 },
+  header: { gap: 6, marginBottom: 4 },
+  title: { fontFamily: serif, fontSize: 30, fontWeight: '600', color: colors.text },
+  subtitle: { fontSize: 15, lineHeight: 22, color: colors.muted },
+  strong: { fontWeight: '600', color: colors.text },
+  tabs: { flexDirection: 'row', backgroundColor: '#F0E8DC', borderRadius: 10, padding: 4 },
+  tab: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
+  tabActive: {
+    backgroundColor: colors.surface,
+    shadowColor: '#3A2418',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  tabLabel: { fontSize: 14, fontWeight: '600', color: colors.muted },
+  tabLabelActive: { color: colors.text },
+  field: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600', color: colors.text },
+  hint: { fontSize: 12, color: colors.muted },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    minHeight: 44,
+  },
+  inputFocused: { borderColor: colors.primary },
+  input: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 10,
+    color: colors.text,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+  },
+  accessory: { fontSize: 13, fontWeight: '600', color: colors.primary, marginLeft: 8 },
+  notice: {
+    backgroundColor: '#FBEDEA',
+    borderColor: '#F0C9C2',
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+    gap: 8,
+  },
+  noticeText: { color: colors.danger, fontSize: 14, lineHeight: 20 },
+  switch: { textAlign: 'center', fontSize: 14, color: colors.muted },
+  switchLink: { color: colors.primary, fontWeight: '600' },
+});

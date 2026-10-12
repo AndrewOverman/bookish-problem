@@ -1,48 +1,57 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactElement } from 'react';
+import { Text } from 'react-native';
 
-import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../lib/types';
+import { READING_STATUS_LABELS, type UserBook } from '../lib/types';
+import { BookGrid } from './BookGrid';
 import { BookRow } from './BookRow';
-import { colors, ui } from './theme';
+import { useIsWide } from './layout';
+import { StatusFilter, type StatusFilterValue } from './StatusFilter';
+import { ui } from './theme';
 
 type Props = {
   items: UserBook[];
   loading: boolean;
   onRefresh: () => void;
   emptyText: string;
+  /** Replaces the plain empty text, e.g. with an EmptyState. */
+  empty?: ReactElement;
+  /** Shown above the list, e.g. a PageHeader. */
+  header?: ReactElement;
   showStatusFilter?: boolean;
   readOnly?: boolean;
 };
 
-const FILTERS: (ReadingStatus | 'all')[] = ['all', 'reading', 'want_to_read', 'read', 'did_not_finish'];
-
-export function ShelfList({ items, loading, onRefresh, emptyText, showStatusFilter, readOnly }: Props) {
-  const [filter, setFilter] = useState<ReadingStatus | 'all'>('all');
+export function ShelfList({ items, loading, onRefresh, emptyText, empty, header, showStatusFilter, readOnly }: Props) {
+  const [filter, setFilter] = useState<StatusFilterValue>('all');
   const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);
+  const wide = useIsWide();
 
   return (
-    <FlatList
-      style={ui.screen}
+    <BookGrid
       data={visible}
       keyExtractor={(i) => i.id}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
-      ListHeaderComponent={
-        showStatusFilter ? (
-          <View style={styles.filters}>
-            {FILTERS.map((f) => (
-              <Pressable key={f} onPress={() => setFilter(f)} style={[styles.chip, filter === f && styles.chipActive]}>
-                <Text style={[styles.chipText, filter === f && styles.chipTextActive]}>
-                  {f === 'all' ? `All (${items.length})` : READING_STATUS_LABELS[f]}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+      refreshing={loading}
+      onRefresh={onRefresh}
+      header={
+        header || showStatusFilter ? (
+          <>
+            {header}
+            {showStatusFilter ? (
+              <StatusFilter
+                value={filter}
+                onChange={setFilter}
+                total={items.length}
+                style={wide && { paddingHorizontal: 0, paddingTop: 0 }}
+              />
+            ) : null}
+          </>
         ) : null
       }
-      ListEmptyComponent={loading ? null : <Text style={ui.empty}>{emptyText}</Text>}
-      renderItem={({ item }) => (
+      empty={loading ? null : (empty ?? <Text style={ui.empty}>{emptyText}</Text>)}
+      renderItem={(item, card) => (
         <BookRow
+          variant={card ? 'card' : 'row'}
           title={item.books.title}
           authors={item.books.authors}
           coverUrl={item.books.cover_url}
@@ -58,11 +67,3 @@ export function ShelfList({ items, loading, onRefresh, emptyText, showStatusFilt
     />
   );
 }
-
-const styles = StyleSheet.create({
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.surface },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.text, fontSize: 14 },
-  chipTextActive: { color: colors.primaryText, fontWeight: '600' },
-});

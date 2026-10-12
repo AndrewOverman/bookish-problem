@@ -16,8 +16,8 @@ export function normalizeIsbn(raw: string): string | null {
   return null;
 }
 
-async function getJson<T>(url: string): Promise<T | null> {
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T | null> {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal });
   if (!res.ok) return null;
   return (await res.json()) as T;
 }
@@ -128,12 +128,26 @@ type OLSearchDoc = {
   cover_i?: number;
 };
 
+type SearchOptions = {
+  /** Max results to return. */
+  limit?: number;
+  /** Treat the last word as a prefix ("harry pot" matches "Harry Potter"). For search-as-you-type. */
+  prefix?: boolean;
+  signal?: AbortSignal;
+};
+
+/** Adds a trailing wildcard to the last word when it is a plain word of 3+ characters. */
+function withPrefixWildcard(query: string): string {
+  return /(^|\s)[\p{L}\p{N}]{3,}$/u.test(query) ? `${query}*` : query;
+}
+
 /** Searches works by title, author or ISBN. */
-export async function searchWorks(query: string): Promise<Work[]> {
-  const q = encodeURIComponent(query.trim());
-  if (!q) return [];
+export async function searchWorks(query: string, { limit = 30, prefix = false, signal }: SearchOptions = {}): Promise<Work[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+  const q = encodeURIComponent(prefix ? withPrefixWildcard(trimmed) : trimmed);
   const fields = 'key,title,author_name,first_publish_year,edition_count,cover_i';
-  const data = await getJson<{ docs: OLSearchDoc[] }>(`${OL}/search.json?q=${q}&fields=${fields}&limit=30`);
+  const data = await getJson<{ docs: OLSearchDoc[] }>(`${OL}/search.json?q=${q}&fields=${fields}&limit=${limit}`, signal);
   return (data?.docs ?? []).map((d) => ({
     key: lastKeyPart(d.key)!,
     title: d.title,
@@ -146,7 +160,7 @@ export async function searchWorks(query: string): Promise<Work[]> {
 
 /** Lists the editions of a work: where special, collector's and signed editions show up. */
 export async function getEditions(workKey: string, authors: string[] = []): Promise<Edition[]> {
-  const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${workKey}/editions.json?limit=100`);
+  const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${encodeURIComponent(workKey)}/editions.json?limit=100`);
   return (data?.entries ?? [])
     .map((e) => fromOLEdition(e, authors))
     .sort((a, b) => Number(Boolean(b.edition_name)) - Number(Boolean(a.edition_name)));

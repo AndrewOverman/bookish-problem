@@ -3,10 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
-import { colors, ui } from '../../components/theme';
+import { pageStyle, useIsWide } from '../../components/layout';
+import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn } from '../../lib/bookApi';
 import { addToShelf, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { parseEditionParam } from '../../lib/edition';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { READING_STATUS_LABELS, type Edition, type ReadingStatus, type Shelf, type UserBook } from '../../lib/types';
 
@@ -16,24 +18,28 @@ export default function BookScreen() {
   const { isbn, edition: editionParam } = useLocalSearchParams<{ isbn: string; edition?: string }>();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const wide = useIsWide();
 
-  const [edition, setEdition] = useState<Edition | null>(editionParam ? JSON.parse(editionParam) : null);
-  const [loading, setLoading] = useState(!editionParam);
+  const [linkedEdition] = useState(() => parseEditionParam(editionParam));
+  const [edition, setEdition] = useState<Edition | null>(linkedEdition);
+  const [loading, setLoading] = useState(!linkedEdition);
   const [owned, setOwned] = useState<UserBook | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (editionParam) return;
+    if (linkedEdition) return;
     lookupIsbn(isbn)
       .then(setEdition)
       .catch(() => setError("Couldn't look up this ISBN."))
       .finally(() => setLoading(false));
-  }, [isbn, editionParam]);
+  }, [isbn, linkedEdition]);
 
-  const refreshOwned = useCallback(async () => {
-    if (userId && edition?.isbn13) setOwned(await getUserBookByIsbn(userId, edition.isbn13));
-  }, [userId, edition?.isbn13]);
+  const isbn13 = edition?.isbn13;
+  const refreshOwned = useCallback(
+    () => (userId && isbn13 ? getUserBookByIsbn(userId, isbn13).then(setOwned) : Promise.resolve()),
+    [userId, isbn13],
+  );
 
   useEffect(() => {
     refreshOwned();
@@ -57,50 +63,66 @@ export default function BookScreen() {
 
   const shelve = (shelf: Shelf) => act(() => addToShelf(userId!, edition, shelf));
 
-  return (
-    <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
-      <View style={styles.header}>
-        {edition.cover_url ? <Image source={{ uri: edition.cover_url }} style={styles.cover} /> : null}
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={ui.title}>{edition.title}</Text>
-          {edition.subtitle ? <Text style={ui.subtitle}>{edition.subtitle}</Text> : null}
-          <Text style={ui.body}>{edition.authors.join(', ')}</Text>
-          {edition.edition_name ? <Text style={styles.edition}>{edition.edition_name}</Text> : null}
+  const facts = [
+    ['Publisher', edition.publisher],
+    ['Published', edition.published_date],
+    ['Format', edition.format],
+    ['Pages', edition.page_count?.toString()],
+    ['ISBN-13', edition.isbn13],
+    ['ISBN-10', edition.isbn10],
+  ].filter(([, v]) => v);
+
+  const cover = edition.cover_url ? (
+    <Image source={{ uri: edition.cover_url }} style={[styles.cover, wide && styles.wideCover]} />
+  ) : wide ? (
+    <View style={[styles.cover, styles.wideCover, styles.placeholder]}>
+      <Text style={styles.placeholderText}>{edition.title.slice(0, 1)}</Text>
+    </View>
+  ) : null;
+
+  const heading = (
+    <View style={{ flex: wide ? undefined : 1, gap: wide ? 6 : 4 }}>
+      <Text style={[ui.title, wide && styles.wideTitle]}>{edition.title}</Text>
+      {edition.subtitle ? <Text style={[ui.subtitle, wide && styles.wideSubtitle]}>{edition.subtitle}</Text> : null}
+      <Text style={[ui.body, wide && styles.wideAuthors]}>{edition.authors.join(', ')}</Text>
+      {edition.edition_name ? <Text style={[styles.edition, wide && styles.wideEdition]}>{edition.edition_name}</Text> : null}
+    </View>
+  );
+
+  const details = (
+    <View style={[ui.card, styles.facts]}>
+      {facts.map(([label, value]) => (
+        <View key={label} style={styles.fact}>
+          <Text style={styles.factLabel}>{label}</Text>
+          <Text style={[ui.body, { flex: 1 }]} selectable>
+            {value}
+          </Text>
         </View>
-      </View>
+      ))}
+    </View>
+  );
 
-      <View style={ui.card}>
-        {[
-          ['Publisher', edition.publisher],
-          ['Published', edition.published_date],
-          ['Format', edition.format],
-          ['Pages', edition.page_count?.toString()],
-          ['ISBN-13', edition.isbn13],
-          ['ISBN-10', edition.isbn10],
-        ]
-          .filter(([, v]) => v)
-          .map(([label, value]) => (
-            <Text key={label} style={ui.body}>
-              <Text style={{ color: colors.muted }}>{label}: </Text>
-              {value}
-            </Text>
-          ))}
-      </View>
+  // Full-width stacked buttons on phones; buttons sized to their labels, side by side, on wide screens.
+  const buttonRowStyle = wide ? styles.buttonRow : styles.buttonColumn;
 
+  const actions = (
+    <View style={styles.actions}>
       {error && <Text style={{ color: colors.danger }}>{error}</Text>}
 
       {!isSupabaseConfigured || !userId ? (
         <Text style={ui.subtitle}>Sign in to add this book to your library or wishlist.</Text>
       ) : !owned ? (
-        <>
+        <View style={buttonRowStyle}>
           <Button title="Add to library" onPress={() => shelve('library')} loading={busy} />
           <Button title="Add to wishlist" variant="secondary" onPress={() => shelve('wishlist')} disabled={busy} />
-        </>
+        </View>
       ) : owned.shelf === 'wishlist' ? (
         <>
           <Text style={ui.subtitle}>On your wishlist</Text>
-          <Button title="I got it: move to library" onPress={() => act(() => updateUserBook(owned.id, { shelf: 'library' }))} loading={busy} />
-          <Button title="Remove from wishlist" variant="danger" onPress={() => act(() => removeUserBook(owned.id))} disabled={busy} />
+          <View style={buttonRowStyle}>
+            <Button title="I got it: move to library" onPress={() => act(() => updateUserBook(owned.id, { shelf: 'library' }))} loading={busy} />
+            <Button title="Remove from wishlist" variant="danger" onPress={() => act(() => removeUserBook(owned.id))} disabled={busy} />
+          </View>
         </>
       ) : (
         <>
@@ -119,9 +141,38 @@ export default function BookScreen() {
               </Pressable>
             ))}
           </View>
-          <Button title="Remove from library" variant="danger" onPress={() => act(() => removeUserBook(owned.id))} disabled={busy} />
+          <View style={buttonRowStyle}>
+            <Button title="Remove from library" variant="danger" onPress={() => act(() => removeUserBook(owned.id))} disabled={busy} />
+          </View>
         </>
       )}
+    </View>
+  );
+
+  if (wide) {
+    // Wide screens: cover on the left, everything else in a reading column beside it.
+    return (
+      <ScrollView style={ui.screen} contentContainerStyle={[pageStyle('regular', true), styles.wideContent]}>
+        <View style={styles.wideLayout}>
+          {cover}
+          <View style={styles.wideMain}>
+            {heading}
+            {actions}
+            {details}
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  return (
+    <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+      <View style={styles.header}>
+        {cover}
+        {heading}
+      </View>
+      {details}
+      {actions}
     </ScrollView>
   );
 }
@@ -129,8 +180,37 @@ export default function BookScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', gap: 16 },
   cover: { width: 110, height: 165, borderRadius: 6, backgroundColor: colors.border },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  placeholderText: { fontSize: 64, fontWeight: '700', color: colors.muted },
   edition: { color: colors.primary, fontWeight: '600' },
+  facts: { gap: 6 },
+  fact: { flexDirection: 'row', gap: 12 },
+  factLabel: { width: 84, fontSize: 15, color: colors.muted },
+  actions: { gap: 12 },
+  buttonColumn: { gap: 12 },
+  buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   statuses: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   status: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface },
   statusActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  wideContent: { paddingTop: 40, paddingBottom: 64 },
+  wideLayout: { flexDirection: 'row', alignItems: 'flex-start', gap: 48 },
+  wideMain: { flex: 1, gap: 28 },
+  wideCover: {
+    width: 240,
+    height: 360,
+    borderRadius: 8,
+    shadowColor: colors.ink,
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  wideTitle: {
+    fontFamily: serif,
+    fontSize: 36,
+    lineHeight: 42,
+    fontWeight: '600',
+  },
+  wideSubtitle: { fontSize: 18 },
+  wideAuthors: { fontSize: 17 },
+  wideEdition: { marginTop: 4 },
 });
