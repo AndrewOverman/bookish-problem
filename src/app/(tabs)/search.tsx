@@ -73,7 +73,6 @@ export default function SearchScreen() {
     const timer = setTimeout(() => search(q, true), LIVE_DEBOUNCE_MS);
     liveTimer.current = timer;
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
   // Cancel any request still running when leaving the screen.
