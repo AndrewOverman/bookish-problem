@@ -35,8 +35,8 @@ export default function ConfirmEmailScreen() {
   if (result.ok) {
     return (
       <View style={[ui.screen, ui.content, { justifyContent: 'center' }]}>
-        <Text style={[ui.title, { textAlign: 'center' }]}>Your email is confirmed</Text>
-        <Text style={[ui.subtitle, { textAlign: 'center' }]}>You’re signed in and ready to start your library.</Text>
+        <Text style={[ui.title, { textAlign: 'center' }]}>Welcome to Bookish Problem</Text>
+        <Text style={[ui.subtitle, { textAlign: 'center' }]}>Your email is confirmed and you’re signed in, ready to start your library.</Text>
         <Button title="Go to my library" onPress={() => router.replace('/')} />
       </View>
     );

@@ -47,7 +47,7 @@ export default function SignInScreen() {
         <Text style={ui.body}>
           {unconfirmed === 'just-signed-up' ? 'We sent a confirmation link to ' : 'Your account is waiting on the link we sent to '}
           <Text style={{ fontWeight: '600' }}>{email.trim()}</Text>. Open it on this device and you’ll come straight
-          back to the app, signed in.
+          back to Bookish Problem, signed in.
         </Text>
         <Text style={ui.subtitle}>Can’t find it? Check your spam folder, or send a new one.</Text>
         <ResendConfirmation email={email} />
