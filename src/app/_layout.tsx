@@ -17,6 +17,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
+        <Stack.Screen name="auth/callback" options={{ title: 'Confirm email' }} />
         <Stack.Screen name="work/[key]" options={{ title: 'Editions' }} />
         <Stack.Screen name="book/[isbn]" options={{ title: 'Book' }} />
         <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />

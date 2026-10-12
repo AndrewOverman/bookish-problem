@@ -15,6 +15,12 @@ npm start              # then open on a phone (development build or Expo Go)
 
 Set up the database by running `supabase/migrations/0001_init.sql` in your Supabase project's SQL editor.
 
+So the sign-up confirmation email opens the app, add these under Authentication > URL Configuration > Redirect URLs in Supabase:
+
+- `bookcollector://**` (development and store builds)
+- `exp://**` (Expo Go)
+- `http://localhost:8081/**` (web while developing), plus your deployed web URL followed by `/**`
+
 ## Checks
 
 ```bash
