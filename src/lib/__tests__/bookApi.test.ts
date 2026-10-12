@@ -200,16 +200,43 @@ describe('searchWorks', () => {
   });
 
   it.each([
-    ['harry pot', 'harry pot*'],
-    ['dune', 'dune*'],
-    ['Les Misérables', 'Les Misérables*'],
+    ['harry pot', 'harry (pot OR pot*)'],
+    ['dune', '(dune OR dune*)'],
+    ['Les Misérables', 'Les (Misérables OR Misérables*)'],
+    ['lord of the rings', 'lord of the (rings OR rings*)'],
+    ['hunger   games', 'hunger (games OR games*)'],
     ['harry po', 'harry po'],
-    ['harry ', 'harry*'],
+    ['harry ', '(harry OR harry*)'],
     ['dune!', 'dune!'],
   ])('prefix search turns %p into %p', async (input, expected) => {
-    const fetchMock = mockFetch([['/search.json', { docs: [] }]]);
+    const fetchMock = mockFetch([['/search.json', { docs: [{ key: '/works/OL1W', title: 'x' }] }]]);
     await searchWorks(input, { prefix: true });
     expect(new URL(urls(fetchMock)[0]).searchParams.get('q')).toBe(expected);
+  });
+
+  it('retries a prefix search with the exact words when it finds nothing', async () => {
+    const fetchMock = mockFetch([]);
+    fetchMock.mockImplementationOnce(async () => ({ ok: true, status: 200, json: async () => ({ docs: [] }) }) as Response);
+    fetchMock.mockImplementationOnce(
+      async () =>
+        ({ ok: true, status: 200, json: async () => ({ docs: [{ key: '/works/OL27448W', title: 'The Lord of the Rings' }] }) }) as Response,
+    );
+    const works = await searchWorks('lord of the rings', { prefix: true });
+    const queries = urls(fetchMock).map((u) => new URL(u).searchParams.get('q'));
+    expect(queries).toEqual(['lord of the (rings OR rings*)', 'lord of the rings']);
+    expect(works.map((w) => w.title)).toEqual(['The Lord of the Rings']);
+  });
+
+  it('does not retry when the prefix search finds results', async () => {
+    const fetchMock = mockFetch([['/search.json', { docs: [{ key: '/works/OL1W', title: 'Dune' }] }]]);
+    await searchWorks('dune', { prefix: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a single request for a full search with no results', async () => {
+    const fetchMock = mockFetch([['/search.json', { docs: [] }]]);
+    await searchWorks('lord of the rings');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('returns an empty list when Open Library errors', async () => {

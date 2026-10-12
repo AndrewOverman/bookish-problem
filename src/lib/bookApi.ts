@@ -136,18 +136,36 @@ type SearchOptions = {
   signal?: AbortSignal;
 };
 
-/** Adds a trailing wildcard to the last word when it is a plain word of 3+ characters. */
+/**
+ * Makes the last word also match as a prefix when it is a plain word of 3+ characters:
+ * "lord of the rings" becomes "lord of the (rings OR rings*)".
+ *
+ * The exact word stays in the query because Open Library stems titles when indexing
+ * ("rings" is stored as "ring") but never stems wildcard terms, so "rings*" alone
+ * matches nothing once the last word is finished. Every word is required, so that
+ * one dead word used to empty the whole result list for multi-word searches.
+ */
 function withPrefixWildcard(query: string): string {
-  return /(^|\s)[\p{L}\p{N}]{3,}$/u.test(query) ? `${query}*` : query;
+  const match = /(^|\s)([\p{L}\p{N}]{3,})$/u.exec(query);
+  if (!match) return query;
+  const word = match[2];
+  return `${query.slice(0, query.length - word.length)}(${word} OR ${word}*)`;
 }
+
+type OLSearchResponse = { docs: OLSearchDoc[] };
 
 /** Searches works by title, author or ISBN. */
 export async function searchWorks(query: string, { limit = 30, prefix = false, signal }: SearchOptions = {}): Promise<Work[]> {
-  const trimmed = query.trim();
+  const trimmed = query.trim().replace(/\s+/g, ' ');
   if (!trimmed) return [];
-  const q = encodeURIComponent(prefix ? withPrefixWildcard(trimmed) : trimmed);
   const fields = 'key,title,author_name,first_publish_year,edition_count,cover_i';
-  const data = await getJson<{ docs: OLSearchDoc[] }>(`${OL}/search.json?q=${q}&fields=${fields}&limit=${limit}`, signal);
+  const fetchDocs = (q: string) =>
+    getJson<OLSearchResponse>(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=${fields}&limit=${limit}`, signal);
+
+  const prefixed = prefix ? withPrefixWildcard(trimmed) : trimmed;
+  let data = await fetchDocs(prefixed);
+  // Safety net: if the prefix version finds nothing, try the words exactly as typed.
+  if (prefixed !== trimmed && !data?.docs?.length) data = await fetchDocs(trimmed);
   return (data?.docs ?? []).map((d) => ({
     key: lastKeyPart(d.key)!,
     title: d.title,
