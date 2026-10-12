@@ -1,0 +1,147 @@
+import { useMemo, useRef, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+
+import { openShelfBook } from '../../lib/openBook';
+import { READING_STATUS_LABELS, type ShelfDisplay, type UserBook } from '../../lib/types';
+import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
+import { ui } from '../theme';
+import { CoverFace, SpineFace } from './BookFaces';
+import { bookLook, SHELF_COVER_RATIO } from './bookLook';
+
+type Props = {
+  items: UserBook[];
+  loading: boolean;
+  onRefresh: () => void;
+  emptyText: string;
+  display: ShelfDisplay;
+  showStatusFilter?: boolean;
+};
+
+const SIDE = 16;
+const SPINE_GAP = 3;
+const COVER_GAP = 12;
+const COVER_MIN_WIDTH = 96;
+
+type Placed = { item: UserBook; width: number; height: number };
+
+/** Packs books left to right into shelves that fit the available width. */
+function layoutShelves(items: UserBook[], display: ShelfDisplay, width: number): Placed[][] {
+  const inner = width - SIDE * 2;
+  if (inner <= 0) return [];
+  if (display === 'covers') {
+    const cols = Math.max(3, Math.floor((inner + COVER_GAP) / (COVER_MIN_WIDTH + COVER_GAP)));
+    const w = (inner - COVER_GAP * (cols - 1)) / cols;
+    const rows: Placed[][] = [];
+    items.forEach((item, i) => {
+      if (i % cols === 0) rows.push([]);
+      rows[rows.length - 1].push({ item, width: w, height: w * SHELF_COVER_RATIO });
+    });
+    return rows;
+  }
+  const rows: Placed[][] = [];
+  let used = Infinity;
+  for (const item of items) {
+    const { thickness, height } = bookLook(item.books);
+    if (used + SPINE_GAP + thickness > inner) {
+      rows.push([]);
+      used = -SPINE_GAP;
+    }
+    rows[rows.length - 1].push({ item, width: thickness, height });
+    used += SPINE_GAP + thickness;
+  }
+  return rows;
+}
+
+/** A library drawn as wooden shelves of books, as spines or covers. Tapping a book opens it. */
+export function Bookshelf({ items, loading, onRefresh, emptyText, display, showStatusFilter }: Props) {
+  const [width, setWidth] = useState(0);
+  const [filter, setFilter] = useState<StatusFilterValue>('all');
+  const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);
+  const shelves = useMemo(() => layoutShelves(visible, display, width), [visible, display, width]);
+
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+
+  return (
+    <FlatList
+      style={styles.wall}
+      onLayout={onLayout}
+      data={shelves}
+      keyExtractor={(row) => row[0].item.id}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
+      ListHeaderComponent={
+        showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null
+      }
+      ListEmptyComponent={loading || !width ? null : <Text style={ui.empty}>{emptyText}</Text>}
+      contentContainerStyle={styles.content}
+      renderItem={({ item: row }) => (
+        <View>
+          <View style={[styles.row, { gap: display === 'covers' ? COVER_GAP : SPINE_GAP }]}>
+            {row.map((p) => (
+              <ShelfBook key={p.item.id} placed={p} display={display} />
+            ))}
+          </View>
+          <View style={styles.plank} />
+          <View style={styles.plankEdge} />
+        </View>
+      )}
+    />
+  );
+}
+
+function ShelfBook({ placed: { item, width, height }, display }: { placed: Placed; display: ShelfDisplay }) {
+  const ref = useRef<View>(null);
+  const book = item.books;
+  const label = [book.title, book.authors.join(', '), item.shelf === 'library' ? READING_STATUS_LABELS[item.reading_status] : null]
+    .filter(Boolean)
+    .join(', ');
+
+  const open = () => {
+    const node = ref.current;
+    if (!node) return openShelfBook(item, null, display);
+    node.measureInWindow((x, y, w, h) => openShelfBook(item, { x, y, width: w, height: h }, display));
+  };
+
+  return (
+    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={label}>
+      {({ pressed }) => (
+        // Pressing pulls the book a little way off the shelf.
+        <View ref={ref} collapsable={false} style={pressed && styles.pulled}>
+          {display === 'covers' ? (
+            <CoverFace book={book} width={width} height={height} />
+          ) : (
+            <SpineFace book={book} width={width} height={height} />
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const WOOD = '#9A6A43';
+
+const styles = StyleSheet.create({
+  wall: { flex: 1, backgroundColor: '#F1E6D6' },
+  content: { paddingBottom: 24 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingHorizontal: SIDE,
+    paddingTop: 20,
+  },
+  plank: {
+    height: 12,
+    backgroundColor: WOOD,
+    borderTopWidth: 2,
+    borderTopColor: '#B9875C',
+  },
+  plankEdge: { height: 6, backgroundColor: '#6E4A2D', marginBottom: 4 },
+  pulled: { transform: [{ translateY: -8 }] },
+});
