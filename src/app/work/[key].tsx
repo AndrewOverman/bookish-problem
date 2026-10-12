@@ -1,8 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Text } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native';
 
+import { BookGrid } from '../../components/BookGrid';
 import { BookRow } from '../../components/BookRow';
+import { EmptyState } from '../../components/EmptyState';
+import { useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { getEditions } from '../../lib/bookApi';
 import type { Edition } from '../../lib/types';
@@ -11,6 +14,7 @@ export default function EditionsScreen() {
   const { key, title, authors } = useLocalSearchParams<{ key: string; title?: string; authors?: string }>();
   const [editions, setEditions] = useState<Edition[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const wide = useIsWide();
 
   useEffect(() => {
     getEditions(key, authors ? authors.split('|') : [])
@@ -24,18 +28,24 @@ export default function EditionsScreen() {
       {!editions && !error ? (
         <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
       ) : (
-        <FlatList
-          style={ui.screen}
+        <BookGrid
           data={editions ?? []}
           keyExtractor={(e, i) => e.open_library_key ?? String(i)}
-          ListHeaderComponent={
-            <Text style={[ui.subtitle, { padding: 12 }]}>
+          header={
+            <Text style={[ui.subtitle, wide ? { paddingTop: 24, paddingBottom: 12 } : { padding: 12 }]}>
               Pick the edition you own or want. Special editions are listed first.
             </Text>
           }
-          ListEmptyComponent={<Text style={ui.empty}>{error ?? 'No editions found.'}</Text>}
-          renderItem={({ item }) => (
+          empty={
+            error ? (
+              <EmptyState icon="cloud-offline-outline" title="Editions are unavailable" text={error} />
+            ) : (
+              <EmptyState icon="albums-outline" title="No editions found" />
+            )
+          }
+          renderItem={(item, card) => (
             <BookRow
+              variant={card ? 'card' : 'row'}
               title={item.title}
               authors={item.authors}
               coverUrl={item.cover_url}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CoverFace, SpineFace } from '../components/bookshelf/BookFaces';
+import { pageStyle, useIsWide } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
 import { colors, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
@@ -37,6 +38,7 @@ export default function SettingsScreen() {
   const { session } = useAuth();
   const { display, setDisplay } = useShelfDisplay(session?.user.id);
   const [error, setError] = useState<string | null>(null);
+  const wide = useIsWide();
 
   if (!session) return <SignInPrompt what="your settings" />;
 
@@ -46,7 +48,10 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+    <ScrollView
+      style={ui.screen}
+      contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
+    >
       <Text style={styles.heading}>Bookshelf</Text>
       <Text style={ui.subtitle}>How books look on your shelves and your friends’ shelves.</Text>
       {OPTIONS.map((o) => {
@@ -81,6 +86,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  wideContent: { paddingTop: 32 },
   heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   selected: { borderColor: colors.primary, borderWidth: 2 },
