@@ -1,3 +1,4 @@
+import type { SeriesInfo, SeriesWork } from './series';
 import type { Edition, Work } from './types';
 
 const OL = 'https://openlibrary.org';
@@ -166,18 +167,51 @@ export async function searchWorks(query: string, { limit = 30, prefix = false, s
   let data = await fetchDocs(prefixed);
   // Safety net: if the prefix version finds nothing, try the words exactly as typed.
   if (prefixed !== trimmed && !data?.docs?.length) data = await fetchDocs(trimmed);
-  return (data?.docs ?? []).map((d) => ({
-    key: lastKeyPart(d.key)!,
-    title: d.title,
-    authors: d.author_name ?? [],
-    firstPublishYear: d.first_publish_year ?? null,
-    editionCount: d.edition_count ?? 0,
-    coverUrl: d.cover_i ? `${OL_COVERS}/id/${d.cover_i}-M.jpg` : null,
-  }));
+  return (data?.docs ?? []).map(toWork);
 }
 
 /** Lists the editions of a work: where special, collector's and signed editions show up. */
 export async function getEditions(workKey: string, authors: string[] = []): Promise<Edition[]> {
   const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${encodeURIComponent(workKey)}/editions.json?limit=100`);
   return (data?.entries ?? []).map((e) => fromOLEdition(e, authors));
+}
+
+type OLSeriesDoc = OLSearchDoc & { series_key?: string[]; series_name?: string[]; series_position?: string[] };
+
+const SERIES_FIELDS = 'key,title,author_name,first_publish_year,edition_count,cover_i,series_key,series_name,series_position';
+
+function toWork(d: OLSearchDoc): Work {
+  return {
+    key: lastKeyPart(d.key)!,
+    title: d.title,
+    authors: d.author_name ?? [],
+    firstPublishYear: d.first_publish_year ?? null,
+    editionCount: d.edition_count ?? 0,
+    coverUrl: d.cover_i ? `${OL_COVERS}/id/${d.cover_i}-M.jpg` : null,
+  };
+}
+
+/**
+ * The series Open Library links a book's work to, or null when it isn't linked to one.
+ * Only linked series count: they carry a key that finds every other book in the series.
+ */
+export async function getBookSeries(book: { work_key: string | null }, signal?: AbortSignal): Promise<SeriesInfo | null> {
+  if (!book.work_key) return null;
+  const q = encodeURIComponent(`key:"/works/${book.work_key}"`);
+  const data = await getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${q}&fields=${SERIES_FIELDS}&limit=1`, signal);
+  const doc = data?.docs?.[0];
+  const key = doc?.series_key?.[0];
+  if (!doc || !key) return null;
+  return { key, name: doc.series_name?.[0] || key, position: doc.series_position?.[0] || null };
+}
+
+/** Every work in a linked series, with each one's place in that series. */
+export async function getSeriesWorks(seriesKey: string, signal?: AbortSignal): Promise<SeriesWork[]> {
+  const q = encodeURIComponent(`series_key:${seriesKey}`);
+  const data = await getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${q}&fields=${SERIES_FIELDS}&limit=100`, signal);
+  return (data?.docs ?? []).map((d) => {
+    // A work can be in several series; take its place in this one.
+    const i = (d.series_key ?? []).indexOf(seriesKey);
+    return { ...toWork(d), position: i >= 0 ? d.series_position?.[i] || null : null };
+  });
 }

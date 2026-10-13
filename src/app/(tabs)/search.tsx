@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { BookGrid } from '../../components/BookGrid';
 import { BookRow } from '../../components/BookRow';
 import { EmptyState } from '../../components/EmptyState';
+import { SeriesResults } from '../../components/SeriesResults';
 import { Page, PageHeader, useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { normalizeIsbn, searchWorks } from '../../lib/bookApi';
@@ -23,7 +24,15 @@ const FULL_LIMIT = 30;
 const cache = new Map<string, Work[]>();
 const CACHE_MAX = 50;
 
+/** Search params that show a series instead of search results (set from a book's series link). */
+type SeriesParams = { series?: string; seriesKey?: string };
+const NO_SERIES: SeriesParams = { series: undefined, seriesKey: undefined };
+
 export default function SearchScreen() {
+  const params = useLocalSearchParams<SeriesParams>();
+  const navigation = useNavigation();
+  const series = params.series && params.seriesKey ? { name: params.series, key: params.seriesKey, position: null } : null;
+  const clearSeries = useCallback(() => navigation.setParams(NO_SERIES as never), [navigation]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Work[]>([]);
   const [loading, setLoading] = useState(false);
@@ -103,8 +112,9 @@ export default function SearchScreen() {
         setLoading(false);
         setSearched(false);
         setError(null);
+        clearSeries();
       };
-    }, []),
+    }, [clearSeries]),
   );
 
   function submit() {
@@ -131,7 +141,11 @@ export default function SearchScreen() {
               placeholder="Title, author or ISBN"
               placeholderTextColor={colors.muted}
               value={query}
-              onChangeText={setQuery}
+              onChangeText={(text) => {
+                // Typing starts a new search, so the series gives way to it.
+                if (series && text) clearSeries();
+                setQuery(text);
+              }}
               onSubmitEditing={submit}
               // The field draws the focus ring, so the input's own outline is turned off.
               onFocus={() => setFocused(true)}
@@ -143,7 +157,16 @@ export default function SearchScreen() {
           {loading && results.length > 0 ? <ActivityIndicator size="small" color={colors.primary} /> : null}
         </View>
       </Page>
-      {loading && results.length === 0 ? (
+      {series ? (
+        <SeriesResults
+          series={series}
+          onClear={clearSeries}
+          onOpen={(go) => {
+            openingResult.current = true;
+            go();
+          }}
+        />
+      ) : loading && results.length === 0 ? (
         <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
       ) : (
         <BookGrid

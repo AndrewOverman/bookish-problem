@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { userBook } from '../../testing/fixtures';
 import { createSupabaseMock } from '../../testing/supabaseMock';
 
-import { openShelfBook, peekUserBook } from '../openBook';
+import { openedRect, openShelfBook, peekUserBook } from '../openBook';
 import { useShelfDisplay } from '../preferences';
 
 const mock = createSupabaseMock();
@@ -112,5 +112,19 @@ describe('useShelfDisplay', () => {
     await act(() => result.current.setDisplay('covers'));
     expect(result.current.display).toBe('spines');
     expect(mock.queries()).toHaveLength(0);
+  });
+});
+
+describe('openedRect', () => {
+  it('fills the window on phones', () => {
+    expect(openedRect(390, 844, false)).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  });
+
+  it('opens into a centred spread on wide screens, capped in size', () => {
+    expect(openedRect(1600, 1000, true)).toEqual({ x: 260, y: 120, width: 1080, height: 760 });
+  });
+
+  it('keeps a margin around the spread on smaller wide windows', () => {
+    expect(openedRect(900, 700, true)).toEqual({ x: 40, y: 40, width: 820, height: 620 });
   });
 });
