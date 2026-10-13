@@ -1,5 +1,5 @@
 import { book, userBook } from '../../testing/fixtures';
-import { layoutShelves, MIN_SHELVES } from '../bookshelf/Bookshelf';
+import { emptyShelvesHeight, layoutShelves, MIN_SHELVES } from '../bookshelf/Bookshelf';
 
 const many = (n: number) =>
   Array.from({ length: n }, (_, i) => userBook({ id: `ub${i}`, books: book({ isbn13: `978000000${String(i).padStart(4, '0')}` }) }));
@@ -27,5 +27,11 @@ describe('layoutShelves', () => {
 
   it('draws nothing until the width is known', () => {
     expect(layoutShelves([], 'spines', 0)).toEqual([]);
+  });
+
+  it.each(['spines', 'covers'] as const)('measures the empty %s shelves the message floats over', (display) => {
+    const shelves = layoutShelves([], display, 400);
+    // Each shelf is its book space plus 46px of headroom and plank.
+    expect(emptyShelvesHeight(shelves)).toBeCloseTo(shelves.reduce((sum, s) => sum + s.emptyHeight + 46, 0));
   });
 });
