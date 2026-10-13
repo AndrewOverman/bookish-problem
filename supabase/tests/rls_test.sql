@@ -277,8 +277,15 @@ select tests.ok((select user_id from public.custom_statuses where id = '40000000
 select tests.throws($$insert into public.custom_statuses (label) values ('lent OUT')$$,
   'status names are unique per person, ignoring case');
 select tests.throws($$insert into public.custom_statuses (label) values ('')$$, 'status names cannot be blank');
-select tests.throws($$insert into public.custom_statuses (label) values (repeat('x', 31))$$,
-  'status names are at most 30 characters');
+select tests.throws($$insert into public.custom_statuses (label) values (repeat('x', 26))$$,
+  'status names are at most 25 characters');
+insert into public.custom_statuses (label) values (repeat('x', 25));
+select tests.ok(true, 'a 25-character status name is allowed');
+select tests.throws($$update public.custom_statuses set label = repeat('y', 26) where id = '40000000-0000-0000-0000-0000000000a1'$$,
+  'a status cannot be renamed past 25 characters');
+insert into public.custom_statuses (label) values ('Three'), ('Four'), ('Five'), ('Six');
+select tests.throws($$insert into public.custom_statuses (label) values ('Seven')$$,
+  'nobody can have more than 6 statuses of their own');
 select tests.throws($$insert into public.custom_statuses (user_id, label) values ('00000000-0000-0000-0000-00000000000b', 'Spam')$$,
   'alice cannot add a status for bob');
 update public.user_books set custom_status_id = '40000000-0000-0000-0000-0000000000a1'
@@ -290,7 +297,7 @@ reset role;
 select tests.login('00000000-0000-0000-0000-00000000000b');
 insert into public.custom_statuses (id, label) values ('40000000-0000-0000-0000-0000000000b1', 'Lent out');
 select tests.ok(true, 'two people can each have a status with the same name');
-select tests.ok((select count(*) from public.custom_statuses where user_id = '00000000-0000-0000-0000-00000000000a') = 1,
+select tests.ok((select count(*) from public.custom_statuses where user_id = '00000000-0000-0000-0000-00000000000a') = 6,
   'bob sees his friend alice''s statuses');
 select tests.throws($$update public.user_books set custom_status_id = '40000000-0000-0000-0000-0000000000a1'
   where id = '20000000-0000-0000-0000-0000000000b1'$$, 'bob cannot use alice''s status on his book');
@@ -306,9 +313,6 @@ select tests.ok((select count(*) from public.custom_statuses where user_id = '00
 reset role;
 
 select tests.login('00000000-0000-0000-0000-00000000000a');
-insert into public.custom_statuses (label) select 'Status ' || n from generate_series(2, 20) n;
-select tests.throws($$insert into public.custom_statuses (label) values ('One too many')$$,
-  'a person can have up to 20 statuses');
 delete from public.custom_statuses where id = '40000000-0000-0000-0000-0000000000a1';
 reset role;
 select tests.ok((select custom_status_id is null from public.user_books

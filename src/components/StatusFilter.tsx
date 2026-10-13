@@ -6,16 +6,21 @@ import { createCustomStatus, deleteCustomStatus } from '../lib/collection';
 import {
   checkStatusName,
   countByStatus,
+  MAX_CUSTOM_STATUSES,
   MAX_STATUS_LENGTH,
+  statusNameProblem,
   useCustomStatuses,
   type StatusFilterValue,
 } from '../lib/statuses';
 import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../lib/types';
+import { ConfirmDialog } from './ConfirmDialog';
 import { colors } from './theme';
 
 export type { StatusFilterValue } from '../lib/statuses';
 
 const BUILT_IN = Object.keys(READING_STATUS_LABELS) as ReadingStatus[];
+/** The character counter shows once a name gets this close to the limit. */
+const COUNTER_FROM = MAX_STATUS_LENGTH - 5;
 
 type Props = {
   value: StatusFilterValue;
@@ -38,8 +43,15 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
   const [draft, setDraft] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const counts = countByStatus(items);
+  const full = statuses.length >= MAX_CUSTOM_STATUSES;
+  // Checked as they type, so a name that can't be saved is flagged before they try.
+  const problem = statusNameProblem(draft, statuses);
+  const atLimit = draft.length >= MAX_STATUS_LENGTH;
+  const canSave = !!draft.trim() && !problem && !busy;
+  const composerMessage = problem ?? error ?? (atLimit ? `That’s the ${MAX_STATUS_LENGTH}-character limit.` : null);
 
   const chips: { key: StatusFilterValue; label: string; custom: boolean }[] = [
     { key: 'all', label: 'All', custom: false },
@@ -55,6 +67,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
 
   async function add() {
     if (!draft.trim()) return closeComposer();
+    if (problem) return;
     let label: string;
     try {
       label = checkStatusName(draft, statuses);
@@ -76,7 +89,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
 
   async function remove(id: string) {
     setBusy(true);
-    setError(null);
+    setDeleteError(null);
     try {
       await deleteCustomStatus(id);
       setStatuses((list) => list.filter((s) => s.id !== id));
@@ -84,13 +97,19 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
       if (value === id) onChange('all');
       onStatusesChanged?.();
     } catch (e) {
-      setError(`Couldn’t delete the status. ${e instanceof Error ? e.message : String(e)}`);
+      setDeleteError(`Couldn’t delete the status. ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
   }
 
   const toDelete = statuses.find((s) => s.id === confirming);
+  const moving = toDelete ? (counts[toDelete.id] ?? 0) : 0;
+
+  function cancelDelete() {
+    setConfirming(null);
+    setDeleteError(null);
+  }
 
   return (
     <View style={[styles.wrap, style]}>
@@ -126,12 +145,13 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
         })}
         {editable && ownerId ? (
           adding ? (
-            <View style={[styles.chip, styles.composer]}>
+            <View style={[styles.chip, styles.composer, (problem || atLimit) && styles.composerInvalid]}>
               <TextInput
                 autoFocus
                 value={draft}
                 onChangeText={(t) => {
-                  setDraft(t);
+                  // maxLength stops typing past the limit; this also trims a longer paste.
+                  setDraft(t.slice(0, MAX_STATUS_LENGTH));
                   setError(null);
                 }}
                 onSubmitEditing={add}
@@ -143,11 +163,24 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
                 placeholder="New status"
                 placeholderTextColor={colors.muted}
                 accessibilityLabel="New status name"
-                accessibilityHint="Press return to add it."
+                accessibilityHint={`Up to ${MAX_STATUS_LENGTH} characters. Press return to add it.`}
+                aria-invalid={!!problem}
                 style={styles.input}
               />
-              <Pressable onPress={add} disabled={busy} accessibilityRole="button" accessibilityLabel="Save status" hitSlop={8}>
-                <Ionicons name="checkmark" size={18} color={colors.primary} />
+              {draft.length >= COUNTER_FROM ? (
+                <Text style={[styles.counter, atLimit && styles.counterFull]} accessibilityLabel={`${draft.length} of ${MAX_STATUS_LENGTH} characters`}>
+                  {`${draft.length}/${MAX_STATUS_LENGTH}`}
+                </Text>
+              ) : null}
+              <Pressable
+                onPress={add}
+                disabled={!canSave}
+                accessibilityRole="button"
+                accessibilityLabel="Save status"
+                accessibilityState={{ disabled: !canSave }}
+                hitSlop={8}
+              >
+                <Ionicons name="checkmark" size={18} color={canSave ? colors.primary : colors.border} />
               </Pressable>
             </View>
           ) : (
@@ -156,34 +189,42 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
                 setAdding(true);
                 setConfirming(null);
               }}
+              disabled={full}
               accessibilityRole="button"
               accessibilityLabel="Add a status"
-              style={({ pressed }) => [styles.chip, styles.add, pressed && styles.pressed]}
+              accessibilityState={{ disabled: full }}
+              accessibilityHint={full ? `You have ${MAX_CUSTOM_STATUSES} statuses of your own, the most you can have.` : undefined}
+              style={({ pressed }) => [styles.chip, styles.add, full && styles.addFull, pressed && styles.pressed]}
             >
-              <Ionicons name="add" size={18} color={colors.primary} />
+              <Ionicons name="add" size={18} color={full ? colors.muted : colors.primary} />
             </Pressable>
           )
         ) : null}
       </View>
 
-      {toDelete ? (
-        <View style={styles.confirm} accessibilityLiveRegion="polite">
-          <Text style={styles.confirmText}>
-            Delete “{toDelete.label}”? Its books go back to their usual status.
-          </Text>
-          <Pressable onPress={() => remove(toDelete.id)} disabled={busy} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.confirmDelete}>Delete</Text>
-          </Pressable>
-          <Pressable onPress={() => setConfirming(null)} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.confirmCancel}>Cancel</Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {error ? (
+      {adding && composerMessage ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
-          {error}
+          {composerMessage}
         </Text>
       ) : null}
+      {editable && ownerId && full && !adding ? (
+        <Text style={styles.note}>{`You can have up to ${MAX_CUSTOM_STATUSES} statuses of your own. Delete one to add another.`}</Text>
+      ) : null}
+
+      <ConfirmDialog
+        visible={!!toDelete}
+        title={toDelete ? `Delete “${toDelete.label}”?` : ''}
+        message={
+          moving === 0
+            ? 'No books have this status.'
+            : `${moving === 1 ? '1 book goes' : `${moving} books go`} back to ${moving === 1 ? 'its' : 'their'} usual status.`
+        }
+        confirmLabel="Delete"
+        onConfirm={() => toDelete && remove(toDelete.id)}
+        onCancel={cancelDelete}
+        busy={busy}
+        error={deleteError}
+      />
     </View>
   );
 }
@@ -205,13 +246,14 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
   remove: { marginLeft: -6, paddingRight: 10, paddingVertical: 6 },
   add: { paddingHorizontal: 10, paddingVertical: 5, borderStyle: 'dashed', borderColor: colors.brass },
+  addFull: { borderColor: colors.border, opacity: 0.6 },
   pressed: { backgroundColor: colors.tint },
   composer: { paddingLeft: 12, paddingRight: 8, gap: 6, borderColor: colors.primary },
+  composerInvalid: { borderColor: colors.danger, borderWidth: 2, backgroundColor: '#FDF1F0' },
+  counter: { color: colors.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
+  counterFull: { color: colors.danger, fontWeight: '700' },
   // The chip's border shows focus, so web's default outline is dropped.
   input: { minWidth: 110, fontSize: 14, color: colors.text, paddingVertical: 6, outlineWidth: 0 },
-  confirm: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  confirmText: { color: colors.text, fontSize: 14, flexShrink: 1 },
-  confirmDelete: { color: colors.danger, fontSize: 14, fontWeight: '700' },
-  confirmCancel: { color: colors.muted, fontSize: 14, fontWeight: '600' },
+  note: { color: colors.muted, fontSize: 13 },
   error: { color: colors.danger, fontSize: 13 },
 });

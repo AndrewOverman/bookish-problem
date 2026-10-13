@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { getCustomStatuses, setCustomStatus, setReadingStatus } from './collection';
 import { READING_STATUS_LABELS, type CustomStatus, type ReadingStatus, type UserBook } from './types';
 
-export const MAX_STATUS_LENGTH = 30;
-export const MAX_CUSTOM_STATUSES = 20;
+export const MAX_STATUS_LENGTH = 25;
+export const MAX_CUSTOM_STATUSES = 6;
 
 /** 'all', a built-in status, or the id of one of the collector's own statuses. */
 export type StatusFilterValue = 'all' | ReadingStatus | (string & {});
@@ -49,18 +49,34 @@ export function pickStatus(item: UserBook, option: StatusOption): Promise<void> 
   return option.custom ? setCustomStatus(item, option.key) : setReadingStatus(item, option.key as ReadingStatus);
 }
 
+/** Tidies a typed status name: trims it and squashes runs of spaces. */
+export function tidyStatusName(input: string): string {
+  return input.trim().replace(/\s+/g, ' ');
+}
+
 /**
- * Tidies a typed status name and checks it against the built-in statuses and the collector's own.
- * Returns the name to save, or throws with a message to show.
+ * What's wrong with a typed status name, checked as it's typed: too long, or the
+ * same as a built-in status or one of the collector's own. Null when it's fine or blank.
  */
-export function checkStatusName(input: string, existing: Pick<CustomStatus, 'label'>[]): string {
-  const label = input.trim().replace(/\s+/g, ' ');
-  if (!label) throw new Error('Give the status a name.');
-  if (label.length > MAX_STATUS_LENGTH) throw new Error(`Status names can be up to ${MAX_STATUS_LENGTH} characters.`);
+export function statusNameProblem(input: string, existing: Pick<CustomStatus, 'label'>[]): string | null {
+  const label = tidyStatusName(input);
+  if (!label) return null;
+  if (label.length > MAX_STATUS_LENGTH) return `Status names can be up to ${MAX_STATUS_LENGTH} characters.`;
   const key = label.toLowerCase();
   const taken = [...Object.values(READING_STATUS_LABELS), ...existing.map((s) => s.label)];
   const same = taken.find((t) => t.toLowerCase() === key);
-  if (same) throw new Error(`“${same}” is already a status.`);
+  return same ? `“${same}” is already a status.` : null;
+}
+
+/**
+ * Checks a typed status name against the built-in statuses and the collector's own.
+ * Returns the name to save, or throws with a message to show.
+ */
+export function checkStatusName(input: string, existing: Pick<CustomStatus, 'label'>[]): string {
+  const label = tidyStatusName(input);
+  if (!label) throw new Error('Give the status a name.');
+  const problem = statusNameProblem(label, existing);
+  if (problem) throw new Error(problem);
   if (existing.length >= MAX_CUSTOM_STATUSES) throw new Error(`You can have up to ${MAX_CUSTOM_STATUSES} statuses of your own.`);
   return label;
 }
