@@ -30,8 +30,16 @@ export function createSupabaseMock() {
     return builder;
   }
 
+  /** Database functions resolve like tables, queued under `rpc:<name>`. */
+  function rpc(name: string, args?: unknown) {
+    const query: Query = { table: `rpc:${name}`, calls: [['rpc', name, args]] };
+    queries.push(query);
+    const next = queued.get(query.table)?.shift() ?? {};
+    return Promise.resolve({ data: next.data ?? null, error: next.error ?? null });
+  }
+
   return {
-    client: { from: jest.fn(from) },
+    client: { from: jest.fn(from), rpc: jest.fn(rpc) },
     /** Queues what the next query on `table` resolves to. */
     respond(table: string, result: Result) {
       queued.set(table, [...(queued.get(table) ?? []), result]);
