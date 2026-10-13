@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,11 +29,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { CopyDetails } from '../../components/bookshelf/CopyDetails';
 import { CoverFace } from '../../components/bookshelf/BookFaces';
 import { bookLook } from '../../components/bookshelf/bookLook';
+import { useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
 import { getProfile } from '../../lib/friends';
-import { peekUserBook, type Rect } from '../../lib/openBook';
+import { openedRect, peekUserBook, type Rect } from '../../lib/openBook';
 import type { UserBook } from '../../lib/types';
 
 // Animation timeline, as fractions of `progress`:
@@ -65,6 +67,7 @@ export default function OpenBookScreen() {
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
+  const wide = useIsWide();
 
   const [item, setItem] = useState<UserBook | null>(() => peekUserBook(id) ?? null);
   const [ownerName, setOwnerName] = useState<string | null>(null);
@@ -129,15 +132,26 @@ export default function OpenBookScreen() {
     return () => sub.remove();
   }, [close]);
 
+  // Escape closes the book in a browser, like any other dialog.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [close]);
+
   // Where the closed book sits once it's lifted off the shelf: a cover-shaped book, centred.
   // Sized so the open book (two covers wide) still fits across the screen.
   const bookH = Math.min(Math.min(W * 0.44, 240) * 1.5, H * 0.6);
   const bookW = bookH / 1.5;
   const mid = { x: (W - bookW) / 2, y: (H - bookH) / 2 };
-  const start = origin ?? { x: 0, y: 0, width: W, height: H };
+  const end = openedRect(W, H, wide);
+  const start = origin ?? end;
 
   const backdropStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, LIFTED], [0, 0.55], clamp),
+    opacity: interpolate(progress.value, [0, LIFTED], [0, wide ? 0.6 : 0.55], clamp),
   }));
 
   const bookStyle = useAnimatedStyle(() => {
@@ -145,11 +159,11 @@ export default function OpenBookScreen() {
     const steps = [0, LIFTED, OPENED, 1];
     return {
       // While it opens, slide right by half a cover so the open book ends up centred.
-      left: interpolate(p, steps, [start.x, mid.x, mid.x + bookW / 2, 0], clamp),
-      top: interpolate(p, steps, [start.y, mid.y, mid.y, 0], clamp),
-      width: interpolate(p, steps, [start.width, bookW, bookW, W], clamp),
-      height: interpolate(p, steps, [start.height, bookH, bookH, H], clamp),
-      borderRadius: interpolate(p, [OPENED, 1], [4, 0], clamp),
+      left: interpolate(p, steps, [start.x, mid.x, mid.x + bookW / 2, end.x], clamp),
+      top: interpolate(p, steps, [start.y, mid.y, mid.y, end.y], clamp),
+      width: interpolate(p, steps, [start.width, bookW, bookW, end.width], clamp),
+      height: interpolate(p, steps, [start.height, bookH, bookH, end.height], clamp),
+      borderRadius: interpolate(p, [OPENED, 1], [4, wide ? 8 : 0], clamp),
     };
   });
 
@@ -189,28 +203,54 @@ export default function OpenBookScreen() {
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
+      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
+        {/* On wide screens the page shows around the book; clicking it closes the book. */}
+        {wide ? (
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={close}
+            accessibilityLabel="Close book"
+            // Keyboard and screen reader users have the close button and Escape.
+            focusable={false}
+            importantForAccessibility="no"
+          />
+        ) : null}
+      </Animated.View>
       <Animated.View style={[styles.book, bookStyle]}>
         <Animated.View style={[StyleSheet.absoluteFill, contentStyle]}>
-          <ScrollView
-            style={styles.page}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[ui.content, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 32 }]}
-          >
-            {item ? (
-              <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} />
-            ) : error ? (
-              <Text style={ui.empty}>{error}</Text>
+          {wide ? (
+            item ? (
+              <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} layout="spread" />
             ) : (
-              <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
-            )}
-          </ScrollView>
+              <View style={styles.spreadStatus}>
+                {error ? (
+                  <Text style={ui.empty}>{error}</Text>
+                ) : (
+                  <ActivityIndicator color={colors.primary} />
+                )}
+              </View>
+            )
+          ) : (
+            <ScrollView
+              style={styles.page}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={[ui.content, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 32 }]}
+            >
+              {item ? (
+                <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} />
+              ) : error ? (
+                <Text style={ui.empty}>{error}</Text>
+              ) : (
+                <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
+              )}
+            </ScrollView>
+          )}
           <Pressable
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel="Close book"
             hitSlop={12}
-            style={[styles.close, { top: insets.top + 12 }]}
+            style={[styles.close, wide ? styles.spreadClose : { top: insets.top + 12, left: 16 }]}
           >
             <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
@@ -258,9 +298,11 @@ const styles = StyleSheet.create({
   cover: { transformOrigin: 'left center' },
   // Endpaper, framed by the cover cloth folded over its edges.
   inside: { backgroundColor: '#EFE4CF', borderWidth: 5, borderRadius: 4 },
+  spreadStatus: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // Top right of the right-hand page.
+  spreadClose: { top: 24, right: 24 },
   close: {
     position: 'absolute',
-    left: 16,
     width: 36,
     height: 36,
     borderRadius: 18,
