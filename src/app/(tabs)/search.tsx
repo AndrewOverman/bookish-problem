@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { BookGrid } from '../../components/BookGrid';
@@ -84,12 +84,37 @@ export default function SearchScreen() {
   // Cancel any request still running when leaving the screen.
   useEffect(() => () => inflight.current?.abort(), []);
 
+  // Opening a result keeps the search, so going back shows the same results.
+  const openingResult = useRef(false);
+  function open(...args: Parameters<typeof router.push>) {
+    openingResult.current = true;
+    router.push(...args);
+  }
+
+  // Tabs stay mounted, so start fresh whenever the user leaves Search for another page.
+  useFocusEffect(
+    useCallback(() => {
+      openingResult.current = false;
+      return () => {
+        if (openingResult.current) return;
+        if (liveTimer.current) clearTimeout(liveTimer.current);
+        inflight.current?.abort();
+        inflight.current = null;
+        setQuery('');
+        setResults([]);
+        setLoading(false);
+        setSearched(false);
+        setError(null);
+      };
+    }, []),
+  );
+
   function submit() {
     // Enter wins over a live search that hasn't fired yet.
     if (liveTimer.current) clearTimeout(liveTimer.current);
     const isbn = normalizeIsbn(query);
     if (isbn) {
-      router.push({ pathname: '/book/[isbn]', params: { isbn } });
+      open({ pathname: '/book/[isbn]', params: { isbn } });
       return;
     }
     const q = query.trim();
@@ -143,7 +168,7 @@ export default function SearchScreen() {
               coverUrl={item.coverUrl}
               meta={[item.firstPublishYear, `${item.editionCount} editions`].filter(Boolean).join(' · ')}
               onPress={() =>
-                router.push({
+                open({
                   pathname: '/work/[key]',
                   params: { key: item.key, title: item.title, authors: item.authors.join('|') },
                 })
