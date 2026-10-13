@@ -15,6 +15,9 @@ export default function RootLayout() {
           headerTintColor: colors.primary,
           headerStyle: { backgroundColor: colors.background },
           contentStyle: { backgroundColor: colors.background },
+          // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
+          // screens pushed from the tabs is the "(tabs)" group.
+          headerBackButtonDisplayMode: 'minimal',
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
