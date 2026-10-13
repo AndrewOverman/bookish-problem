@@ -13,6 +13,10 @@ import { useTabPress } from './useTabPress';
 
 type Props = BottomTabBarProps & { compact: boolean };
 
+/** Widths of the full sidebar and the icon rail, for anything laid out beside them. */
+export const SIDEBAR_WIDTH = 248;
+export const RAIL_WIDTH = 76;
+
 /**
  * Left sidebar for wide web screens. `compact` shrinks it to an icon rail on narrow desktops and tablets.
  * Scan isn't listed: there's no camera to hold up to a book here, and Search takes ISBNs.
@@ -143,8 +147,8 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: '#2A190F',
   },
-  panelFull: { width: 248, paddingHorizontal: 14 },
-  panelCompact: { width: 76, paddingHorizontal: 12, alignItems: 'center' },
+  panelFull: { width: SIDEBAR_WIDTH, paddingHorizontal: 14 },
+  panelCompact: { width: RAIL_WIDTH, paddingHorizontal: 12, alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, minHeight: 36 },
   brandText: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.paper },
   mark: { width: 32, alignItems: 'center' },

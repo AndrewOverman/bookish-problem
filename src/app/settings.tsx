@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ShelfPreview } from '../components/bookshelf/ShelfPreview';
 import { pageStyle, useIsWide } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
 import { colors, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
+import { getActivitySharing, setActivitySharing } from '../lib/friendActivity';
 import { useShelfDisplay } from '../lib/preferences';
 import type { ShelfDisplay } from '../lib/types';
 
@@ -20,12 +21,35 @@ export default function SettingsScreen() {
   const { display, setDisplay } = useShelfDisplay(session?.user.id);
   const [error, setError] = useState<string | null>(null);
   const wide = useIsWide();
+  const userId = session?.user.id;
+  const [sharing, setSharing] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    getActivitySharing(userId).then((share) => {
+      if (!cancelled) setSharing(share);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   if (!session) return <SignInPrompt what="your settings" />;
 
   const choose = (value: ShelfDisplay) => {
     setError(null);
     setDisplay(value).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  };
+
+  const toggleSharing = (share: boolean) => {
+    const previous = sharing;
+    setError(null);
+    setSharing(share);
+    setActivitySharing(session.user.id, share).catch((e) => {
+      setSharing(previous);
+      setError(e instanceof Error ? e.message : String(e));
+    });
   };
 
   return (
@@ -53,6 +77,20 @@ export default function SettingsScreen() {
           </Pressable>
         );
       })}
+      <Text style={[styles.heading, styles.section]}>Friends</Text>
+      <View style={[ui.card, styles.switchRow]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[ui.body, { fontWeight: '700' }]}>Share my reading activity</Text>
+          <Text style={ui.subtitle}>Friends see a short note when you start or finish a book.</Text>
+        </View>
+        <Switch
+          value={sharing ?? true}
+          disabled={sharing === null}
+          onValueChange={toggleSharing}
+          accessibilityLabel="Share my reading activity"
+          trackColor={{ true: colors.primary, false: colors.border }}
+        />
+      </View>
       {error ? <Text style={{ color: colors.danger }}>Couldn’t save: {error}</Text> : null}
     </ScrollView>
   );
@@ -61,6 +99,8 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   wideContent: { paddingTop: 32 },
   heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  section: { marginTop: 12 },
   option: { gap: 12 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   selected: { borderColor: colors.primary, borderWidth: 2 },
 });
