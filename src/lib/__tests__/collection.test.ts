@@ -3,6 +3,7 @@ import { createSupabaseMock } from '../../testing/supabaseMock';
 
 import {
   addToShelf,
+  getReadBooks,
   getShelf,
   getUserBook,
   getUserBookByIsbn,
@@ -158,5 +159,22 @@ describe('changing a copy', () => {
       await setReadingStatus(userBook(), 'did_not_finish');
       expect(sent()).toEqual({ reading_status: 'did_not_finish', started_at: null, finished_at: null });
     });
+  });
+});
+
+describe('getReadBooks', () => {
+  it('loads every finished book across shelves, latest finish first', async () => {
+    mock.respond('user_books', { data: [userBook({ reading_status: 'read' })] });
+    expect(await getReadBooks('user-alice')).toHaveLength(1);
+    const [query] = mock.queries('user_books');
+    expect(query.calls).toContainEqual(['eq', 'user_id', 'user-alice']);
+    expect(query.calls).toContainEqual(['eq', 'reading_status', 'read']);
+    expect(query.calls).not.toContainEqual(expect.arrayContaining(['shelf']));
+    expect(mock.arg(query, 'order')).toBe('finished_at');
+  });
+
+  it('passes errors on', async () => {
+    mock.respond('user_books', { error: new Error('offline') });
+    await expect(getReadBooks('user-alice')).rejects.toThrow('offline');
   });
 });

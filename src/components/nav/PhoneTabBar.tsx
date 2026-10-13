@@ -17,7 +17,7 @@ export function PhoneTabBar({ state, navigation, insets }: BottomTabBarProps) {
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
-      {NAV_ITEMS.map((item) =>
+      {NAV_ITEMS.filter((i) => !i.wideOnly).map((item) =>
         item.name === 'scan' ? (
           <ScanButton key={item.name} item={item} focused={focusedName === item.name} onPress={() => press(item.name)} />
         ) : (

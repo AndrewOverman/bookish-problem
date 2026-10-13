@@ -13,9 +13,10 @@ const setWidth = (width: number) =>
   (useWindowDimensions as jest.Mock).mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
 
 describe('NAV_ITEMS', () => {
-  it('lists the five tabs in order, with Scan only on phones', () => {
-    expect(NAV_ITEMS.map((i) => i.name)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends']);
+  it('lists the tabs in order, with Scan only on phones and Statistics only in the sidebar', () => {
+    expect(NAV_ITEMS.map((i) => i.name)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends', 'stats']);
     expect(NAV_ITEMS.filter((i) => i.phoneOnly).map((i) => i.name)).toEqual(['scan']);
+    expect(NAV_ITEMS.filter((i) => i.wideOnly).map((i) => i.name)).toEqual(['stats']);
   });
 
   it('gives every tab a title and both icons', () => {

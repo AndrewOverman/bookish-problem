@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { BarChart } from 'react-native-gifted-charts';
+
+import { formatCount, type Period } from '../../lib/stats';
+import { colors, ui } from '../theme';
+
+type Props = {
+  title: string;
+  periods: Period[];
+  measure: 'books' | 'pages';
+  /** Turns a period label into words for the tapped-bar caption, e.g. "Mar" → "March 2026". */
+  describe?: (label: string) => string;
+};
+
+const Y_AXIS_WIDTH = 44;
+const MIN_SLOT = 20;
+
+/** One measure over time as a bar chart. Tapping a bar names its period and value above the chart. */
+export function PeriodChart({ title, periods, measure, describe = (l) => l }: Props) {
+  const [width, setWidth] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+
+  const values = periods.map((p) => p[measure]);
+  const max = Math.max(...values, 0);
+  const unit = (n: number) => `${formatCount(n)} ${measure === 'books' ? (n === 1 ? 'book' : 'books') : n === 1 ? 'page' : 'pages'}`;
+
+  // Fit every bar in the card when there's room; long histories scroll sideways instead.
+  const plotWidth = Math.max(0, width - Y_AXIS_WIDTH - 32);
+  // Half a gap before the first bar and after the last, plus the library's own trailing gap.
+  const slot = periods.length ? Math.max(MIN_SLOT, plotWidth / (periods.length + 0.5)) : MIN_SLOT;
+  const barWidth = Math.min(32, Math.round(slot * 0.62));
+  const spacing = slot - barWidth;
+  const shortLabels = slot < 34;
+  const label = (l: string) =>
+    !shortLabels ? l : /^\d{4}$/.test(l) ? `’${l.slice(2)}` : slot < 28 ? l.charAt(0) : l;
+
+  const chosen = selected !== null && periods[selected] ? periods[selected] : null;
+  const caption = chosen ? `${describe(chosen.label)}: ${unit(chosen[measure])}` : 'Tap a bar for its total';
+
+  return (
+    <View style={[ui.card, styles.card]} onLayout={onLayout}>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.caption} accessibilityLiveRegion="polite">
+        {caption}
+      </Text>
+      {width > 0 && (
+        <View
+          accessible
+          accessibilityLabel={`${title}. ${periods.map((p) => `${describe(p.label)}: ${unit(p[measure])}`).join('. ')}`}
+        >
+          <BarChart
+            data={periods.map((p, i) => ({
+              value: p[measure],
+              label: label(p.label),
+              frontColor: i === selected ? colors.ink : colors.primary,
+            }))}
+            height={180}
+            width={plotWidth}
+            barWidth={barWidth}
+            spacing={spacing}
+            initialSpacing={spacing / 2}
+            endSpacing={spacing / 2}
+            // The library widens each label by `spacing` and centres it under its bar.
+            labelWidth={barWidth}
+            barBorderTopLeftRadius={4}
+            barBorderTopRightRadius={4}
+            // A few even steps up to a round number, so the axis never reads 0.5 books.
+            maxValue={niceMax(max)}
+            noOfSections={niceSections(max)}
+            yAxisLabelWidth={Y_AXIS_WIDTH}
+            formatYLabel={(v: string) => formatCount(Number(v))}
+            yAxisThickness={0}
+            xAxisThickness={1}
+            xAxisColor={colors.border}
+            rulesColor={colors.border}
+            rulesType="solid"
+            yAxisTextStyle={styles.axisText}
+            xAxisLabelTextStyle={[styles.axisText, { textAlign: 'center' }]}
+            onPress={(_: unknown, index: number) => setSelected(index === selected ? null : index)}
+            disablePress={false}
+            isAnimated
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** The top of the axis: the max rounded up so 4 or fewer sections land on whole numbers. */
+export function niceMax(max: number): number {
+  if (max <= 4) return 4;
+  const step = niceStep(max);
+  return Math.ceil(max / step) * step;
+}
+
+export function niceSections(max: number): number {
+  if (max <= 4) return 4;
+  return Math.round(niceMax(max) / niceStep(max));
+}
+
+function niceStep(max: number): number {
+  const rough = max / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const steps = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).filter((s) => Number.isInteger(s));
+  return steps.find((s) => s >= rough) ?? 10 * magnitude;
+}
+
+const styles = StyleSheet.create({
+  card: { gap: 4, paddingRight: 4, overflow: 'hidden' },
+  title: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  caption: { fontSize: 15, color: colors.text, marginBottom: 12 },
+  axisText: { fontSize: 11, color: colors.muted },
+});
