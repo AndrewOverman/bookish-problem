@@ -1,5 +1,5 @@
 import { userBook } from '../../testing/fixtures';
-import { checkStatusName, countByStatus, matchesStatus, statusLabel, statusOptions } from '../statuses';
+import { checkStatusName, countByStatus, matchesStatus, statusLabel, statusNameProblem, statusOptions } from '../statuses';
 
 const lentOut = { id: 'status-lent', label: 'Lent out' };
 const lent = userBook({ reading_status: 'read', custom_status_id: lentOut.id, custom_status: lentOut });
@@ -30,10 +30,20 @@ describe('statuses', () => {
   it('checks new status names', () => {
     expect(checkStatusName('  On   hold ', [])).toBe('On hold');
     expect(() => checkStatusName('   ', [])).toThrow('Give the status a name.');
-    expect(() => checkStatusName('x'.repeat(31), [])).toThrow('up to 30 characters');
+    expect(checkStatusName('x'.repeat(25), [])).toBe('x'.repeat(25));
+    expect(() => checkStatusName('x'.repeat(26), [])).toThrow('up to 25 characters');
     expect(() => checkStatusName('READ', [])).toThrow('“Read” is already a status.');
     expect(() => checkStatusName('lent out', [lentOut])).toThrow('“Lent out” is already a status.');
-    const twenty = Array.from({ length: 20 }, (_, i) => ({ label: `s${i}` }));
-    expect(() => checkStatusName('One more', twenty)).toThrow('up to 20 statuses');
+    const five = Array.from({ length: 5 }, (_, i) => ({ label: `s${i}` }));
+    expect(checkStatusName('Sixth', five)).toBe('Sixth');
+    const six = Array.from({ length: 6 }, (_, i) => ({ label: `s${i}` }));
+    expect(() => checkStatusName('One more', six)).toThrow('up to 6 statuses');
+  });
+
+  it('spots problems with a status name as it is typed', () => {
+    expect(statusNameProblem('', [])).toBeNull();
+    expect(statusNameProblem('On hold', [lentOut])).toBeNull();
+    expect(statusNameProblem('x'.repeat(26), [])).toBe('Status names can be up to 25 characters.');
+    expect(statusNameProblem(' lent  OUT ', [lentOut])).toBe('“Lent out” is already a status.');
   });
 });
