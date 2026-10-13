@@ -42,4 +42,4 @@ npm run build:web
 
 `npm test` mocks Supabase and the book APIs, so it needs no network or credentials. Tests live next to the code in `__tests__/` folders, and screen tests in `src/__tests__/screens/` (files in `src/app/` are routes).
 
-`npm run test:db` runs `supabase/tests/*_test.sql` against a throwaway local Postgres with every migration applied. It checks who can read and change libraries, wishlists, friendships, profiles and the book catalogue, and never touches your Supabase project. It needs Postgres installed (macOS: `brew install postgresql@16`); set `PG_BIN` if `initdb` isn't on your PATH.
+`npm run test:db` runs `supabase/tests/*_test.sql` against a throwaway local Postgres with every migration applied. It checks who can read and change libraries, wishlists, loans, friendships, profiles and the book catalogue, and never touches your Supabase project. It needs Postgres installed (macOS: `brew install postgresql@16`); set `PG_BIN` if `initdb` isn't on your PATH.

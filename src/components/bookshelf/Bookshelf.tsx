@@ -191,7 +191,12 @@ function Compartment({ width }: { width: number }) {
 function ShelfBook({ placed: { item, width, height }, display }: { placed: Placed; display: ShelfDisplay }) {
   const ref = useRef<View>(null);
   const book = item.books;
-  const label = [book.title, book.authors.join(', '), item.shelf === 'library' ? statusLabel(item) : null]
+  const label = [
+    book.title,
+    book.authors.join(', '),
+    item.shelf === 'library' ? statusLabel(item) : null,
+    item.on_loan ? 'On loan' : null,
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -207,9 +212,9 @@ function ShelfBook({ placed: { item, width, height }, display }: { placed: Place
         // Pressing pulls the book a little way off the shelf.
         <View ref={ref} collapsable={false} style={pressed && styles.pulled}>
           {display === 'covers' ? (
-            <CoverFace book={book} width={width} height={height} finished={isFinished(item)} />
+            <CoverFace book={book} width={width} height={height} finished={isFinished(item)} onLoan={item.on_loan} />
           ) : (
-            <SpineFace book={book} width={width} height={height} finished={isFinished(item)} />
+            <SpineFace book={book} width={width} height={height} finished={isFinished(item)} onLoan={item.on_loan} />
           )}
         </View>
       )}

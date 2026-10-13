@@ -264,7 +264,7 @@ export default function OpenBookScreen() {
           >
             <Animated.View style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}>
               <Animated.View style={[StyleSheet.absoluteFill, frontStyle]}>
-                <CoverFace book={item.books} width={bookW} height={bookH} finished={isFinished(item)} />
+                <CoverFace book={item.books} width={bookW} height={bookH} finished={isFinished(item)} onLoan={item.on_loan} />
                 {fromSpine ? (
                   <Animated.View
                     style={[StyleSheet.absoluteFill, { backgroundColor: bookLook(item.books).cloth }, spineStyle]}

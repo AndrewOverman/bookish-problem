@@ -53,6 +53,8 @@ export type UserBook = {
   /** A status of the collector's own, shown instead of reading_status when set. */
   custom_status_id?: string | null;
   custom_status?: Pick<CustomStatus, 'id' | 'label'> | null;
+  /** Lent to someone (who to is private: see lib/loans). Missing until migration 0009 has run. */
+  on_loan?: boolean;
   books: Book;
 };
 
