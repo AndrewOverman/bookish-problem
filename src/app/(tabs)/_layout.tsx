@@ -1,20 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PhoneTabBar } from '../../components/nav/PhoneTabBar';
 import { NAV_ITEMS, useNavLayout } from '../../components/nav/navItems';
 import { WebSidebar } from '../../components/nav/WebSidebar';
 import { colors, serif } from '../../components/theme';
 
-function SettingsButton() {
+/** Statistics and Settings, which phones reach from the Library header rather than the tab bar. */
+function LibraryHeaderButtons() {
   return (
-    <Link href="/settings" asChild>
-      <Pressable accessibilityLabel="Settings" hitSlop={8} style={{ paddingHorizontal: 16 }}>
-        <Ionicons name="settings-outline" size={22} color={colors.primary} />
-      </Pressable>
-    </Link>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 }}>
+      <Link href="/stats" asChild>
+        <Pressable accessibilityLabel="Statistics" hitSlop={8} style={{ paddingHorizontal: 8 }}>
+          <Ionicons name="stats-chart-outline" size={22} color={colors.primary} />
+        </Pressable>
+      </Link>
+      <Link href="/settings" asChild>
+        <Pressable accessibilityLabel="Settings" hitSlop={8} style={{ paddingHorizontal: 8 }}>
+          <Ionicons name="settings-outline" size={22} color={colors.primary} />
+        </Pressable>
+      </Link>
+    </View>
   );
 }
 
@@ -39,8 +47,8 @@ export default function TabsLayout() {
           name={item.name}
           options={{
             title: item.title,
-            // Phones reach Settings from the Library header; the web sidebar has its own entry.
-            headerRight: item.name === 'index' && !wide ? () => <SettingsButton /> : undefined,
+            // Phones reach Statistics and Settings from the Library header; the web sidebar lists both.
+            headerRight: item.name === 'index' && !wide ? () => <LibraryHeaderButtons /> : undefined,
           }}
         />
       ))}
