@@ -1,14 +1,38 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { Book } from '../../lib/types';
 import { bookLook, spineAuthor } from './bookLook';
 
-type FaceProps = { book: Book; width: number; height: number; style?: StyleProp<ViewStyle> };
+type FaceProps = {
+  book: Book;
+  width: number;
+  height: number;
+  /** Shows a small green checkmark: the collector has read this copy to the end. */
+  finished?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+export const FINISHED_GREEN = '#2E7D32';
+
+/** A small green circled checkmark, sized to the book it sits on. */
+function FinishedBadge({ size, style }: { size: number; style: StyleProp<ViewStyle> }) {
+  return (
+    <View
+      testID="finished-badge"
+      accessibilityLabel="Finished"
+      style={[styles.badge, { width: size, height: size, borderRadius: size / 2 }, style]}
+    >
+      <Ionicons name="checkmark" size={Math.round(size * 0.72)} color="#FFFFFF" />
+    </View>
+  );
+}
 
 /** A book seen side-on: cloth spine with the title running top to bottom. */
-export function SpineFace({ book, width, height, style }: FaceProps) {
+export function SpineFace({ book, width, height, finished, style }: FaceProps) {
   const { cloth, foil } = bookLook(book);
+  const badgeSize = spineBadgeSize(width);
   // Two lines of title have to fit across the spine's width.
   const fontSize = Math.max(9, Math.min(13, (width - 6) / 2.4));
   return (
@@ -20,6 +44,8 @@ export function SpineFace({ book, width, height, style }: FaceProps) {
         style={[
           styles.spineText,
           { width: height, height: width, left: (width - height) / 2, top: (height - width) / 2 },
+          // The title starts below the checkmark. Before turning, the left edge is the spine's top.
+          finished && { paddingLeft: 14 + badgeSize + 6 },
         ]}
       >
         <Text numberOfLines={2} style={[styles.spineTitle, { color: foil, fontSize, lineHeight: Math.round(fontSize * 1.15) }]}>
@@ -29,13 +55,22 @@ export function SpineFace({ book, width, height, style }: FaceProps) {
           {spineAuthor(book)}
         </Text>
       </View>
+      {finished ? (
+        // Just under the top band, where the title doesn't reach.
+        <FinishedBadge size={badgeSize} style={{ top: 14, left: (width - badgeSize) / 2 }} />
+      ) : null}
     </View>
   );
 }
 
+const spineBadgeSize = (width: number) => Math.max(10, Math.min(18, width - 8));
+const coverBadgeSize = (width: number) => Math.max(14, Math.min(28, Math.round(width * 0.18)));
+
 /** The front of a book: its cover image, or a cloth cover with the title when there isn't one. */
-export function CoverFace({ book, width, height, style }: FaceProps) {
+export function CoverFace({ book, width, height, finished, style }: FaceProps) {
   const { cloth, foil } = bookLook(book);
+  const inset = width < 64 ? 3 : 6;
+  const badge = finished ? <FinishedBadge size={coverBadgeSize(width)} style={{ top: inset, right: inset }} /> : null;
   // A cover that fails to load (missing, or offline) falls back to the cloth cover.
   const [failed, setFailed] = useState<string | null>(null);
   if (book.cover_url && failed !== book.cover_url) {
@@ -44,6 +79,7 @@ export function CoverFace({ book, width, height, style }: FaceProps) {
       <View style={[styles.cover, { width, height, backgroundColor: cloth }, style]}>
         <Image source={{ uri }} onError={() => setFailed(uri)} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <View style={styles.hinge} />
+        {badge}
       </View>
     );
   }
@@ -53,6 +89,7 @@ export function CoverFace({ book, width, height, style }: FaceProps) {
       <View style={[styles.cover, styles.thumbCover, { width, height, backgroundColor: cloth }, style]}>
         <View style={[styles.frame, { borderColor: foil }]} />
         <View style={styles.hinge} />
+        {badge}
       </View>
     );
   }
@@ -71,6 +108,7 @@ export function CoverFace({ book, width, height, style }: FaceProps) {
         ) : null}
       </View>
       <View style={styles.hinge} />
+      {badge}
     </View>
   );
 }
@@ -106,4 +144,13 @@ const styles = StyleSheet.create({
   coverAuthor: { fontWeight: '500' },
   // A darker strip down the left edge where the cover meets the spine.
   hinge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.18)' },
+  // A white ring keeps the badge readable on dark and green covers alike.
+  badge: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: FINISHED_GREEN,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
 });

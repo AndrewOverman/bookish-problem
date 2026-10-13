@@ -33,6 +33,7 @@ import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
 import { getProfile } from '../../lib/friends';
 import { peekUserBook, type Rect } from '../../lib/openBook';
+import { isFinished } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
 
 // Animation timeline, as fractions of `progress`:
@@ -223,7 +224,7 @@ export default function OpenBookScreen() {
           >
             <Animated.View style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}>
               <Animated.View style={[StyleSheet.absoluteFill, frontStyle]}>
-                <CoverFace book={item.books} width={bookW} height={bookH} />
+                <CoverFace book={item.books} width={bookW} height={bookH} finished={isFinished(item)} />
                 {fromSpine ? (
                   <Animated.View
                     style={[StyleSheet.absoluteFill, { backgroundColor: bookLook(item.books).cloth }, spineStyle]}

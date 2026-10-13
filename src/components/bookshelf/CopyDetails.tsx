@@ -3,12 +3,12 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { getMyTags, updateUserBook } from '../../lib/collection';
+import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collection';
 import { parseFinishDate } from '../../lib/stats';
-import { pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
+import { isFinished, pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
 import { colors, ui } from '../theme';
-import { CoverFace } from './BookFaces';
+import { CoverFace, FINISHED_GREEN } from './BookFaces';
 import { TagEditor } from './TagEditor';
 
 
@@ -116,7 +116,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <CoverFace book={book} width={96} height={144} />
+        <CoverFace book={book} width={96} height={144} finished={isFinished(item)} />
         <View style={{ flex: 1, gap: 4 }}>
           {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
           <Text style={ui.title}>{book.title}</Text>
@@ -128,6 +128,18 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
       {item.shelf === 'library' && (
         <View style={styles.section}>
           <Text style={styles.label}>Reading status</Text>
+          {editable && !isFinished(item) ? (
+            // One obvious tap to finish a book; it also saves today as the finish date.
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => act(() => setReadingStatus(item, 'read'))}
+              style={({ pressed }) => [styles.finishButton, (pressed || busy) && { opacity: 0.6 }]}
+            >
+              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+              <Text style={styles.finishText}>Mark as finished</Text>
+            </Pressable>
+          ) : null}
           {editable ? (
             <View style={styles.chips}>
               {statusOptions(customStatuses).map((s) => (
@@ -253,6 +265,17 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
+  finishButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    backgroundColor: FINISHED_GREEN,
+  },
+  finishText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   stars: { flexDirection: 'row', gap: 6 },
   dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
   finished: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

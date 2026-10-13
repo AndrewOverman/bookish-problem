@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { openShelfBook } from '../../lib/openBook';
-import { matchesStatus, statusLabel } from '../../lib/statuses';
+import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import type { ShelfDisplay, UserBook } from '../../lib/types';
 import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
 import { ui } from '../theme';
@@ -175,9 +175,9 @@ function ShelfBook({ placed: { item, width, height }, display }: { placed: Place
         // Pressing pulls the book a little way off the shelf.
         <View ref={ref} collapsable={false} style={pressed && styles.pulled}>
           {display === 'covers' ? (
-            <CoverFace book={book} width={width} height={height} />
+            <CoverFace book={book} width={width} height={height} finished={isFinished(item)} />
           ) : (
-            <SpineFace book={book} width={width} height={height} />
+            <SpineFace book={book} width={width} height={height} finished={isFinished(item)} />
           )}
         </View>
       )}

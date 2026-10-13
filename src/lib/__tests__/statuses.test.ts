@@ -21,7 +21,7 @@ describe('statuses', () => {
     expect(statusOptions([lentOut]).map((o) => o.label)).toEqual([
       'Want to read',
       'Reading',
-      'Read',
+      'Finished',
       'Did not finish',
       'Lent out',
     ]);
@@ -32,7 +32,7 @@ describe('statuses', () => {
     expect(() => checkStatusName('   ', [])).toThrow('Give the status a name.');
     expect(checkStatusName('x'.repeat(25), [])).toBe('x'.repeat(25));
     expect(() => checkStatusName('x'.repeat(26), [])).toThrow('up to 25 characters');
-    expect(() => checkStatusName('READ', [])).toThrow('“Read” is already a status.');
+    expect(() => checkStatusName('FINISHED', [])).toThrow('“Finished” is already a status.');
     expect(() => checkStatusName('lent out', [lentOut])).toThrow('“Lent out” is already a status.');
     const five = Array.from({ length: 5 }, (_, i) => ({ label: `s${i}` }));
     expect(checkStatusName('Sixth', five)).toBe('Sixth');

@@ -32,7 +32,7 @@ function useReadBooks(userId: string | undefined) {
     }
   }, [userId]);
 
-  // Refresh on every visit, so a book just marked Read shows up.
+  // Refresh on every visit, so a book just marked finished shows up.
   useFocusEffect(
     useCallback(() => {
       load();
@@ -80,7 +80,7 @@ export default function StatsScreen() {
           <EmptyState
             icon="stats-chart-outline"
             title="No finished books yet"
-            text="Mark a book as Read and your totals and charts will appear here."
+            text="Mark a book as finished and your totals and charts will appear here."
           />
         ) : (
           <View style={styles.body}>
