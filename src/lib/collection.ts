@@ -37,6 +37,18 @@ export async function getShelf(userId: string, shelf: Shelf): Promise<UserBook[]
   return (data ?? []) as UserBook[];
 }
 
+/** Every book the user has finished, on any shelf, for the Statistics screen. */
+export async function getReadBooks(userId: string): Promise<UserBook[]> {
+  const { data, error } = await supabase
+    .from('user_books')
+    .select('*, books(*)')
+    .eq('user_id', userId)
+    .eq('reading_status', 'read')
+    .order('finished_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as UserBook[];
+}
+
 export async function getUserBookByIsbn(userId: string, isbn13: string): Promise<UserBook | null> {
   const { data } = await supabase
     .from('user_books')

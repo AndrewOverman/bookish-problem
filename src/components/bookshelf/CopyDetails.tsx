@@ -4,12 +4,56 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { getMyTags, updateUserBook } from '../../lib/collection';
+import { parseFinishDate } from '../../lib/stats';
 import { pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
 import { colors, ui } from '../theme';
 import { CoverFace } from './BookFaces';
 import { TagEditor } from './TagEditor';
 
+
+/**
+ * The finish date, editable so books read before they were added land in the right year on the
+ * Statistics screen. Typed as YYYY-MM-DD (or YYYY-MM), saved when the field loses focus.
+ */
+function FinishedDate({
+  value,
+  disabled,
+  onSave,
+}: {
+  value: string | null;
+  disabled: boolean;
+  onSave: (date: string | null) => void;
+}) {
+  const [text, setText] = useState(value ?? '');
+  const [invalid, setInvalid] = useState(false);
+
+  const save = () => {
+    const parsed = parseFinishDate(text);
+    setInvalid(parsed === undefined);
+    if (parsed !== undefined && parsed !== value) onSave(parsed);
+  };
+
+  return (
+    <View style={styles.finished}>
+      <Text style={styles.muted}>Finished</Text>
+      <TextInput
+        style={[ui.input, styles.dateInput, invalid && { borderColor: colors.danger }]}
+        value={text}
+        onChangeText={setText}
+        onBlur={save}
+        onSubmitEditing={save}
+        editable={!disabled}
+        placeholder="YYYY-MM-DD"
+        placeholderTextColor={colors.muted}
+        accessibilityLabel="Finished date"
+        keyboardType="numbers-and-punctuation"
+        maxLength={10}
+      />
+      {invalid ? <Text style={{ color: colors.danger, fontSize: 13 }}>Use a past date like 2024-06-30</Text> : null}
+    </View>
+  );
+}
 
 type Props = {
   item: UserBook;
@@ -135,7 +179,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
         }}
       />
 
-      {(item.started_at || item.finished_at) && (
+      {(item.started_at || item.finished_at || (editable && item.reading_status === 'read')) && (
         <View style={styles.dates}>
           {item.started_at ? (
             <Text style={ui.body}>
@@ -143,7 +187,15 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
               {item.started_at}
             </Text>
           ) : null}
-          {item.finished_at ? (
+          {editable && item.reading_status === 'read' ? (
+            <FinishedDate
+              // Remount when the saved date changes, so the field shows what was stored.
+              key={item.finished_at ?? ''}
+              value={item.finished_at}
+              disabled={busy}
+              onSave={(finished_at) => act(() => updateUserBook(item.id, { finished_at }))}
+            />
+          ) : item.finished_at ? (
             <Text style={ui.body}>
               <Text style={styles.muted}>Finished </Text>
               {item.finished_at}
@@ -202,7 +254,9 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
   stars: { flexDirection: 'row', gap: 6 },
-  dates: { flexDirection: 'row', gap: 20 },
+  dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
+  finished: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  dateInput: { width: 140, paddingVertical: 6 },
   muted: { color: colors.muted },
   notes: { minHeight: 96, textAlignVertical: 'top' },
   link: { color: colors.primary, fontWeight: '600', fontSize: 15 },

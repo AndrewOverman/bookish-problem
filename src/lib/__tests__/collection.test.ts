@@ -6,6 +6,7 @@ import {
   createCustomStatus,
   deleteCustomStatus,
   getCustomStatuses,
+  getReadBooks,
   getShelf,
   getUserBook,
   getUserBookByIsbn,
@@ -190,5 +191,22 @@ describe('custom statuses', () => {
     expect(mock.queries('custom_statuses')[0].calls).toEqual([['delete'], ['eq', 'id', 's1']]);
     mock.respond('custom_statuses', { error: new Error('denied') });
     await expect(deleteCustomStatus('s1')).rejects.toThrow('denied');
+  });
+});
+
+describe('getReadBooks', () => {
+  it('loads every finished book across shelves, latest finish first', async () => {
+    mock.respond('user_books', { data: [userBook({ reading_status: 'read' })] });
+    expect(await getReadBooks('user-alice')).toHaveLength(1);
+    const [query] = mock.queries('user_books');
+    expect(query.calls).toContainEqual(['eq', 'user_id', 'user-alice']);
+    expect(query.calls).toContainEqual(['eq', 'reading_status', 'read']);
+    expect(query.calls).not.toContainEqual(expect.arrayContaining(['shelf']));
+    expect(mock.arg(query, 'order')).toBe('finished_at');
+  });
+
+  it('passes errors on', async () => {
+    mock.respond('user_books', { error: new Error('offline') });
+    await expect(getReadBooks('user-alice')).rejects.toThrow('offline');
   });
 });
