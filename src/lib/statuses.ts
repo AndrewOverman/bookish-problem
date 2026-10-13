@@ -4,7 +4,15 @@ import { getCustomStatuses, setCustomStatus, setReadingStatus } from './collecti
 import { READING_STATUS_LABELS, type CustomStatus, type ReadingStatus, type UserBook } from './types';
 
 export const MAX_STATUS_LENGTH = 25;
-export const MAX_CUSTOM_STATUSES = 6;
+/** The most chips the status bar shows: All, the built-in statuses and the collector's own. */
+export const MAX_STATUS_CHIPS = 6;
+/** What's left for the collector's own statuses once All and the built-in ones are counted. */
+export const MAX_CUSTOM_STATUSES = Math.max(0, MAX_STATUS_CHIPS - 1 - Object.keys(READING_STATUS_LABELS).length);
+
+/** Shown when the status bar is full. */
+export const STATUS_LIMIT_MESSAGE =
+  `Your library can show up to ${MAX_STATUS_CHIPS} statuses, including All and the built-in ones, ` +
+  `so you can have ${MAX_CUSTOM_STATUSES === 1 ? '1 status' : `${MAX_CUSTOM_STATUSES} statuses`} of your own.`;
 
 /** 'all', a built-in status, or the id of one of the collector's own statuses. */
 export type StatusFilterValue = 'all' | ReadingStatus | (string & {});
@@ -77,7 +85,7 @@ export function checkStatusName(input: string, existing: Pick<CustomStatus, 'lab
   if (!label) throw new Error('Give the status a name.');
   const problem = statusNameProblem(label, existing);
   if (problem) throw new Error(problem);
-  if (existing.length >= MAX_CUSTOM_STATUSES) throw new Error(`You can have up to ${MAX_CUSTOM_STATUSES} statuses of your own.`);
+  if (existing.length >= MAX_CUSTOM_STATUSES) throw new Error(STATUS_LIMIT_MESSAGE);
   return label;
 }
 

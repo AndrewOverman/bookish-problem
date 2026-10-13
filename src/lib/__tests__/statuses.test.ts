@@ -1,5 +1,15 @@
 import { userBook } from '../../testing/fixtures';
-import { checkStatusName, countByStatus, matchesStatus, statusLabel, statusNameProblem, statusOptions } from '../statuses';
+import { READING_STATUS_LABELS } from '../types';
+import {
+  checkStatusName,
+  countByStatus,
+  matchesStatus,
+  MAX_CUSTOM_STATUSES,
+  MAX_STATUS_CHIPS,
+  statusLabel,
+  statusNameProblem,
+  statusOptions,
+} from '../statuses';
 
 const lentOut = { id: 'status-lent', label: 'Lent out' };
 const lent = userBook({ reading_status: 'read', custom_status_id: lentOut.id, custom_status: lentOut });
@@ -34,10 +44,14 @@ describe('statuses', () => {
     expect(() => checkStatusName('x'.repeat(26), [])).toThrow('up to 25 characters');
     expect(() => checkStatusName('READ', [])).toThrow('“Read” is already a status.');
     expect(() => checkStatusName('lent out', [lentOut])).toThrow('“Lent out” is already a status.');
-    const five = Array.from({ length: 5 }, (_, i) => ({ label: `s${i}` }));
-    expect(checkStatusName('Sixth', five)).toBe('Sixth');
-    const six = Array.from({ length: 6 }, (_, i) => ({ label: `s${i}` }));
-    expect(() => checkStatusName('One more', six)).toThrow('up to 6 statuses');
+    expect(checkStatusName('First', [])).toBe('First');
+    expect(() => checkStatusName('One more', [lentOut])).toThrow('up to 6 statuses, including All and the built-in ones');
+  });
+
+  it('counts All and the built-in statuses toward the 6 chips', () => {
+    expect(MAX_STATUS_CHIPS).toBe(6);
+    expect(1 + Object.keys(READING_STATUS_LABELS).length + MAX_CUSTOM_STATUSES).toBe(6);
+    expect(MAX_CUSTOM_STATUSES).toBe(1);
   });
 
   it('spots problems with a status name as it is typed', () => {
