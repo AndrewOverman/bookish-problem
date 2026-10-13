@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { setReadingStatus, updateUserBook } from '../../lib/collection';
-import { addTag, MAX_TAG_LENGTH } from '../../lib/tags';
+import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collection';
 import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../../lib/types';
 import { colors, ui } from '../theme';
 import { CoverFace } from './BookFaces';
+import { TagEditor } from './TagEditor';
 
 const STATUSES = Object.keys(READING_STATUS_LABELS) as ReadingStatus[];
 
@@ -23,8 +23,21 @@ type Props = {
 export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
   const book = item.books;
   const [notes, setNotes] = useState(item.notes ?? '');
-  const [newTag, setNewTag] = useState('');
   const tags = item.tags ?? [];
+  const [libraryTags, setLibraryTags] = useState<string[][]>([]);
+  const userId = editable ? item.user_id : null;
+
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    // Suggestions are a nicety: without them the editor still works.
+    getMyTags(userId)
+      .then((lists) => live && setLibraryTags(lists))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [userId]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,20 +58,6 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
     if (notes === (item.notes ?? '')) return;
     act(() => updateUserBook(item.id, { notes: notes.trim() || null }));
   };
-
-  const saveTag = () => {
-    let next: string[];
-    try {
-      next = addTag(tags, newTag);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      return;
-    }
-    setNewTag('');
-    if (next !== tags) act(() => updateUserBook(item.id, { tags: next }));
-  };
-
-  const removeTag = (tag: string) => act(() => updateUserBook(item.id, { tags: tags.filter((t) => t !== tag) }));
 
   const facts = [
     ['Edition', book.edition_name],
@@ -127,46 +126,15 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
         </View>
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.label}>Tags</Text>
-        {tags.length ? (
-          <View style={styles.chips}>
-            {tags.map((t) => (
-              <View key={t} style={styles.tag}>
-                <Text style={styles.tagText}>{t}</Text>
-                {editable ? (
-                  <Pressable
-                    disabled={busy}
-                    onPress={() => removeTag(t)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove tag ${t}`}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="close" size={14} color={colors.primary} />
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
-          </View>
-        ) : !editable ? (
-          <Text style={ui.body}>No tags.</Text>
-        ) : null}
-        {editable ? (
-          <TextInput
-            style={ui.input}
-            value={newTag}
-            onChangeText={setNewTag}
-            onSubmitEditing={saveTag}
-            submitBehavior="submit"
-            returnKeyType="done"
-            maxLength={MAX_TAG_LENGTH}
-            editable={!busy}
-            placeholder="Add a tag, like signed or book club"
-            placeholderTextColor={colors.muted}
-            accessibilityLabel="Add a tag"
-          />
-        ) : null}
-      </View>
+      <TagEditor
+        tags={tags}
+        editable={editable}
+        libraryTags={libraryTags}
+        onSave={async (next) => {
+          await updateUserBook(item.id, { tags: next });
+          await onChanged();
+        }}
+      />
 
       {(item.started_at || item.finished_at) && (
         <View style={styles.dates}>
@@ -235,16 +203,6 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
   stars: { flexDirection: 'row', gap: 6 },
-  tag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.tint,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  tagText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
   dates: { flexDirection: 'row', gap: 20 },
   muted: { color: colors.muted },
   notes: { minHeight: 96, textAlignVertical: 'top' },
