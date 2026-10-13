@@ -49,13 +49,9 @@ const SPINE_ROW = Math.max(...CLASSICS.map((b) => bookLook(b).height));
 const COVER_ROW = COVER_WIDTH * SHELF_COVER_RATIO;
 const HEADROOM = 16;
 
-// What a few list rows might say: a rating and the collector's own tags.
-const LIST_ROWS = [
-  { book: CLASSICS[0], rating: 5, tags: ['favorite', 'signed'] },
-  { book: CLASSICS[2], rating: 4, tags: ['book club'] },
-  { book: CLASSICS[3], rating: null, tags: [] },
-];
-/** Rough height of one list row, used until the real rows have been measured. */
+// One example row: a rating and the collector's own tags.
+const LIST_EXAMPLE = { book: CLASSICS[0], rating: 5, tags: ['favorite', 'signed'] };
+/** Rough height of the row, used until it has been measured. */
 const LIST_ROW = THUMB_HEIGHT + 24;
 
 /**
@@ -101,28 +97,27 @@ function BookcasePreview({ display }: { display: 'spines' | 'covers' }) {
   );
 }
 
-/** A few rows of the list view, drawn with the library's own row and scaled like the shelves. */
+/** One row of the list view, drawn with the library's own row and scaled like the shelves. */
 function ListPreview() {
   const [width, setWidth] = useState(0);
   // Layout sizes are measured before the scale is applied.
-  const [rowsHeight, setRowsHeight] = useState(LIST_ROWS.length * LIST_ROW);
+  const [rowHeight, setRowHeight] = useState(LIST_ROW);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
   return (
     <View
       onLayout={onLayout}
-      style={[styles.listCase, { height: rowsHeight * SCALE }]}
+      style={[styles.listCase, { height: rowHeight * SCALE }]}
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
       {width ? (
         <View
-          onLayout={(e) => setRowsHeight(e.nativeEvent.layout.height)}
+          // Leave off the row's 1px divider, which would double up with the frame's border.
+          onLayout={(e) => setRowHeight(e.nativeEvent.layout.height - 1)}
           style={[styles.listRows, { width: width / SCALE, transform: [{ scale: SCALE }] }]}
         >
-          {LIST_ROWS.map((r) => (
-            <BookListRow key={r.book.id} book={r.book} rating={r.rating} tags={r.tags} />
-          ))}
+          <BookListRow book={LIST_EXAMPLE.book} rating={LIST_EXAMPLE.rating} tags={LIST_EXAMPLE.tags} />
         </View>
       ) : null}
     </View>
