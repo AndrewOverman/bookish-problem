@@ -63,3 +63,30 @@ export function parseEditionParam(raw: string | undefined): Edition | null {
     return null;
   }
 }
+
+/** An edition with its own name (deluxe, collector's, signed, anniversary...) counts as special. */
+export function isSpecialEdition(edition: Edition): boolean {
+  return Boolean(edition.edition_name);
+}
+
+/** The year an edition came out, from free-form dates like "1965", "June 1990" or "2005-03-01". */
+export function publishedYear(edition: Edition): number | null {
+  const match = edition.published_date?.match(/\b(\d{4})\b/);
+  return match ? Number(match[1]) : null;
+}
+
+/** Oldest first; editions without a known year go last, in their original order. */
+function byYear(a: Edition, b: Edition): number {
+  return (publishedYear(a) ?? Infinity) - (publishedYear(b) ?? Infinity) || 0;
+}
+
+/**
+ * Splits editions into standard and special. Standard editions are sorted oldest first;
+ * special editions keep Open Library's order.
+ */
+export function groupEditions(editions: Edition[]): { standard: Edition[]; special: Edition[] } {
+  return {
+    standard: editions.filter((e) => !isSpecialEdition(e)).sort(byYear),
+    special: editions.filter(isSpecialEdition),
+  };
+}
