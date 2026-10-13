@@ -11,6 +11,10 @@ import { getEditions } from '../../lib/bookApi';
 import { groupEditions } from '../../lib/edition';
 import type { Edition } from '../../lib/types';
 
+/** How many editions of each kind show before "Show more". */
+const STANDARD_LIMIT = 6;
+const SPECIAL_LIMIT = 12;
+
 export default function EditionsScreen() {
   const { key, title, authors } = useLocalSearchParams<{ key: string; title?: string; authors?: string }>();
   const [editions, setEditions] = useState<Edition[] | null>(null);
@@ -32,8 +36,8 @@ export default function EditionsScreen() {
       ) : (
         <BookGrid
           sections={[
-            { title: 'Standard Editions', data: standard },
-            { title: 'Special Editions', data: special },
+            { title: 'Standard Editions', data: standard, limit: STANDARD_LIMIT },
+            { title: 'Special Editions', data: special, limit: SPECIAL_LIMIT },
           ]}
           keyExtractor={(e, i) => e.open_library_key ?? String(i)}
           header={

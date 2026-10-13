@@ -1,11 +1,15 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from './Button';
 import { PAGE_GUTTER, pageStyle, useColumns } from './layout';
 import { colors, serif, ui } from './theme';
 
-/** A titled group of items. Groups with no items are left out, header and all. */
-export type BookSection<T> = { title: string; data: T[] };
+/**
+ * A titled group of items. Groups with no items are left out, header and all.
+ * With a `limit`, only that many items show until the "Show more" button under them is pressed.
+ */
+export type BookSection<T> = { title: string; data: T[]; limit?: number };
 
 type Props<T> = {
   data?: T[];
@@ -25,26 +29,32 @@ const MIN_CARD = 340;
 /** Half the gap between cards; header content is inset by the same amount so its edges line up with the cards. */
 const HALF_GAP = 8;
 
-/** A list of books: full-width rows on phones, a centered grid of cards on wide screens. */
-type Row<T> = { kind: 'header'; title: string } | { kind: 'items'; items: T[]; start: number };
+type Row<T> =
+  | { kind: 'header'; title: string }
+  | { kind: 'items'; items: T[]; start: number }
+  | { kind: 'more'; title: string; hidden: number };
 
-/** Lays sections out as rows, so a header always starts its own row and spans every column. */
-function sectionRows<T>(sections: BookSection<T>[], columns: number): Row<T>[] {
+/** Lays sections out as rows, so headers and "Show more" buttons always span every column. */
+function sectionRows<T>(sections: BookSection<T>[], columns: number, expanded: Set<string>): Row<T>[] {
   const rows: Row<T>[] = [];
   let start = 0;
-  for (const { title, data } of sections) {
+  for (const { title, data, limit } of sections) {
     if (data.length === 0) continue;
+    const shown = limit === undefined || expanded.has(title) ? data : data.slice(0, limit);
     rows.push({ kind: 'header', title });
-    for (let i = 0; i < data.length; i += columns) {
-      rows.push({ kind: 'items', items: data.slice(i, i + columns), start: start + i });
+    for (let i = 0; i < shown.length; i += columns) {
+      rows.push({ kind: 'items', items: shown.slice(i, i + columns), start: start + i });
     }
+    if (shown.length < data.length) rows.push({ kind: 'more', title, hidden: data.length - shown.length });
     start += data.length;
   }
   return rows;
 }
 
+/** A list of books: full-width rows on phones, a centered grid of cards on wide screens. */
 export function BookGrid<T>({ data = [], sections, keyExtractor, renderItem, header, empty, refreshing, onRefresh }: Props<T>) {
   const { wide, columns, onLayout } = useColumns(MIN_CARD);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const refreshControl = onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} /> : undefined;
   const contentContainerStyle = wide ? [pageStyle('wide', true), styles.wideContent, !header && styles.headless] : undefined;
   const listHeader = header && wide ? <View style={styles.inset}>{header}</View> : header;
@@ -54,8 +64,10 @@ export function BookGrid<T>({ data = [], sections, keyExtractor, renderItem, hea
       <FlatList
         style={ui.screen}
         onLayout={onLayout}
-        data={sectionRows(sections, columns)}
-        keyExtractor={(row) => (row.kind === 'header' ? `header:${row.title}` : keyExtractor(row.items[0], row.start))}
+        data={sectionRows(sections, columns, expanded)}
+        // Enough rows to draw the collapsed sections in one go; the rest render as you scroll.
+        initialNumToRender={24}
+        keyExtractor={(row) => (row.kind === 'items' ? keyExtractor(row.items[0], row.start) : `${row.kind}:${row.title}`)}
         refreshControl={refreshControl}
         contentContainerStyle={contentContainerStyle}
         ListHeaderComponent={listHeader}
@@ -65,6 +77,14 @@ export function BookGrid<T>({ data = [], sections, keyExtractor, renderItem, hea
             <Text style={[styles.sectionTitle, wide && styles.inset]} accessibilityRole="header">
               {row.title}
             </Text>
+          ) : row.kind === 'more' ? (
+            <View style={[styles.more, wide && styles.inset]}>
+              <Button
+                title={`Show ${row.hidden} more`}
+                variant="secondary"
+                onPress={() => setExpanded((prev) => new Set(prev).add(row.title))}
+              />
+            </View>
           ) : wide ? (
             <View style={styles.row}>
               {row.items.map((item, i) => (
@@ -107,6 +127,7 @@ const styles = StyleSheet.create({
   inset: { paddingHorizontal: HALF_GAP },
   cell: { padding: HALF_GAP },
   row: { flexDirection: 'row' },
+  more: { paddingHorizontal: 12, paddingVertical: 8, alignItems: 'flex-start' },
   sectionTitle: {
     fontFamily: serif,
     fontSize: 18,
