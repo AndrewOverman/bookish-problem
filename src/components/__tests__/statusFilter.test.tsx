@@ -46,7 +46,7 @@ async function setup(props: Partial<Parameters<typeof StatusFilter>[0]> = {}) {
 describe('status filter', () => {
   it('shows the count next to every status, with 0 for statuses no book has', async () => {
     await setup();
-    for (const label of ['All (5)', 'Reading (1)', 'Want to read (1)', 'Read (2)', 'Did not finish (0)', 'Lent out (1)']) {
+    for (const label of ['All (5)', 'Reading (1)', 'Want to read (1)', 'Finished (2)', 'Did not finish (0)', 'Lent out (1)']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
   });
@@ -54,7 +54,7 @@ describe('status filter', () => {
   it('counts a book on a status of your own there, not under its built-in status', async () => {
     await setup();
     // Book e is "read" underneath but shows as Lent out.
-    expect(screen.getByText('Read (2)')).toBeOnTheScreen();
+    expect(screen.getByText('Finished (2)')).toBeOnTheScreen();
   });
 
   it('updates the counts when a book changes status', async () => {
@@ -63,12 +63,12 @@ describe('status filter', () => {
       <StatusFilter value="all" onChange={jest.fn()} items={[...items.slice(1), userBook({ id: 'a', reading_status: 'read' })]} />,
     );
     expect(screen.getByText('Reading (0)')).toBeOnTheScreen();
-    expect(screen.getByText('Read (3)')).toBeOnTheScreen();
+    expect(screen.getByText('Finished (3)')).toBeOnTheScreen();
   });
 
   it('picks a status when its chip is tapped', async () => {
     const { onChange } = await setup();
-    await fireEvent.press(screen.getByText('Read (2)'));
+    await fireEvent.press(screen.getByText('Finished (2)'));
     expect(onChange).toHaveBeenCalledWith('read');
     await fireEvent.press(screen.getByText('Lent out (1)'));
     expect(onChange).toHaveBeenCalledWith(lentOut.id);

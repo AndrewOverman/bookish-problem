@@ -20,6 +20,14 @@ export function statusLabel(item: HasStatus): string {
   return item.custom_status?.label ?? READING_STATUS_LABELS[item.reading_status];
 }
 
+/**
+ * Whether a library copy has been read to the end. Looks at the built-in status, so a finished
+ * book keeps its checkmark when it's also put on one of the collector's own statuses ("Lent out").
+ */
+export function isFinished(item: Pick<UserBook, 'shelf' | 'reading_status'>): boolean {
+  return item.shelf === 'library' && item.reading_status === 'read';
+}
+
 export function matchesStatus(item: HasStatus, filter: StatusFilterValue): boolean {
   return filter === 'all' || statusKey(item) === filter;
 }

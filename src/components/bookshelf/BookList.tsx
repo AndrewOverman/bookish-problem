@@ -3,7 +3,7 @@ import { useRef, useState, type Ref } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { openShelfBook } from '../../lib/openBook';
-import { matchesStatus, statusLabel } from '../../lib/statuses';
+import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import { tagTone } from '../../lib/tags';
 import type { Book, UserBook } from '../../lib/types';
 import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
@@ -79,7 +79,14 @@ function ListBook({ item }: { item: UserBook }) {
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={label}>
       {({ pressed }) => (
-        <BookListRow book={book} rating={item.rating} tags={tags} pressed={pressed} thumbRef={thumb} />
+        <BookListRow
+          book={book}
+          rating={item.rating}
+          tags={tags}
+          finished={isFinished(item)}
+          pressed={pressed}
+          thumbRef={thumb}
+        />
       )}
     </Pressable>
   );
@@ -89,19 +96,20 @@ type RowProps = {
   book: Book;
   rating: number | null;
   tags: string[];
+  finished?: boolean;
   pressed?: boolean;
   thumbRef?: Ref<View>;
   style?: StyleProp<ViewStyle>;
 };
 
 /** One row of the list view. Also drawn, scaled down, in the Settings preview. */
-export function BookListRow({ book, rating, tags, pressed, thumbRef, style }: RowProps) {
+export function BookListRow({ book, rating, tags, finished, pressed, thumbRef, style }: RowProps) {
   const shown = tags.slice(0, MAX_LIST_TAGS);
   const hidden = tags.length - shown.length;
   return (
     <View style={[styles.row, pressed && styles.pressed, style]}>
       <View ref={thumbRef} collapsable={false}>
-        <CoverFace book={book} width={THUMB_WIDTH} height={THUMB_HEIGHT} />
+        <CoverFace book={book} width={THUMB_WIDTH} height={THUMB_HEIGHT} finished={finished} />
       </View>
       <View style={styles.text}>
         <Text numberOfLines={2} style={styles.title}>
