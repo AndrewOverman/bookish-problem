@@ -158,6 +158,19 @@ describe('lookupIsbn', () => {
   });
 });
 
+/** What a search result needs before it can have a complete edition. */
+const details = { isbn: ['0441013597', '9780441013593'], publisher: ['Ace'], publish_date: ['2005'], number_of_pages_median: 528 };
+
+/** An edition with every detail search insists on. */
+const fullEdition = {
+  publishers: ['Ace'],
+  publish_date: '2005',
+  physical_format: 'Paperback',
+  number_of_pages: 528,
+  isbn_13: ['9780441013593'],
+  isbn_10: ['0441013597'],
+};
+
 describe('searchWorks', () => {
   it('does not search for blank queries', async () => {
     const fetchMock = mockFetch([]);
@@ -171,8 +184,8 @@ describe('searchWorks', () => {
         '/search.json',
         {
           docs: [
-            { key: '/works/OL1W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965, edition_count: 120, cover_i: 99 },
-            { key: '/works/OL2W', title: 'Untitled' },
+            { key: '/works/OL1W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965, edition_count: 120, cover_i: 99, ...details },
+            { key: '/works/OL2W', title: 'Untitled', ...details },
           ],
         },
       ],
@@ -188,14 +201,14 @@ describe('searchWorks', () => {
     await searchWorks('war & peace&limit=1000#x');
     const url = new URL(urls(fetchMock)[0]);
     expect(url.searchParams.get('q')).toBe('war & peace&limit=1000#x');
-    expect(url.searchParams.get('limit')).toBe('30');
+    expect(url.searchParams.get('limit')).toBe('90');
   });
 
-  it('passes the limit and abort signal through', async () => {
+  it('asks for extra results to make up for incomplete ones, and passes the abort signal through', async () => {
     const fetchMock = mockFetch([['/search.json', { docs: [] }]]);
     const controller = new AbortController();
     await searchWorks('dune', { limit: 5, signal: controller.signal });
-    expect(new URL(urls(fetchMock)[0]).searchParams.get('limit')).toBe('5');
+    expect(new URL(urls(fetchMock)[0]).searchParams.get('limit')).toBe('15');
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: controller.signal });
   });
 
@@ -219,7 +232,7 @@ describe('searchWorks', () => {
     fetchMock.mockImplementationOnce(async () => ({ ok: true, status: 200, json: async () => ({ docs: [] }) }) as Response);
     fetchMock.mockImplementationOnce(
       async () =>
-        ({ ok: true, status: 200, json: async () => ({ docs: [{ key: '/works/OL27448W', title: 'The Lord of the Rings' }] }) }) as Response,
+        ({ ok: true, status: 200, json: async () => ({ docs: [{ key: '/works/OL27448W', title: 'The Lord of the Rings', ...details }] }) }) as Response,
     );
     const works = await searchWorks('lord of the rings', { prefix: true });
     const queries = urls(fetchMock).map((u) => new URL(u).searchParams.get('q'));
@@ -239,6 +252,36 @@ describe('searchWorks', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['ISBN-13', { isbn: ['0441013597'] }],
+    ['ISBN-10', { isbn: ['978-0441013593'] }],
+    ['publisher', { publisher: undefined }],
+    ['published date', { publish_date: [] }],
+    ['page count', { number_of_pages_median: undefined }],
+  ])('drops works with no %s on any edition', async (_field, missing) => {
+    mockFetch([
+      [
+        '/search.json',
+        { docs: [{ key: '/works/OL1W', title: 'Incomplete', ...details, ...missing }, { key: '/works/OL2W', title: 'Complete', ...details }] },
+      ],
+    ]);
+    await expect(searchWorks('dune')).resolves.toEqual([expect.objectContaining({ title: 'Complete' })]);
+  });
+
+  it('asks for the details it checks, and keeps only as many results as the limit', async () => {
+    const docs = Array.from({ length: 8 }, (_, i) => ({ key: `/works/OL${i}W`, title: `Dune ${i}`, ...details }));
+    const fetchMock = mockFetch([['/search.json', { docs }]]);
+    const works = await searchWorks('dune', { limit: 5 });
+    expect(works.map((w) => w.title)).toEqual(['Dune 0', 'Dune 1', 'Dune 2', 'Dune 3', 'Dune 4']);
+    expect(new URL(urls(fetchMock)[0]).searchParams.get('fields')).toContain('isbn,publisher,publish_date,number_of_pages_median');
+  });
+
+  it('caps the extra results it asks for', async () => {
+    const fetchMock = mockFetch([['/search.json', { docs: [] }]]);
+    await searchWorks('dune', { limit: 50 });
+    expect(new URL(urls(fetchMock)[0]).searchParams.get('limit')).toBe('100');
+  });
+
   it('returns an empty list when Open Library errors', async () => {
     mockFetch([['/search.json', {}, 500]]);
     await expect(searchWorks('dune')).resolves.toEqual([]);
@@ -252,8 +295,8 @@ describe('getEditions', () => {
         '/works/OL1W/editions.json',
         {
           entries: [
-            { key: '/books/OL1M', title: 'Dune', isbn_13: ['9780441013593'] },
-            { key: '/books/OL2M', title: 'Dune', edition_name: 'Deluxe Edition', isbn_13: ['9780593099322'] },
+            { key: '/books/OL1M', title: 'Dune', ...fullEdition },
+            { key: '/books/OL2M', title: 'Dune', edition_name: 'Deluxe Edition', ...fullEdition },
           ],
         },
       ],
@@ -261,6 +304,28 @@ describe('getEditions', () => {
     const editions = await getEditions('OL1W', ['Frank Herbert']);
     expect(editions.map((e) => e.edition_name)).toEqual([null, 'Deluxe Edition']);
     expect(editions[0].authors).toEqual(['Frank Herbert']);
+  });
+
+  it.each([
+    ['format', { physical_format: undefined }],
+    ['publisher', { publishers: [] }],
+    ['published date', { publish_date: undefined }],
+    ['page count', { number_of_pages: undefined }],
+    ['ISBN-10', { isbn_10: undefined }],
+    ['ISBN-13 or ISBN-10', { isbn_13: undefined, isbn_10: undefined }],
+  ])('leaves out editions with no %s', async (_field, missing) => {
+    mockFetch([
+      [
+        '/works/OL1W/editions.json',
+        { entries: [{ key: '/books/OL1M', title: 'Incomplete', ...fullEdition, ...missing }, { key: '/books/OL2M', title: 'Complete', ...fullEdition }] },
+      ],
+    ]);
+    await expect(getEditions('OL1W')).resolves.toEqual([expect.objectContaining({ title: 'Complete' })]);
+  });
+
+  it('counts an ISBN-10 as the ISBN-13 too, since one converts to the other', async () => {
+    mockFetch([['/works/OL1W/editions.json', { entries: [{ key: '/books/OL1M', title: 'Dune', ...fullEdition, isbn_13: undefined }] }]]);
+    await expect(getEditions('OL1W')).resolves.toEqual([expect.objectContaining({ isbn13: '9780441013593', isbn10: '0441013597' })]);
   });
 
   it('keeps the work key inside the editions path', async () => {

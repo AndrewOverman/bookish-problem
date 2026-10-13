@@ -129,6 +129,43 @@ type OLSearchDoc = {
   cover_i?: number;
 };
 
+/** Work-level summaries of its editions' details, used only to tell whether any edition can be complete. */
+type OLSearchDetailsDoc = OLSearchDoc & {
+  isbn?: string[];
+  publisher?: string[];
+  publish_date?: string[];
+  number_of_pages_median?: number;
+};
+
+/**
+ * Whether an edition has every detail search insists on: format, publisher, published date,
+ * page count, ISBN-13 and ISBN-10. Editions missing any of them are left out of search.
+ */
+export function hasCompleteDetails(e: Edition): boolean {
+  return Boolean(e.format && e.publisher && e.published_date && e.page_count && e.isbn13 && e.isbn10);
+}
+
+/**
+ * Whether a search result could have a complete edition. Search returns works, and Open Library
+ * only summarises their editions here (format isn't included at all), so this drops a work only
+ * when no edition can pass: no publisher, date, page count, ISBN-13 or ISBN-10 on any of them.
+ * The editions screen then applies the full check to each edition.
+ */
+function mayHaveCompleteEdition(d: OLSearchDetailsDoc): boolean {
+  const isbns = (d.isbn ?? []).map((i) => i.replace(/[^0-9Xx]/g, ''));
+  return Boolean(
+    d.publisher?.length &&
+      d.publish_date?.length &&
+      d.number_of_pages_median &&
+      isbns.some((i) => i.length === 13) &&
+      isbns.some((i) => i.length === 10),
+  );
+}
+
+/** Asks Open Library for more works than shown, since some get dropped for missing details. */
+const SEARCH_OVERFETCH = 3;
+const SEARCH_MAX_FETCH = 100;
+
 type SearchOptions = {
   /** Max results to return. */
   limit?: number;
@@ -153,27 +190,31 @@ function withPrefixWildcard(query: string): string {
   return `${query.slice(0, query.length - word.length)}(${word} OR ${word}*)`;
 }
 
-type OLSearchResponse = { docs: OLSearchDoc[] };
+type OLSearchResponse = { docs: OLSearchDetailsDoc[] };
 
-/** Searches works by title, author or ISBN. */
+/** Searches works by title, author or ISBN, keeping only works that can have an edition with complete details. */
 export async function searchWorks(query: string, { limit = 30, prefix = false, signal }: SearchOptions = {}): Promise<Work[]> {
   const trimmed = query.trim().replace(/\s+/g, ' ');
   if (!trimmed) return [];
-  const fields = 'key,title,author_name,first_publish_year,edition_count,cover_i';
+  const fields = 'key,title,author_name,first_publish_year,edition_count,cover_i,isbn,publisher,publish_date,number_of_pages_median';
+  const fetchLimit = Math.min(limit * SEARCH_OVERFETCH, SEARCH_MAX_FETCH);
   const fetchDocs = (q: string) =>
-    getJson<OLSearchResponse>(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=${fields}&limit=${limit}`, signal);
+    getJson<OLSearchResponse>(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=${fields}&limit=${fetchLimit}`, signal);
 
   const prefixed = prefix ? withPrefixWildcard(trimmed) : trimmed;
   let data = await fetchDocs(prefixed);
   // Safety net: if the prefix version finds nothing, try the words exactly as typed.
   if (prefixed !== trimmed && !data?.docs?.length) data = await fetchDocs(trimmed);
-  return (data?.docs ?? []).map(toWork);
+  return (data?.docs ?? []).filter(mayHaveCompleteEdition).slice(0, limit).map(toWork);
 }
 
-/** Lists the editions of a work: where special, collector's and signed editions show up. */
+/**
+ * Lists the editions of a work that have complete details (see hasCompleteDetails):
+ * where special, collector's and signed editions show up.
+ */
 export async function getEditions(workKey: string, authors: string[] = []): Promise<Edition[]> {
   const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${encodeURIComponent(workKey)}/editions.json?limit=100`);
-  return (data?.entries ?? []).map((e) => fromOLEdition(e, authors));
+  return (data?.entries ?? []).map((e) => fromOLEdition(e, authors)).filter(hasCompleteDetails);
 }
 
 type OLSeriesDoc = OLSearchDoc & { series_key?: string[]; series_name?: string[]; series_position?: string[] };
