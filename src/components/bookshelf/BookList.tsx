@@ -4,6 +4,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View, type Style
 
 import { openShelfBook } from '../../lib/openBook';
 import { matchesStatus, statusLabel } from '../../lib/statuses';
+import { tagTone } from '../../lib/tags';
 import type { Book, UserBook } from '../../lib/types';
 import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
 import { colors, ui } from '../theme';
@@ -116,7 +117,11 @@ export function BookListRow({ book, rating, tags, pressed, thumbRef, style }: Ro
         {tags.length ? (
           <View style={styles.tags}>
             {tags.map((t) => (
-              <Text key={t} numberOfLines={1} style={styles.tag}>
+              <Text
+                key={t}
+                numberOfLines={1}
+                style={[styles.tag, { color: tagTone(t).text, backgroundColor: tagTone(t).background }]}
+              >
                 {t}
               </Text>
             ))}

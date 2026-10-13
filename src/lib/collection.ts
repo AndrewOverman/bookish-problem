@@ -105,3 +105,10 @@ export async function getUserBook(id: string): Promise<UserBook | null> {
   if (error) throw error;
   return (data as UserBook | null) ?? null;
 }
+
+/** Every tag list on the collector's own copies, for suggesting tags they already use. */
+export async function getMyTags(userId: string): Promise<string[][]> {
+  const { data, error } = await supabase.from('user_books').select('tags').eq('user_id', userId);
+  if (error) throw error;
+  return ((data ?? []) as { tags: string[] | null }[]).map((r) => r.tags ?? []);
+}

@@ -5,7 +5,21 @@ import Search from '../../app/(tabs)/search';
 import { searchWorks } from '../../lib/bookApi';
 import type { Work } from '../../lib/types';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+// Runs the screen's focus effect on mount; leaveScreen() runs its cleanup, as navigating away does.
+let leaveScreen = () => {};
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual('react');
+  return {
+    router: { push: jest.fn() },
+    useNavigation: () => ({ setOptions: jest.fn() }),
+    useFocusEffect: (effect: () => (() => void) | void) =>
+      useEffect(() => {
+        const cleanup = effect();
+        leaveScreen = () => cleanup?.();
+        return cleanup;
+      }, [effect]),
+  };
+});
 jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), searchWorks: jest.fn() }));
 
 const dune: Work = { key: 'OL1W', title: 'Dune', authors: ['Frank Herbert'], firstPublishYear: 1965, editionCount: 3, coverUrl: null };
@@ -27,7 +41,7 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 describe('search screen', () => {
   it('starts with a prompt', async () => {
     await render(<Search />);
-    expect(screen.getByText('Search millions of books on Open Library.')).toBeOnTheScreen();
+    expect(screen.getByText('Search millions of books')).toBeOnTheScreen();
   });
 
   it('does not search live for fewer than 5 characters', async () => {
@@ -107,7 +121,7 @@ describe('search screen', () => {
     await render(<Search />);
     await type('zzzzzzzzzz');
     await fireEvent(input(), 'submitEditing');
-    expect(await screen.findByText('No books found.')).toBeOnTheScreen();
+    expect(await screen.findByText('No books found')).toBeOnTheScreen();
   });
 
   it('opens a work’s editions when a result is tapped', async () => {
@@ -119,5 +133,26 @@ describe('search screen', () => {
       pathname: '/work/[key]',
       params: { key: 'OL1W', title: 'Dune', authors: 'Frank Herbert' },
     });
+  });
+
+  it('clears the text and results after leaving the page', async () => {
+    await render(<Search />);
+    await type('children of dune');
+    await fireEvent(input(), 'submitEditing');
+    expect(await screen.findByText('Dune')).toBeOnTheScreen();
+    await act(async () => leaveScreen());
+    expect(input().props.value).toBe('');
+    expect(screen.queryByText('Dune')).not.toBeOnTheScreen();
+    expect(screen.getByText('Search millions of books')).toBeOnTheScreen();
+  });
+
+  it('keeps the search when a result is opened', async () => {
+    await render(<Search />);
+    await type('dune chronicles');
+    await fireEvent(input(), 'submitEditing');
+    await fireEvent.press(await screen.findByText('Dune'));
+    await act(async () => leaveScreen());
+    expect(input().props.value).toBe('dune chronicles');
+    expect(screen.getByText('Dune')).toBeOnTheScreen();
   });
 });
