@@ -11,19 +11,17 @@ import { colors, ui } from '../../components/theme';
 import { normalizeIsbn, searchWorks } from '../../lib/bookApi';
 import type { Work } from '../../lib/types';
 
-/** Live results start once the query is this long. */
-const LIVE_MIN_CHARS = 5;
-/** Wait for a pause in typing before searching, so fast typing sends one request. */
-const LIVE_DEBOUNCE_MS = 300;
+/**
+ * Wait for a pause in typing before searching, so fast typing sends one request.
+ * There is no minimum length, so short titles like "1989" still get live results.
+ */
+const LIVE_DEBOUNCE_MS = 400;
 const LIVE_LIMIT = 5;
 const FULL_LIMIT = 30;
 
 /** Recent results, so backspacing or retyping shows them instantly. */
 const cache = new Map<string, Work[]>();
 const CACHE_MAX = 50;
-
-/** Digits, hyphens and spaces (a partial ISBN): not worth a live title search. */
-const looksLikeIsbn = (q: string) => /^[\d\s-]+[xX]?$/.test(q);
 
 export default function SearchScreen() {
   const [query, setQuery] = useState('');
@@ -72,10 +70,10 @@ export default function SearchScreen() {
     }
   }
 
-  // Search as the user types, once the query is long enough.
+  // Search as the user types. A full ISBN is left for Enter, which opens that book directly.
   useEffect(() => {
     const q = query.trim();
-    if (q.length < LIVE_MIN_CHARS || looksLikeIsbn(q)) return;
+    if (!q || normalizeIsbn(q)) return;
     const timer = setTimeout(() => search(q, true), LIVE_DEBOUNCE_MS);
     liveTimer.current = timer;
     return () => clearTimeout(timer);

@@ -44,11 +44,36 @@ describe('search screen', () => {
     expect(screen.getByText('Search millions of books')).toBeOnTheScreen();
   });
 
-  it('does not search live for fewer than 5 characters', async () => {
+  it('searches live for short queries, including numbers like "1989"', async () => {
     await render(<Search />);
-    await type('dune');
+    await type('1989');
+    await wait(400);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledWith('1989', expect.objectContaining({ limit: 5, prefix: true }));
+    await type('it');
+    await wait(400);
+    expect(search).toHaveBeenLastCalledWith('it', expect.objectContaining({ limit: 5 }));
+  });
+
+  it('does not search live on an empty box', async () => {
+    await render(<Search />);
+    await type('   ');
     await wait(1000);
     expect(search).not.toHaveBeenCalled();
+  });
+
+  it('waits until typing pauses before searching', async () => {
+    await render(<Search />);
+    await type('d');
+    await wait(350);
+    await type('du');
+    await wait(350);
+    await type('dun');
+    await wait(350);
+    expect(search).not.toHaveBeenCalled();
+    await wait(50);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledWith('dun', expect.anything());
   });
 
   it('searches live after a pause in typing, sending one request', async () => {
@@ -59,15 +84,15 @@ describe('search screen', () => {
     await wait(100);
     await type('frank herb');
     expect(search).not.toHaveBeenCalled();
-    await wait(300);
+    await wait(400);
     expect(search).toHaveBeenCalledTimes(1);
     expect(search).toHaveBeenCalledWith('frank herb', expect.objectContaining({ limit: 5, prefix: true }));
     expect(await screen.findByText('Dune')).toBeOnTheScreen();
   });
 
-  it('does not search live for a partial ISBN', async () => {
+  it('does not search live for a full ISBN, leaving it for Enter', async () => {
     await render(<Search />);
-    await type('978-0-14');
+    await type('978-0-14-143951-8');
     await wait(1000);
     expect(search).not.toHaveBeenCalled();
   });
@@ -100,11 +125,11 @@ describe('search screen', () => {
   it('reuses recent results instead of searching again', async () => {
     await render(<Search />);
     await type('ursula le guin');
-    await wait(300);
+    await wait(400);
     await type('ursula le gui');
-    await wait(300);
+    await wait(400);
     await type('ursula le guin');
-    await wait(300);
+    await wait(400);
     expect(search.mock.calls.map((c) => c[0])).toEqual(['ursula le guin', 'ursula le gui']);
   });
 
