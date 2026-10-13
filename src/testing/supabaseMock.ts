@@ -7,7 +7,7 @@ type Result = { data?: unknown; error?: unknown };
 export type Call = [method: string, ...args: unknown[]];
 export type Query = { table: string; calls: Call[] };
 
-const CHAIN = ['select', 'insert', 'upsert', 'update', 'delete', 'eq', 'neq', 'ilike', 'or', 'order', 'limit', 'maybeSingle', 'single'];
+const CHAIN = ['select', 'insert', 'upsert', 'update', 'delete', 'eq', 'neq', 'in', 'ilike', 'or', 'order', 'limit', 'maybeSingle', 'single'];
 
 export function createSupabaseMock() {
   const queued = new Map<string, Result[]>();
