@@ -13,3 +13,10 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
   const Icon = ({ name }) => require('react').createElement(Text, null, name);
   return { __esModule: true, default: Icon };
 });
+
+// Reanimated and worklets need native code; use their own jest mocks, where animations finish at once.
+jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'));
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  useReducedMotion: () => false,
+}));
