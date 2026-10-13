@@ -63,3 +63,16 @@ export function parseEditionParam(raw: string | undefined): Edition | null {
     return null;
   }
 }
+
+/** An edition with its own name (deluxe, collector's, signed, anniversary...) counts as special. */
+export function isSpecialEdition(edition: Edition): boolean {
+  return Boolean(edition.edition_name);
+}
+
+/** Splits editions into standard and special, keeping each group's original order. */
+export function groupEditions(editions: Edition[]): { standard: Edition[]; special: Edition[] } {
+  return {
+    standard: editions.filter((e) => !isSpecialEdition(e)),
+    special: editions.filter(isSpecialEdition),
+  };
+}

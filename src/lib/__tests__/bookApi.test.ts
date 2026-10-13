@@ -246,7 +246,7 @@ describe('searchWorks', () => {
 });
 
 describe('getEditions', () => {
-  it('lists editions with named special editions first', async () => {
+  it('lists the editions of a work in Open Library order', async () => {
     mockFetch([
       [
         '/works/OL1W/editions.json',
@@ -259,7 +259,7 @@ describe('getEditions', () => {
       ],
     ]);
     const editions = await getEditions('OL1W', ['Frank Herbert']);
-    expect(editions.map((e) => e.edition_name)).toEqual(['Deluxe Edition', null]);
+    expect(editions.map((e) => e.edition_name)).toEqual([null, 'Deluxe Edition']);
     expect(editions[0].authors).toEqual(['Frank Herbert']);
   });
 

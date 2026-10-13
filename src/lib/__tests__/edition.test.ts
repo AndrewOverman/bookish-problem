@@ -1,5 +1,5 @@
 import { edition } from '../../testing/fixtures';
-import { parseEditionParam, toEdition } from '../edition';
+import { groupEditions, parseEditionParam, toEdition } from '../edition';
 
 describe('toEdition', () => {
   it('keeps a well-formed edition as it is', () => {
@@ -82,5 +82,22 @@ describe('parseEditionParam', () => {
     const crafted = JSON.stringify({ title: 'Totally real book', cover_url: 'javascript:alert(document.cookie)', id: 'x' });
     expect(parseEditionParam(crafted)).toMatchObject({ title: 'Totally real book', cover_url: null });
     expect(parseEditionParam(crafted)).not.toHaveProperty('id');
+  });
+});
+
+describe('groupEditions', () => {
+  it('puts named editions with the special ones and keeps each group in order', () => {
+    const paperback = edition({ title: 'Paperback' });
+    const deluxe = edition({ title: 'Deluxe', edition_name: 'Deluxe Edition' });
+    const hardcover = edition({ title: 'Hardcover' });
+    const signed = edition({ title: 'Signed', edition_name: 'Signed Limited Edition' });
+    expect(groupEditions([deluxe, paperback, signed, hardcover])).toEqual({
+      standard: [paperback, hardcover],
+      special: [deluxe, signed],
+    });
+  });
+
+  it('returns empty groups for no editions', () => {
+    expect(groupEditions([])).toEqual({ standard: [], special: [] });
   });
 });

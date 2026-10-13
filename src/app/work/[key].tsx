@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { getEditions } from '../../lib/bookApi';
+import { groupEditions } from '../../lib/edition';
 import type { Edition } from '../../lib/types';
 
 export default function EditionsScreen() {
@@ -15,6 +16,7 @@ export default function EditionsScreen() {
   const [editions, setEditions] = useState<Edition[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const wide = useIsWide();
+  const { standard, special } = groupEditions(editions ?? []);
 
   useEffect(() => {
     getEditions(key, authors ? authors.split('|') : [])
@@ -29,11 +31,14 @@ export default function EditionsScreen() {
         <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
       ) : (
         <BookGrid
-          data={editions ?? []}
+          sections={[
+            { title: 'Standard Editions', data: standard },
+            { title: 'Special Editions', data: special },
+          ]}
           keyExtractor={(e, i) => e.open_library_key ?? String(i)}
           header={
             <Text style={[ui.subtitle, wide ? { paddingTop: 24, paddingBottom: 12 } : { padding: 12 }]}>
-              Pick the edition you own or want. Special editions are listed first.
+              Pick the edition you own or want.
             </Text>
           }
           empty={
