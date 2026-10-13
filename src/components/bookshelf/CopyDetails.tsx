@@ -10,6 +10,7 @@ import type { UserBook } from '../../lib/types';
 import { colors, serif, ui } from '../theme';
 import { CoverFace, FINISHED_GREEN } from './BookFaces';
 import { BookSpread } from './BookSpread';
+import { SeriesLink } from './SeriesLink';
 import { bookLook } from './bookLook';
 import { TagEditor } from './TagEditor';
 
@@ -268,6 +269,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
               </Text>
               {book.subtitle ? <Text style={[ui.subtitle, styles.centered]}>{book.subtitle}</Text> : null}
               <Text style={[styles.byline, styles.centered]}>{book.authors.join(', ')}</Text>
+              <SeriesLink book={book} centered />
             </View>
             {factsCard}
           </>
@@ -291,6 +293,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
           <Text style={ui.title}>{book.title}</Text>
           {book.subtitle ? <Text style={ui.subtitle}>{book.subtitle}</Text> : null}
           <Text style={ui.body}>{book.authors.join(', ')}</Text>
+          <SeriesLink book={book} />
         </View>
       </View>
 
