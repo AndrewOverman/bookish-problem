@@ -194,6 +194,7 @@ export default function OpenBookScreen() {
         <Animated.View style={[StyleSheet.absoluteFill, contentStyle]}>
           <ScrollView
             style={styles.page}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={[ui.content, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 32 }]}
           >
             {item ? (
