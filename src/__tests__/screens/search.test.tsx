@@ -2,16 +2,26 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import Search from '../../app/(tabs)/search';
-import { searchWorks } from '../../lib/bookApi';
+import { getSeriesWorks, searchWorks } from '../../lib/bookApi';
+import { getCopiesOfWorks } from '../../lib/collection';
+import { book, userBook } from '../../testing/fixtures';
 import type { Work } from '../../lib/types';
 
 // Runs the screen's focus effect on mount; leaveScreen() runs its cleanup, as navigating away does.
 let leaveScreen = () => {};
+// Route params, as a series link sets them. setParams merges into them like the real navigator.
+let mockParams: Record<string, string | undefined> = {};
+const mockSetParams = jest.fn((next: Record<string, string | undefined>) => {
+  mockParams = { ...mockParams, ...next };
+});
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
+  // One navigation object, as the real hook returns for the life of the screen.
+  const navigation = { setOptions: jest.fn(), setParams: (next: Record<string, string | undefined>) => mockSetParams(next) };
   return {
     router: { push: jest.fn() },
-    useNavigation: () => ({ setOptions: jest.fn() }),
+    useLocalSearchParams: () => mockParams,
+    useNavigation: () => navigation,
     useFocusEffect: (effect: () => (() => void) | void) =>
       useEffect(() => {
         const cleanup = effect();
@@ -20,7 +30,14 @@ jest.mock('expo-router', () => {
       }, [effect]),
   };
 });
-jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), searchWorks: jest.fn() }));
+jest.mock('../../lib/bookApi', () => ({
+  ...jest.requireActual('../../lib/bookApi'),
+  searchWorks: jest.fn(),
+  getSeriesWorks: jest.fn(),
+}));
+const mockAuth = { session: { user: { id: 'user-alice' } } as unknown };
+jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));
+jest.mock('../../lib/collection', () => ({ getCopiesOfWorks: jest.fn() }));
 
 const dune: Work = { key: 'OL1W', title: 'Dune', authors: ['Frank Herbert'], firstPublishYear: 1965, editionCount: 3, coverUrl: null };
 const search = searchWorks as jest.Mock;
@@ -29,6 +46,7 @@ const search = searchWorks as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = {};
   jest.useFakeTimers();
   search.mockResolvedValue([dune]);
 });
@@ -154,5 +172,70 @@ describe('search screen', () => {
     await act(async () => leaveScreen());
     expect(input().props.value).toBe('dune chronicles');
     expect(screen.getByText('Dune')).toBeOnTheScreen();
+  });
+});
+
+describe('search screen showing a series', () => {
+  const seriesWorks = getSeriesWorks as jest.Mock;
+  const copies = getCopiesOfWorks as jest.Mock;
+  const hp = (key: string, title: string, position: string) => ({
+    key, title, authors: ['J. K. Rowling'], firstPublishYear: 1997 + Number(position), editionCount: 10, coverUrl: null, position,
+  });
+
+  // Each test uses its own series, since the screen caches series for the session.
+  it('lists the series in reading order, marking what the collector has and what to read next', async () => {
+    mockParams = { series: 'Harry Potter', seriesKey: 'OL1L', author: 'J. K. Rowling' };
+    seriesWorks.mockResolvedValue({ exact: true, works: [hp('W3', 'Azkaban', '3'), hp('W1', 'Stone', '1'), hp('W2', 'Chamber', '2')] });
+    copies.mockResolvedValue([
+      userBook({ id: 'c1', reading_status: 'read', books: book({ work_key: 'W1' }) }),
+      userBook({ id: 'c3', shelf: 'wishlist', books: book({ work_key: 'W3' }) }),
+    ]);
+    await render(<Search />);
+    expect(await screen.findByRole('header', { name: 'Harry Potter' })).toBeOnTheScreen();
+    expect(seriesWorks).toHaveBeenCalledWith({ name: 'Harry Potter', key: 'OL1L', position: null }, 'J. K. Rowling', expect.anything());
+    expect(copies).toHaveBeenCalledWith('user-alice', ['W1', 'W2', 'W3']);
+    const titles = screen.getAllByText(/^(Stone|Chamber|Azkaban)$/).map((t) => t.props.children);
+    expect(titles).toEqual(['Stone', 'Chamber', 'Azkaban']);
+    expect(await screen.findByText('3 books · 1 on your shelves · 1 read')).toBeOnTheScreen();
+    expect(screen.getByText('Up next')).toBeOnTheScreen();
+    expect(screen.getByText('On your wishlist')).toBeOnTheScreen();
+    expect(screen.getByText('Book 2 · 1999')).toBeOnTheScreen();
+  });
+
+  it('opens a book the collector owns straight to its details, and others to their editions', async () => {
+    mockParams = { series: 'Discworld', seriesKey: 'OL2L' };
+    seriesWorks.mockResolvedValue({ exact: true, works: [hp('D1', 'Colour of Magic', '1'), hp('D2', 'Light Fantastic', '2')] });
+    copies.mockResolvedValue([userBook({ id: 'mine', books: book({ work_key: 'D1' }) })]);
+    await render(<Search />);
+    await fireEvent.press(await screen.findByText('Colour of Magic'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/shelf/[id]', params: { id: 'mine' } });
+    await fireEvent.press(screen.getByText('Light Fantastic'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/work/[key]',
+      params: { key: 'D2', title: 'Light Fantastic', authors: 'J. K. Rowling' },
+    });
+  });
+
+  it('says when the list is a best guess from the series name', async () => {
+    mockParams = { series: 'Wheel of Time' };
+    seriesWorks.mockResolvedValue({ exact: false, works: [hp('T1', 'Eye of the World', '1')] });
+    copies.mockResolvedValue([]);
+    await render(<Search />);
+    expect(await screen.findByText(/Open Library doesn’t list this series yet/)).toBeOnTheScreen();
+  });
+
+  it('goes back to a normal search when cleared, when typing, and when leaving', async () => {
+    mockParams = { series: 'Earthsea', seriesKey: 'OL3L' };
+    seriesWorks.mockResolvedValue({ exact: true, works: [hp('E1', 'Wizard', '1')] });
+    copies.mockResolvedValue([]);
+    await render(<Search />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Clear series' }));
+    expect(mockSetParams).toHaveBeenLastCalledWith({ series: undefined, seriesKey: undefined, author: undefined });
+    mockSetParams.mockClear();
+    await type('dune');
+    expect(mockSetParams).toHaveBeenCalledTimes(1);
+    mockSetParams.mockClear();
+    await act(async () => leaveScreen());
+    expect(mockSetParams).toHaveBeenCalled();
   });
 });

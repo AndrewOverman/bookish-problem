@@ -118,6 +118,18 @@ export async function getUserBook(id: string): Promise<UserBook | null> {
   return (data as UserBook | null) ?? null;
 }
 
+/** The collector's copies of any edition of these works, on either shelf, for a series list. */
+export async function getCopiesOfWorks(userId: string, workKeys: string[]): Promise<UserBook[]> {
+  if (workKeys.length === 0) return [];
+  const { data, error } = await supabase
+    .from('user_books')
+    .select('*, books!inner(*), custom_status:custom_statuses(id, label)')
+    .eq('user_id', userId)
+    .in('books.work_key', workKeys);
+  if (error) throw error;
+  return (data ?? []) as UserBook[];
+}
+
 /** Every tag list on the collector's own copies, for suggesting tags they already use. */
 export async function getMyTags(userId: string): Promise<string[][]> {
   const { data, error } = await supabase.from('user_books').select('tags').eq('user_id', userId);

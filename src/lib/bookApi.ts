@@ -1,3 +1,4 @@
+import { parseSeriesText, type SeriesInfo, type SeriesWork } from './series';
 import type { Edition, Work } from './types';
 
 const OL = 'https://openlibrary.org';
@@ -166,18 +167,85 @@ export async function searchWorks(query: string, { limit = 30, prefix = false, s
   let data = await fetchDocs(prefixed);
   // Safety net: if the prefix version finds nothing, try the words exactly as typed.
   if (prefixed !== trimmed && !data?.docs?.length) data = await fetchDocs(trimmed);
-  return (data?.docs ?? []).map((d) => ({
-    key: lastKeyPart(d.key)!,
-    title: d.title,
-    authors: d.author_name ?? [],
-    firstPublishYear: d.first_publish_year ?? null,
-    editionCount: d.edition_count ?? 0,
-    coverUrl: d.cover_i ? `${OL_COVERS}/id/${d.cover_i}-M.jpg` : null,
-  }));
+  return (data?.docs ?? []).map(toWork);
 }
 
 /** Lists the editions of a work: where special, collector's and signed editions show up. */
 export async function getEditions(workKey: string, authors: string[] = []): Promise<Edition[]> {
   const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${encodeURIComponent(workKey)}/editions.json?limit=100`);
   return (data?.entries ?? []).map((e) => fromOLEdition(e, authors));
+}
+
+type OLSeriesDoc = OLSearchDoc & { series_key?: string[]; series_name?: string[]; series_position?: string[] };
+
+const SERIES_FIELDS = 'key,title,author_name,first_publish_year,edition_count,cover_i,series_key,series_name,series_position';
+
+function toWork(d: OLSearchDoc): Work {
+  return {
+    key: lastKeyPart(d.key)!,
+    title: d.title,
+    authors: d.author_name ?? [],
+    firstPublishYear: d.first_publish_year ?? null,
+    editionCount: d.edition_count ?? 0,
+    coverUrl: d.cover_i ? `${OL_COVERS}/id/${d.cover_i}-M.jpg` : null,
+  };
+}
+
+/**
+ * Which series a book belongs to. Open Library links works to series records, which gives a
+ * stable key for finding the rest of the series. Older data only has the edition's free-text
+ * `series` line ("Discworld ; 3"), which is used as a fallback. Null when neither says.
+ */
+export async function getBookSeries(
+  book: { work_key: string | null; open_library_key: string | null },
+  signal?: AbortSignal,
+): Promise<SeriesInfo | null> {
+  if (book.work_key) {
+    const q = encodeURIComponent(`key:"/works/${book.work_key}"`);
+    const data = await getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${q}&fields=${SERIES_FIELDS}&limit=1`, signal);
+    const doc = data?.docs?.[0];
+    const key = doc?.series_key?.[0];
+    if (doc && key) {
+      return { key, name: doc.series_name?.[0] || key, position: doc.series_position?.[0] || null };
+    }
+  }
+  if (book.open_library_key) {
+    const edition = await getJson<{ series?: string[] }>(`${OL}/books/${book.open_library_key}.json`, signal);
+    const text = edition?.series?.find((s) => s.trim());
+    if (text) return parseSeriesText(text);
+  }
+  return null;
+}
+
+/**
+ * The works in a series, with each one's place in it. A linked series is looked up by its key.
+ * A free-text series falls back to a search for its name (and author), so `exact` is false
+ * and the list may hold a stray book or miss one.
+ */
+export async function getSeriesWorks(
+  series: SeriesInfo,
+  author: string | null,
+  signal?: AbortSignal,
+): Promise<{ works: SeriesWork[]; exact: boolean }> {
+  const fetchDocs = (q: string) =>
+    getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=${SERIES_FIELDS}&limit=100`, signal);
+  const place = (d: OLSeriesDoc, matches: (key: string, name: string) => boolean) => {
+    const i = (d.series_key ?? []).findIndex((k, n) => matches(k, d.series_name?.[n] ?? ''));
+    return i >= 0 ? d.series_position?.[i] || null : null;
+  };
+
+  if (series.key) {
+    const data = await fetchDocs(`series_key:${series.key}`);
+    if (data?.docs?.length) {
+      return { works: data.docs.map((d) => ({ ...toWork(d), position: place(d, (k) => k === series.key) })), exact: true };
+    }
+  }
+  const name = series.name.replace(/"/g, '');
+  const byName = await fetchDocs(`series_name:"${name}"`);
+  if (byName?.docs?.length) {
+    const same = (n: string) => n.toLowerCase() === name.toLowerCase();
+    return { works: byName.docs.map((d) => ({ ...toWork(d), position: place(d, (_, n) => same(n)) })), exact: true };
+  }
+  const loose = await fetchDocs(author ? `"${name}" author:"${author.replace(/"/g, '')}"` : `"${name}"`);
+  return { works: (loose?.docs ?? []).map((d) => ({ ...toWork(d), position: null })), exact: false };
 }
