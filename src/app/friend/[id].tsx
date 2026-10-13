@@ -59,6 +59,7 @@ export default function FriendScreen() {
             onRefresh={reload}
             display={display}
             showStatusFilter
+            statusOwner={{ id, editable: false }}
             fitContent={wide}
             emptyText={`${name} hasn't added any books yet.`}
           />

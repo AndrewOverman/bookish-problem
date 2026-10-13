@@ -50,7 +50,17 @@ export type UserBook = {
   notes: string | null;
   /** The collector's own labels. Missing until migration 0004 has run. */
   tags?: string[];
+  /** A status of the collector's own, shown instead of reading_status when set. */
+  custom_status_id?: string | null;
+  custom_status?: Pick<CustomStatus, 'id' | 'label'> | null;
   books: Book;
+};
+
+/** A reading status a collector made themselves with the + in the library. */
+export type CustomStatus = {
+  id: string;
+  user_id: string;
+  label: string;
 };
 
 export type Profile = {

@@ -3,13 +3,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { setReadingStatus, updateUserBook } from '../../lib/collection';
+import { updateUserBook } from '../../lib/collection';
+import { pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import { addTag, MAX_TAG_LENGTH } from '../../lib/tags';
-import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../../lib/types';
+import type { UserBook } from '../../lib/types';
 import { colors, ui } from '../theme';
 import { CoverFace } from './BookFaces';
 
-const STATUSES = Object.keys(READING_STATUS_LABELS) as ReadingStatus[];
 
 type Props = {
   item: UserBook;
@@ -22,6 +22,7 @@ type Props = {
 /** What one collector has recorded about their copy of a book. */
 export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
   const book = item.books;
+  const { statuses: customStatuses } = useCustomStatuses(editable ? item.user_id : null);
   const [notes, setNotes] = useState(item.notes ?? '');
   const [newTag, setNewTag] = useState('');
   const tags = item.tags ?? [];
@@ -86,21 +87,19 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
           <Text style={styles.label}>Reading status</Text>
           {editable ? (
             <View style={styles.chips}>
-              {STATUSES.map((s) => (
+              {statusOptions(customStatuses).map((s) => (
                 <Pressable
-                  key={s}
+                  key={s.key}
                   disabled={busy}
-                  onPress={() => act(() => setReadingStatus(item, s))}
-                  style={[styles.chip, item.reading_status === s && styles.chipActive]}
+                  onPress={() => act(() => pickStatus(item, s))}
+                  style={[styles.chip, statusKey(item) === s.key && styles.chipActive]}
                 >
-                  <Text style={[ui.body, item.reading_status === s && styles.chipTextActive]}>
-                    {READING_STATUS_LABELS[s]}
-                  </Text>
+                  <Text style={[ui.body, statusKey(item) === s.key && styles.chipTextActive]}>{s.label}</Text>
                 </Pressable>
               ))}
             </View>
           ) : (
-            <Text style={ui.body}>{READING_STATUS_LABELS[item.reading_status]}</Text>
+            <Text style={ui.body}>{statusLabel(item)}</Text>
           )}
         </View>
       )}

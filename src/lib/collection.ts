@@ -1,6 +1,9 @@
 import { toEdition } from './edition';
 import { supabase } from './supabase';
-import type { Book, Edition, ReadingStatus, Shelf, UserBook } from './types';
+import type { Book, CustomStatus, Edition, ReadingStatus, Shelf, UserBook } from './types';
+
+/** A copy with its edition and, when it has one, its custom status. */
+const COPY = '*, books(*), custom_status:custom_statuses(id, label)';
 
 /** Finds the edition in the shared catalogue, inserting it the first time anyone adds it. */
 async function upsertBook(input: Edition): Promise<Book> {
@@ -26,7 +29,7 @@ export async function addToShelf(userId: string, edition: Edition, shelf: Shelf)
 export async function getShelf(userId: string, shelf: Shelf): Promise<UserBook[]> {
   const { data, error } = await supabase
     .from('user_books')
-    .select('*, books(*)')
+    .select(COPY)
     .eq('user_id', userId)
     .eq('shelf', shelf)
     .order('updated_at', { ascending: false });
@@ -37,7 +40,7 @@ export async function getShelf(userId: string, shelf: Shelf): Promise<UserBook[]
 export async function getUserBookByIsbn(userId: string, isbn13: string): Promise<UserBook | null> {
   const { data } = await supabase
     .from('user_books')
-    .select('*, books!inner(*)')
+    .select('*, books!inner(*), custom_status:custom_statuses(id, label)')
     .eq('user_id', userId)
     .eq('books.isbn13', isbn13)
     .maybeSingle();
@@ -46,7 +49,7 @@ export async function getUserBookByIsbn(userId: string, isbn13: string): Promise
 
 export async function updateUserBook(
   id: string,
-  changes: Partial<Pick<UserBook, 'shelf' | 'reading_status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'tags'>>,
+  changes: Partial<Pick<UserBook, 'shelf' | 'reading_status' | 'custom_status_id' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'tags'>>,
 ): Promise<void> {
   const { error } = await supabase.from('user_books').update(changes).eq('id', id);
   if (error) throw error;
@@ -57,9 +60,38 @@ export async function setReadingStatus(item: UserBook, status: ReadingStatus): P
   const today = new Date().toISOString().slice(0, 10);
   await updateUserBook(item.id, {
     reading_status: status,
+    custom_status_id: null,
     started_at: status === 'reading' && !item.started_at ? today : item.started_at,
     finished_at: status === 'read' && !item.finished_at ? today : item.finished_at,
   });
+}
+
+/** Puts a copy on one of the collector's own statuses. */
+export async function setCustomStatus(item: UserBook, statusId: string): Promise<void> {
+  await updateUserBook(item.id, { custom_status_id: statusId });
+}
+
+/** A collector's own statuses, oldest first. Friends can read them too. */
+export async function getCustomStatuses(userId: string): Promise<CustomStatus[]> {
+  const { data, error } = await supabase
+    .from('custom_statuses')
+    .select('id, user_id, label')
+    .eq('user_id', userId)
+    .order('created_at');
+  if (error) throw error;
+  return (data ?? []) as CustomStatus[];
+}
+
+export async function createCustomStatus(label: string): Promise<CustomStatus> {
+  const { data, error } = await supabase.from('custom_statuses').insert({ label }).select('id, user_id, label').single();
+  if (error) throw error;
+  return data as CustomStatus;
+}
+
+/** Deletes a status. Its books go back to their built-in status. */
+export async function deleteCustomStatus(id: string): Promise<void> {
+  const { error } = await supabase.from('custom_statuses').delete().eq('id', id);
+  if (error) throw error;
 }
 
 export async function removeUserBook(id: string): Promise<void> {
@@ -69,7 +101,7 @@ export async function removeUserBook(id: string): Promise<void> {
 
 /** One copy on someone's shelf. Friends can read it too (Row Level Security). */
 export async function getUserBook(id: string): Promise<UserBook | null> {
-  const { data, error } = await supabase.from('user_books').select('*, books(*)').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('user_books').select(COPY).eq('id', id).maybeSingle();
   if (error) throw error;
   return (data as UserBook | null) ?? null;
 }

@@ -3,7 +3,8 @@ import { useRef, useState, type Ref } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { openShelfBook } from '../../lib/openBook';
-import { READING_STATUS_LABELS, type Book, type UserBook } from '../../lib/types';
+import { matchesStatus, statusLabel } from '../../lib/statuses';
+import type { Book, UserBook } from '../../lib/types';
 import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
 import { colors, ui } from '../theme';
 import { CoverFace } from './BookFaces';
@@ -14,6 +15,8 @@ type Props = {
   onRefresh: () => void;
   emptyText: string;
   showStatusFilter?: boolean;
+  /** Whose own statuses the filter shows, and whether they can add and delete them here. */
+  statusOwner?: { id: string; editable: boolean };
   fitContent?: boolean;
 };
 
@@ -21,9 +24,9 @@ export const THUMB_WIDTH = 48;
 export const THUMB_HEIGHT = 72;
 
 /** A library drawn as a list: cover thumbnail, title, author, rating and tags. Tapping a row opens the book. */
-export function BookList({ items, loading, onRefresh, emptyText, showStatusFilter, fitContent }: Props) {
+export function BookList({ items, loading, onRefresh, emptyText, showStatusFilter, statusOwner, fitContent }: Props) {
   const [filter, setFilter] = useState<StatusFilterValue>('all');
-  const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);
+  const visible = filter === 'all' ? items : items.filter((i) => matchesStatus(i, filter));
 
   return (
     <FlatList
@@ -32,7 +35,16 @@ export function BookList({ items, loading, onRefresh, emptyText, showStatusFilte
       keyExtractor={(item) => item.id}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
-        showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} items={items} /> : null
+        showStatusFilter ? (
+          <StatusFilter
+            value={filter}
+            onChange={setFilter}
+            items={items}
+            ownerId={statusOwner?.id}
+            editable={statusOwner?.editable}
+            onStatusesChanged={onRefresh}
+          />
+        ) : null
       }
       ListEmptyComponent={loading ? null : <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>}
       renderItem={({ item }) => <ListBook item={item} />}
@@ -47,7 +59,7 @@ function ListBook({ item }: { item: UserBook }) {
   const label = [
     book.title,
     book.authors.join(', '),
-    item.shelf === 'library' ? READING_STATUS_LABELS[item.reading_status] : null,
+    item.shelf === 'library' ? statusLabel(item) : null,
     item.rating ? `${item.rating} out of 5 stars` : null,
     tags.length ? `Tags: ${tags.join(', ')}` : null,
   ]

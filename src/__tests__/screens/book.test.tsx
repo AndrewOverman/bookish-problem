@@ -12,6 +12,7 @@ jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));
 jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), lookupIsbn: jest.fn() }));
 jest.mock('../../lib/collection', () => ({
   addToShelf: jest.fn().mockResolvedValue(undefined),
+  getCustomStatuses: jest.fn().mockResolvedValue([]),
   getUserBookByIsbn: jest.fn().mockResolvedValue(null),
   removeUserBook: jest.fn().mockResolvedValue(undefined),
   setReadingStatus: jest.fn().mockResolvedValue(undefined),
