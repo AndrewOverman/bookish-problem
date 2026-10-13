@@ -61,4 +61,13 @@ describe('finished books', () => {
     await render(<CopyDetails item={userBook({ reading_status: 'reading' })} ownerName="Sam" editable={false} onChanged={async () => {}} />);
     expect(screen.queryByText('Mark as finished')).toBeNull();
   });
+
+  it('shows the finish button and checkmark in the two-page book on wide screens', async () => {
+    const item = userBook({ id: 'copy-2', reading_status: 'reading' });
+    await render(<CopyDetails item={item} ownerName={null} editable onChanged={async () => {}} layout="spread" />);
+    await fireEvent.press(screen.getByText('Mark as finished'));
+    expect(setReadingStatus).toHaveBeenCalledWith(item, 'read');
+    await render(<CopyDetails item={userBook({ reading_status: 'read' })} ownerName={null} editable onChanged={async () => {}} layout="spread" />);
+    expect(screen.getByTestId('finished-badge')).toBeOnTheScreen();
+  });
 });

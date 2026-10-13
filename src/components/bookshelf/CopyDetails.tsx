@@ -7,10 +7,11 @@ import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collectio
 import { parseFinishDate } from '../../lib/stats';
 import { isFinished, pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
-import { colors, ui } from '../theme';
+import { colors, serif, ui } from '../theme';
 import { CoverFace, FINISHED_GREEN } from './BookFaces';
+import { BookSpread } from './BookSpread';
+import { bookLook } from './bookLook';
 import { TagEditor } from './TagEditor';
-
 
 /**
  * The finish date, editable so books read before they were added land in the right year on the
@@ -61,10 +62,15 @@ type Props = {
   ownerName: string | null;
   editable: boolean;
   onChanged: () => Promise<void>;
+  /**
+   * 'page' stacks everything in one column (phones). 'spread' lays it out as an open book:
+   * the title page on the left, the collector's own notes on the right (wide screens).
+   */
+  layout?: 'page' | 'spread';
 };
 
 /** What one collector has recorded about their copy of a book. */
-export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
+export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'page' }: Props) {
   const book = item.books;
   const { statuses: customStatuses } = useCustomStatuses(editable ? item.user_id : null);
   const [notes, setNotes] = useState(item.notes ?? '');
@@ -113,18 +119,19 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
     ['ISBN-13', book.isbn13],
   ].filter(([, v]) => v);
 
-  return (
-    <View style={styles.wrap}>
-      <View style={styles.header}>
-        <CoverFace book={book} width={96} height={144} finished={isFinished(item)} />
-        <View style={{ flex: 1, gap: 4 }}>
-          {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
-          <Text style={ui.title}>{book.title}</Text>
-          {book.subtitle ? <Text style={ui.subtitle}>{book.subtitle}</Text> : null}
-          <Text style={ui.body}>{book.authors.join(', ')}</Text>
-        </View>
-      </View>
+  const factsCard = facts.length > 0 && (
+    <View style={ui.card}>
+      {facts.map(([label, value]) => (
+        <Text key={label} style={ui.body}>
+          <Text style={styles.muted}>{label}: </Text>
+          {value}
+        </Text>
+      ))}
+    </View>
+  );
 
+  const yourCopy = (
+    <>
       {item.shelf === 'library' && (
         <View style={styles.section}>
           <Text style={styles.label}>Reading status</Text>
@@ -232,18 +239,11 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
           <Text style={ui.body}>{item.notes || 'No notes yet.'}</Text>
         )}
       </View>
+    </>
+  );
 
-      {facts.length > 0 && (
-        <View style={ui.card}>
-          {facts.map(([label, value]) => (
-            <Text key={label} style={ui.body}>
-              <Text style={styles.muted}>{label}: </Text>
-              {value}
-            </Text>
-          ))}
-        </View>
-      )}
-
+  const footer = (
+    <>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
 
       {editable && book.isbn13 ? (
@@ -251,6 +251,52 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
           <Text style={styles.link}>Edition page and shelf options</Text>
         </Pressable>
       ) : null}
+    </>
+  );
+
+  if (layout === 'spread') {
+    return (
+      <BookSpread
+        cloth={bookLook(book).cloth}
+        left={
+          <>
+            <View style={styles.titlePage}>
+              <CoverFace book={book} width={160} height={240} finished={isFinished(item)} style={styles.bigCover} />
+              {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
+              <Text style={styles.spreadTitle} accessibilityRole="header">
+                {book.title}
+              </Text>
+              {book.subtitle ? <Text style={[ui.subtitle, styles.centered]}>{book.subtitle}</Text> : null}
+              <Text style={[styles.byline, styles.centered]}>{book.authors.join(', ')}</Text>
+            </View>
+            {factsCard}
+          </>
+        }
+        right={
+          <>
+            {yourCopy}
+            {footer}
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.header}>
+        <CoverFace book={book} width={96} height={144} finished={isFinished(item)} />
+        <View style={{ flex: 1, gap: 4 }}>
+          {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
+          <Text style={ui.title}>{book.title}</Text>
+          {book.subtitle ? <Text style={ui.subtitle}>{book.subtitle}</Text> : null}
+          <Text style={ui.body}>{book.authors.join(', ')}</Text>
+        </View>
+      </View>
+
+      {yourCopy}
+      {factsCard}
+      {footer}
     </View>
   );
 }
@@ -283,4 +329,9 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted },
   notes: { minHeight: 96, textAlignVertical: 'top' },
   link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  titlePage: { alignItems: 'center', gap: 8, paddingBottom: 8 },
+  bigCover: { marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  spreadTitle: { fontFamily: serif, fontSize: 28, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  byline: { fontFamily: serif, fontSize: 17, fontStyle: 'italic', color: colors.text },
+  centered: { textAlign: 'center' },
 });
