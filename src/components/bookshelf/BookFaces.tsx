@@ -11,28 +11,68 @@ type FaceProps = {
   height: number;
   /** Shows a small green checkmark: the collector has read this copy to the end. */
   finished?: boolean;
+  /** Shows a small blue arrow: the collector has lent this copy to someone. */
+  onLoan?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 export const FINISHED_GREEN = '#2E7D32';
+export const LOAN_BLUE = '#1565C0';
 
-/** A small green circled checkmark, sized to the book it sits on. */
-function FinishedBadge({ size, style }: { size: number; style: StyleProp<ViewStyle> }) {
+const BADGE_GAP = 3;
+
+/** A small circled icon, sized to the book it sits on. */
+function Badge({ kind, size }: { kind: 'finished' | 'loan'; size: number }) {
+  const finished = kind === 'finished';
   return (
     <View
-      testID="finished-badge"
-      accessibilityLabel="Finished"
-      style={[styles.badge, { width: size, height: size, borderRadius: size / 2 }, style]}
+      testID={finished ? 'finished-badge' : 'loan-badge'}
+      accessibilityLabel={finished ? 'Finished' : 'On loan'}
+      style={[
+        styles.badge,
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: finished ? FINISHED_GREEN : LOAN_BLUE },
+      ]}
     >
-      <Ionicons name="checkmark" size={Math.round(size * 0.72)} color="#FFFFFF" />
+      <Ionicons
+        name={finished ? 'checkmark' : 'arrow-redo'}
+        size={Math.round(size * (finished ? 0.72 : 0.58))}
+        color="#FFFFFF"
+      />
+    </View>
+  );
+}
+
+/** The checkmark and loan badges a book shows, side by side (covers) or stacked (spines). */
+function Badges({
+  finished,
+  onLoan,
+  size,
+  direction,
+  style,
+}: {
+  finished?: boolean;
+  onLoan?: boolean;
+  size: number;
+  direction: 'row' | 'column';
+  style: StyleProp<ViewStyle>;
+}) {
+  if (!finished && !onLoan) return null;
+  return (
+    <View pointerEvents="none" style={[styles.badges, { flexDirection: direction, gap: BADGE_GAP }, style]}>
+      {/* Read across a cover from the right edge, or down a spine from the top: the checkmark comes first. */}
+      {direction === 'row' && onLoan ? <Badge kind="loan" size={size} /> : null}
+      {finished ? <Badge kind="finished" size={size} /> : null}
+      {direction === 'column' && onLoan ? <Badge kind="loan" size={size} /> : null}
     </View>
   );
 }
 
 /** A book seen side-on: cloth spine with the title running top to bottom. */
-export function SpineFace({ book, width, height, finished, style }: FaceProps) {
+export function SpineFace({ book, width, height, finished, onLoan, style }: FaceProps) {
   const { cloth, foil } = bookLook(book);
   const badgeSize = spineBadgeSize(width);
+  const badgeCount = Number(!!finished) + Number(!!onLoan);
+  const badgesLength = badgeCount * badgeSize + Math.max(0, badgeCount - 1) * BADGE_GAP;
   // Two lines of title have to fit across the spine's width.
   const fontSize = Math.max(9, Math.min(13, (width - 6) / 2.4));
   return (
@@ -44,8 +84,8 @@ export function SpineFace({ book, width, height, finished, style }: FaceProps) {
         style={[
           styles.spineText,
           { width: height, height: width, left: (width - height) / 2, top: (height - width) / 2 },
-          // The title starts below the checkmark. Before turning, the left edge is the spine's top.
-          finished && { paddingLeft: 14 + badgeSize + 6 },
+          // The title starts below the badges. Before turning, the left edge is the spine's top.
+          badgeCount > 0 && { paddingLeft: 14 + badgesLength + 6 },
         ]}
       >
         <Text numberOfLines={2} style={[styles.spineTitle, { color: foil, fontSize, lineHeight: Math.round(fontSize * 1.15) }]}>
@@ -55,10 +95,14 @@ export function SpineFace({ book, width, height, finished, style }: FaceProps) {
           {spineAuthor(book)}
         </Text>
       </View>
-      {finished ? (
-        // Just under the top band, where the title doesn't reach.
-        <FinishedBadge size={badgeSize} style={{ top: 14, left: (width - badgeSize) / 2 }} />
-      ) : null}
+      {/* Just under the top band, where the title doesn't reach. */}
+      <Badges
+        finished={finished}
+        onLoan={onLoan}
+        size={badgeSize}
+        direction="column"
+        style={{ top: 14, left: (width - badgeSize) / 2 }}
+      />
     </View>
   );
 }
@@ -67,10 +111,18 @@ const spineBadgeSize = (width: number) => Math.max(10, Math.min(18, width - 8));
 const coverBadgeSize = (width: number) => Math.max(14, Math.min(28, Math.round(width * 0.18)));
 
 /** The front of a book: its cover image, or a cloth cover with the title when there isn't one. */
-export function CoverFace({ book, width, height, finished, style }: FaceProps) {
+export function CoverFace({ book, width, height, finished, onLoan, style }: FaceProps) {
   const { cloth, foil } = bookLook(book);
   const inset = width < 64 ? 3 : 6;
-  const badge = finished ? <FinishedBadge size={coverBadgeSize(width)} style={{ top: inset, right: inset }} /> : null;
+  const badge = (
+    <Badges
+      finished={finished}
+      onLoan={onLoan}
+      size={coverBadgeSize(width)}
+      direction="row"
+      style={{ top: inset, right: inset }}
+    />
+  );
   // A cover that fails to load (missing, or offline) falls back to the cloth cover.
   const [failed, setFailed] = useState<string | null>(null);
   if (book.cover_url && failed !== book.cover_url) {
@@ -144,12 +196,11 @@ const styles = StyleSheet.create({
   coverAuthor: { fontWeight: '500' },
   // A darker strip down the left edge where the cover meets the spine.
   hinge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.18)' },
-  // A white ring keeps the badge readable on dark and green covers alike.
+  badges: { position: 'absolute' },
+  // A white ring keeps the badge readable on dark, green and blue covers alike.
   badge: {
-    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: FINISHED_GREEN,
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },

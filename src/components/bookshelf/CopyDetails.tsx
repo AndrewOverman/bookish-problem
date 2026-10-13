@@ -12,6 +12,7 @@ import { CoverFace, FINISHED_GREEN } from './BookFaces';
 import { BookSpread } from './BookSpread';
 import { SeriesLink } from './SeriesLink';
 import { bookLook } from './bookLook';
+import { LoanSection } from './LoanSection';
 import { TagEditor } from './TagEditor';
 
 /**
@@ -224,6 +225,8 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
         </View>
       )}
 
+      <LoanSection item={item} editable={editable} onChanged={onChanged} />
+
       <View style={styles.section}>
         <Text style={styles.label}>Notes</Text>
         {editable ? (
@@ -262,7 +265,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
         left={
           <>
             <View style={styles.titlePage}>
-              <CoverFace book={book} width={160} height={240} finished={isFinished(item)} style={styles.bigCover} />
+              <CoverFace book={book} width={160} height={240} finished={isFinished(item)} onLoan={item.on_loan} style={styles.bigCover} />
               {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
               <Text style={styles.spreadTitle} accessibilityRole="header">
                 {book.title}
@@ -287,7 +290,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <CoverFace book={book} width={96} height={144} finished={isFinished(item)} />
+        <CoverFace book={book} width={96} height={144} finished={isFinished(item)} onLoan={item.on_loan} />
         <View style={{ flex: 1, gap: 4 }}>
           {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
           <Text style={ui.title}>{book.title}</Text>

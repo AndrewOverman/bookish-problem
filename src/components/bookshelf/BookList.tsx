@@ -75,6 +75,7 @@ function ListBook({ item }: { item: UserBook }) {
     book.title,
     book.authors.join(', '),
     item.shelf === 'library' ? statusLabel(item) : null,
+    item.on_loan ? 'On loan' : null,
     item.rating ? `${item.rating} out of 5 stars` : null,
     tags.length ? `Tags: ${tags.join(', ')}` : null,
   ]
@@ -96,6 +97,7 @@ function ListBook({ item }: { item: UserBook }) {
           rating={item.rating}
           tags={tags}
           finished={isFinished(item)}
+          onLoan={item.on_loan}
           pressed={pressed}
           thumbRef={thumb}
         />
@@ -109,19 +111,20 @@ type RowProps = {
   rating: number | null;
   tags: string[];
   finished?: boolean;
+  onLoan?: boolean;
   pressed?: boolean;
   thumbRef?: Ref<View>;
   style?: StyleProp<ViewStyle>;
 };
 
 /** One row of the list view. Also drawn, scaled down, in the Settings preview. */
-export function BookListRow({ book, rating, tags, finished, pressed, thumbRef, style }: RowProps) {
+export function BookListRow({ book, rating, tags, finished, onLoan, pressed, thumbRef, style }: RowProps) {
   const shown = tags.slice(0, MAX_LIST_TAGS);
   const hidden = tags.length - shown.length;
   return (
     <View style={[styles.row, pressed && styles.pressed, style]}>
       <View ref={thumbRef} collapsable={false}>
-        <CoverFace book={book} width={THUMB_WIDTH} height={THUMB_HEIGHT} finished={finished} />
+        <CoverFace book={book} width={THUMB_WIDTH} height={THUMB_HEIGHT} finished={finished} onLoan={onLoan} />
       </View>
       <View style={styles.text}>
         <Text numberOfLines={2} style={styles.title}>
