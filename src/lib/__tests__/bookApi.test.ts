@@ -1,4 +1,4 @@
-import { getEditions, lookupIsbn, normalizeIsbn, searchWorks } from '../bookApi';
+import { getBookSeries, getEditions, getSeriesWorks, lookupIsbn, normalizeIsbn, searchWorks } from '../bookApi';
 
 type Route = [match: string | RegExp, body: unknown, status?: number];
 
@@ -273,5 +273,43 @@ describe('getEditions', () => {
   it('returns an empty list for an unknown work', async () => {
     mockFetch([]);
     await expect(getEditions('OL0W')).resolves.toEqual([]);
+  });
+});
+
+describe('getBookSeries', () => {
+  it('uses the series Open Library links the work to', async () => {
+    const fetchMock = mockFetch([
+      ['search.json', { docs: [{ key: '/works/OL82563W', title: 'Azkaban', series_key: ['OL1L'], series_name: ['Harry Potter'], series_position: ['3'] }] }],
+    ]);
+    await expect(getBookSeries({ work_key: 'OL82563W' })).resolves.toEqual({ key: 'OL1L', name: 'Harry Potter', position: '3' });
+    expect(decodeURIComponent(urls(fetchMock)[0])).toContain('q=key:"/works/OL82563W"');
+  });
+
+  it('is null when the work isn’t linked to a series', async () => {
+    mockFetch([['search.json', { docs: [{ key: '/works/OL1W', title: 'Guards! Guards!' }] }]]);
+    await expect(getBookSeries({ work_key: 'OL1W' })).resolves.toBeNull();
+  });
+
+  it('is null without asking when there is no work to look up', async () => {
+    const fetchMock = mockFetch([]);
+    await expect(getBookSeries({ work_key: null })).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('getSeriesWorks', () => {
+  it('lists a linked series by key, with each book’s place in that series', async () => {
+    const fetchMock = mockFetch([
+      [
+        'series_key',
+        {
+          docs: [
+            { key: '/works/OL2W', title: 'Chamber', series_key: ['OL9L', 'OL1L'], series_name: ['Other', 'Harry Potter'], series_position: ['7', '2'] },
+          ],
+        },
+      ],
+    ]);
+    await expect(getSeriesWorks('OL1L')).resolves.toEqual([expect.objectContaining({ key: 'OL2W', title: 'Chamber', position: '2' })]);
+    expect(decodeURIComponent(urls(fetchMock)[0])).toContain('q=series_key:OL1L');
   });
 });
