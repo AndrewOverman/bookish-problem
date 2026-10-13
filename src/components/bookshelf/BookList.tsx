@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState, type Ref } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { openShelfBook } from '../../lib/openBook';
 import { READING_STATUS_LABELS, type Book, type UserBook } from '../../lib/types';
@@ -76,12 +76,13 @@ type RowProps = {
   tags: string[];
   pressed?: boolean;
   thumbRef?: Ref<View>;
+  style?: StyleProp<ViewStyle>;
 };
 
 /** One row of the list view. Also drawn, scaled down, in the Settings preview. */
-export function BookListRow({ book, rating, tags, pressed, thumbRef }: RowProps) {
+export function BookListRow({ book, rating, tags, pressed, thumbRef, style }: RowProps) {
   return (
-    <View style={[styles.row, pressed && styles.pressed]}>
+    <View style={[styles.row, pressed && styles.pressed, style]}>
       <View ref={thumbRef} collapsable={false}>
         <CoverFace book={book} width={THUMB_WIDTH} height={THUMB_HEIGHT} />
       </View>

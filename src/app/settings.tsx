@@ -12,7 +12,7 @@ import type { ShelfDisplay } from '../lib/types';
 const OPTIONS: { value: ShelfDisplay; title: string; detail: string }[] = [
   { value: 'spines', title: 'Spines', detail: 'Books stand side by side, showing their spines.' },
   { value: 'covers', title: 'Covers', detail: 'Books face out, showing their front covers.' },
-  { value: 'list', title: 'List', detail: 'One book per row, with its cover, author, rating and tags.' },
+  { value: 'list', title: 'List', detail: 'One book per row, with its rating and tags.' },
 ];
 
 export default function SettingsScreen() {
