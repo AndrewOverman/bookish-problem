@@ -23,6 +23,28 @@ describe('list view', () => {
     expect(screen.getByLabelText(/Emma, Jane Austen, Want to read$/)).toBeOnTheScreen();
   });
 
+  it('shows the first three tags and a count for the rest', async () => {
+    const tags = ['signed', 'book club', 'gift', 'reread', 'classic'];
+    await render(<Bookshelf items={[userBook({ tags })]} loading={false} onRefresh={noop} emptyText="Empty" display="list" />);
+
+    expect(screen.getByText('signed')).toBeOnTheScreen();
+    expect(screen.getByText('book club')).toBeOnTheScreen();
+    expect(screen.getByText('gift')).toBeOnTheScreen();
+    expect(screen.queryByText('reread')).toBeNull();
+    expect(screen.queryByText('classic')).toBeNull();
+    expect(screen.getByText('+2')).toBeOnTheScreen();
+    // Screen readers still hear every tag.
+    expect(screen.getByLabelText(/Tags: signed, book club, gift, reread, classic$/)).toBeOnTheScreen();
+  });
+
+  it('shows no count when a book has exactly three tags', async () => {
+    await render(
+      <Bookshelf items={[userBook({ tags: ['a', 'b', 'c'] })]} loading={false} onRefresh={noop} emptyText="Empty" display="list" />,
+    );
+    expect(screen.getByText('c')).toBeOnTheScreen();
+    expect(screen.queryByText(/^\+\d/)).toBeNull();
+  });
+
   it('copes with copies saved before tags existed', async () => {
     const item = userBook({ tags: undefined });
     await render(<Bookshelf items={[item]} loading={false} onRefresh={noop} emptyText="Empty" display="list" />);

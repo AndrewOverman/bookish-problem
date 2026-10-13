@@ -23,6 +23,8 @@ type Props = {
 
 export const THUMB_WIDTH = 48;
 export const THUMB_HEIGHT = 72;
+/** Rows show this many tags; the rest are summed up in a "+N" chip. Screen readers still hear them all. */
+export const MAX_LIST_TAGS = 3;
 
 /** A library drawn as a list: cover thumbnail, title, author, rating and tags. Tapping a row opens the book. */
 export function BookList({ items, loading, onRefresh, emptyText, showStatusFilter, statusOwner, fitContent }: Props) {
@@ -94,6 +96,8 @@ type RowProps = {
 
 /** One row of the list view. Also drawn, scaled down, in the Settings preview. */
 export function BookListRow({ book, rating, tags, pressed, thumbRef, style }: RowProps) {
+  const shown = tags.slice(0, MAX_LIST_TAGS);
+  const hidden = tags.length - shown.length;
   return (
     <View style={[styles.row, pressed && styles.pressed, style]}>
       <View ref={thumbRef} collapsable={false}>
@@ -116,7 +120,7 @@ export function BookListRow({ book, rating, tags, pressed, thumbRef, style }: Ro
         </View>
         {tags.length ? (
           <View style={styles.tags}>
-            {tags.map((t) => (
+            {shown.map((t) => (
               <Text
                 key={t}
                 numberOfLines={1}
@@ -125,6 +129,7 @@ export function BookListRow({ book, rating, tags, pressed, thumbRef, style }: Ro
                 {t}
               </Text>
             ))}
+            {hidden > 0 ? <Text style={[styles.tag, styles.more]}>+{hidden}</Text> : null}
           </View>
         ) : null}
       </View>
@@ -162,4 +167,5 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     overflow: 'hidden',
   },
+  more: { color: colors.muted, backgroundColor: colors.border },
 });
