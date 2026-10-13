@@ -32,7 +32,7 @@ export function BookList({ items, loading, onRefresh, emptyText, showStatusFilte
       keyExtractor={(item) => item.id}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
-        showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null
+        showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} items={items} /> : null
       }
       ListEmptyComponent={loading ? null : <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>}
       renderItem={({ item }) => <ListBook item={item} />}

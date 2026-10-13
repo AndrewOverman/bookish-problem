@@ -41,7 +41,7 @@ export function ShelfList({ items, loading, onRefresh, emptyText, empty, header,
               <StatusFilter
                 value={filter}
                 onChange={setFilter}
-                total={items.length}
+                items={items}
                 style={wide && { paddingHorizontal: 0, paddingTop: 0 }}
               />
             ) : null}

@@ -102,7 +102,7 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
         <>
-          {showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null}
+          {showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} items={items} /> : null}
           <View style={styles.crown} />
           {!loading && width > 0 && visible.length === 0 ? (
             <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
