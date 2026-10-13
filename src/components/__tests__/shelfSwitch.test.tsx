@@ -25,6 +25,17 @@ describe('switching status chips', () => {
     expect(screen.getByLabelText(/^Pride and Prejudice, Jane Austen/)).toBeOnTheScreen();
   });
 
+  it('floats the empty message once an empty status has slid in', async () => {
+    await render(<Bookshelf items={items} loading={false} onRefresh={noop} emptyText="Empty" display="covers" showStatusFilter />);
+    await fireEvent(screen.root!, 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } });
+    expect(screen.queryByTestId('bookcase-empty')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Finished, 0 books$/ }));
+
+    await waitFor(() => expect(screen.getByTestId('bookcase-empty')).toBeOnTheScreen());
+    expect(screen.queryByLabelText(/^Emma, Jane Austen/)).toBeNull();
+  });
+
   it('shows only the last chip picked when they are tapped quickly', async () => {
     await render(<Bookshelf items={items} loading={false} onRefresh={noop} emptyText="Empty" display="list" showStatusFilter />);
 

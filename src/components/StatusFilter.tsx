@@ -8,6 +8,7 @@ import {
   countByStatus,
   MAX_CUSTOM_STATUSES,
   MAX_STATUS_LENGTH,
+  STATUS_LIMIT_MESSAGE,
   statusNameProblem,
   useCustomStatuses,
   type StatusFilterValue,
@@ -196,7 +197,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
               accessibilityRole="button"
               accessibilityLabel="Add a status"
               accessibilityState={{ disabled: full }}
-              accessibilityHint={full ? `You have ${MAX_CUSTOM_STATUSES} statuses of your own, the most you can have.` : undefined}
+              accessibilityHint={full ? STATUS_LIMIT_MESSAGE : undefined}
               style={({ pressed }) => [styles.chip, styles.add, full && styles.addFull, pressed && styles.pressed]}
             >
               <Ionicons name="add" size={18} color={full ? colors.muted : colors.primary} />
@@ -211,7 +212,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
         </Text>
       ) : null}
       {editable && ownerId && full && !adding ? (
-        <Text style={styles.note}>{`You can have up to ${MAX_CUSTOM_STATUSES} statuses of your own. Delete one to add another.`}</Text>
+        <Text style={styles.note}>{`${STATUS_LIMIT_MESSAGE} Delete one of yours to add another.`}</Text>
       ) : null}
 
       <ConfirmDialog

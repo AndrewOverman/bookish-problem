@@ -46,7 +46,7 @@ async function setup(props: Partial<Parameters<typeof StatusFilter>[0]> = {}) {
 describe('status filter', () => {
   it('shows the count next to every status, with 0 for statuses no book has', async () => {
     await setup();
-    for (const label of ['All (5)', 'Reading (1)', 'Want to read (1)', 'Read (2)', 'Did not finish (0)', 'Lent out (1)']) {
+    for (const label of ['All (5)', 'Reading (1)', 'Want to read (1)', 'Finished (2)', 'Did not finish (0)', 'Lent out (1)']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
   });
@@ -54,7 +54,7 @@ describe('status filter', () => {
   it('counts a book on a status of your own there, not under its built-in status', async () => {
     await setup();
     // Book e is "read" underneath but shows as Lent out.
-    expect(screen.getByText('Read (2)')).toBeOnTheScreen();
+    expect(screen.getByText('Finished (2)')).toBeOnTheScreen();
   });
 
   it('updates the counts when a book changes status', async () => {
@@ -63,12 +63,12 @@ describe('status filter', () => {
       <StatusFilter value="all" onChange={jest.fn()} items={[...items.slice(1), userBook({ id: 'a', reading_status: 'read' })]} />,
     );
     expect(screen.getByText('Reading (0)')).toBeOnTheScreen();
-    expect(screen.getByText('Read (3)')).toBeOnTheScreen();
+    expect(screen.getByText('Finished (3)')).toBeOnTheScreen();
   });
 
   it('picks a status when its chip is tapped', async () => {
     const { onChange } = await setup();
-    await fireEvent.press(screen.getByText('Read (2)'));
+    await fireEvent.press(screen.getByText('Finished (2)'));
     // With All picked, every other chip is to its right.
     expect(onChange).toHaveBeenCalledWith('read', 1);
     await fireEvent.press(screen.getByText('Lent out (1)'));
@@ -76,6 +76,8 @@ describe('status filter', () => {
   });
 
   it('adds a status of your own with the +', async () => {
+    // An empty bar has room for one of your own.
+    (getCustomStatuses as jest.Mock).mockResolvedValue([]);
     (createCustomStatus as jest.Mock).mockResolvedValue({ id: 'status-hold', user_id: 'user-alice', label: 'On hold' });
     const { onStatusesChanged } = await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a status' }));
@@ -88,9 +90,13 @@ describe('status filter', () => {
     expect(screen.getByText('On hold (0)')).toBeOnTheScreen();
     expect(screen.queryByLabelText('New status name')).toBeNull();
     expect(onStatusesChanged).toHaveBeenCalled();
+    // That fills the bar, so the + turns off.
+    expect(screen.getByRole('button', { name: 'Add a status' })).toBeDisabled();
   });
 
   it('won’t add a status that already exists', async () => {
+    // An empty bar has room for one of your own.
+    (getCustomStatuses as jest.Mock).mockResolvedValue([]);
     await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a status' }));
     const input = screen.getByLabelText('New status name');
@@ -153,6 +159,8 @@ describe('status filter', () => {
   });
 
   it('stops names at 25 characters and highlights the limit', async () => {
+    // An empty bar has room for one of your own.
+    (getCustomStatuses as jest.Mock).mockResolvedValue([]);
     await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a status' }));
     const input = screen.getByLabelText('New status name');
@@ -169,10 +177,12 @@ describe('status filter', () => {
   });
 
   it('can’t save a name that is already a status', async () => {
+    // An empty bar has room for one of your own.
+    (getCustomStatuses as jest.Mock).mockResolvedValue([]);
     await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a status' }));
-    await fireEvent.changeText(screen.getByLabelText('New status name'), 'lent out');
-    expect(screen.getByText('“Lent out” is already a status.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('New status name'), 'want TO read');
+    expect(screen.getByText('“Want to read” is already a status.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Save status' })).toBeDisabled();
     await act(async () => {
       await fireEvent(screen.getByLabelText('New status name'), 'submitEditing');
@@ -180,12 +190,16 @@ describe('status filter', () => {
     expect(createCustomStatus).not.toHaveBeenCalled();
   });
 
-  it('turns off the + once you have 6 statuses of your own', async () => {
-    const six = Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, user_id: 'user-alice', label: `Status ${i}` }));
-    (getCustomStatuses as jest.Mock).mockResolvedValue(six);
+  it('turns off the + once the bar has 6 chips', async () => {
+    (getCustomStatuses as jest.Mock).mockResolvedValue([lentOut]);
     await setup();
+    expect(screen.getAllByRole('button', { name: /books?$/ })).toHaveLength(6);
     expect(screen.getByRole('button', { name: 'Add a status' })).toBeDisabled();
-    expect(screen.getByText('You can have up to 6 statuses of your own. Delete one to add another.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Your library can show up to 6 statuses, including All and the built-in ones, so you can have 1 status of your own. Delete one of yours to add another.',
+      ),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a status' }));
     expect(screen.queryByLabelText('New status name')).toBeNull();
   });

@@ -279,13 +279,13 @@ select tests.throws($$insert into public.custom_statuses (label) values ('lent O
 select tests.throws($$insert into public.custom_statuses (label) values ('')$$, 'status names cannot be blank');
 select tests.throws($$insert into public.custom_statuses (label) values (repeat('x', 26))$$,
   'status names are at most 25 characters');
-insert into public.custom_statuses (label) values (repeat('x', 25));
+update public.custom_statuses set label = repeat('x', 25) where id = '40000000-0000-0000-0000-0000000000a1';
 select tests.ok(true, 'a 25-character status name is allowed');
 select tests.throws($$update public.custom_statuses set label = repeat('y', 26) where id = '40000000-0000-0000-0000-0000000000a1'$$,
   'a status cannot be renamed past 25 characters');
-insert into public.custom_statuses (label) values ('Three'), ('Four'), ('Five'), ('Six');
-select tests.throws($$insert into public.custom_statuses (label) values ('Seven')$$,
-  'nobody can have more than 6 statuses of their own');
+update public.custom_statuses set label = 'Lent out' where id = '40000000-0000-0000-0000-0000000000a1';
+select tests.throws($$insert into public.custom_statuses (label) values ('Second')$$,
+  'All, 4 built-in statuses and 1 of your own fill the 6 chips');
 select tests.throws($$insert into public.custom_statuses (user_id, label) values ('00000000-0000-0000-0000-00000000000b', 'Spam')$$,
   'alice cannot add a status for bob');
 update public.user_books set custom_status_id = '40000000-0000-0000-0000-0000000000a1'
@@ -297,7 +297,7 @@ reset role;
 select tests.login('00000000-0000-0000-0000-00000000000b');
 insert into public.custom_statuses (id, label) values ('40000000-0000-0000-0000-0000000000b1', 'Lent out');
 select tests.ok(true, 'two people can each have a status with the same name');
-select tests.ok((select count(*) from public.custom_statuses where user_id = '00000000-0000-0000-0000-00000000000a') = 6,
+select tests.ok((select count(*) from public.custom_statuses where user_id = '00000000-0000-0000-0000-00000000000a') = 1,
   'bob sees his friend alice''s statuses');
 select tests.throws($$update public.user_books set custom_status_id = '40000000-0000-0000-0000-0000000000a1'
   where id = '20000000-0000-0000-0000-0000000000b1'$$, 'bob cannot use alice''s status on his book');
@@ -317,6 +317,24 @@ delete from public.custom_statuses where id = '40000000-0000-0000-0000-000000000
 reset role;
 select tests.ok((select custom_status_id is null from public.user_books
   where id = '20000000-0000-0000-0000-0000000000a1'), 'deleting a status puts its books back on their usual status');
+
+-- Statuses saved under the old limit of 6 are kept, but no more can be added until under the limit.
+alter table public.custom_statuses disable trigger custom_statuses_limit;
+insert into public.custom_statuses (user_id, label) values
+  ('00000000-0000-0000-0000-00000000000a', 'Old one'), ('00000000-0000-0000-0000-00000000000a', 'Old two');
+alter table public.custom_statuses enable trigger custom_statuses_limit;
+select tests.login('00000000-0000-0000-0000-00000000000a');
+select tests.ok((select count(*) from public.custom_statuses where user_id = auth.uid()) = 2, 'statuses over the limit are kept');
+select tests.throws($$insert into public.custom_statuses (label) values ('Third')$$,
+  'nobody over the limit can add another');
+delete from public.custom_statuses where label = 'Old two';
+select tests.throws($$insert into public.custom_statuses (label) values ('Third')$$,
+  'deleting down to the limit still leaves no room for another');
+delete from public.custom_statuses where label = 'Old one';
+insert into public.custom_statuses (label) values ('Third');
+select tests.ok(true, 'under the limit, a status can be added again');
+delete from public.custom_statuses where label = 'Third';
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- Shared book catalogue

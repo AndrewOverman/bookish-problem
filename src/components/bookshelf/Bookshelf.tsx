@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { openShelfBook } from '../../lib/openBook';
-import { matchesStatus, statusLabel } from '../../lib/statuses';
+import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import type { ShelfDisplay, UserBook } from '../../lib/types';
 import { StatusFilter } from '../StatusFilter';
 import { ui } from '../theme';
@@ -42,6 +42,11 @@ const COVER_MIN_WIDTH = 96;
 export const MIN_SHELVES = 3;
 /** Height of an empty spine shelf: a typical spine, so empty shelves match full ones. */
 const EMPTY_SPINE_HEIGHT = 164;
+/** Space above the books on each shelf. */
+const ROW_TOP = 24;
+const PLANK = 12;
+const PLANK_EDGE = 6;
+const PLANK_GAP = 4;
 
 type Placed = { item: UserBook; width: number; height: number };
 export type Shelf = { key: string; books: Placed[]; emptyHeight: number };
@@ -66,6 +71,11 @@ export function layoutShelves(items: UserBook[], display: ShelfDisplay, width: n
   }
   while (rows.length < MIN_SHELVES) rows.push([]);
   return rows.map((books, i) => ({ key: books[0]?.item.id ?? `empty-${i}`, books, emptyHeight }));
+}
+
+/** How tall a run of empty shelves is drawn, planks included. */
+export function emptyShelvesHeight(shelves: Shelf[]): number {
+  return shelves.reduce((sum, s) => sum + ROW_TOP + s.emptyHeight + PLANK + PLANK_EDGE + PLANK_GAP, 0);
 }
 
 function packSpines(items: UserBook[], inner: number): Placed[][] {
@@ -97,9 +107,12 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
   const shelves = useMemo(() => layoutShelves(visible, display, width), [visible, display, width]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const showEmpty = !loading && width > 0 && visible.length === 0;
+  const emptyBoxHeight = showEmpty ? emptyShelvesHeight(shelves) : 0;
 
   return (
     <FlatList
+      testID="bookcase"
       style={[styles.wall, fitContent && styles.fit]}
       onLayout={onLayout}
       data={shelves}
@@ -118,12 +131,21 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
             />
           ) : null}
           <View style={styles.crown} />
-          {!loading && width > 0 && visible.length === 0 ? (
-            <ShelfSwitchView switcher={switcher}>
+        </>
+      }
+      ListFooterComponent={
+        showEmpty ? (
+          // Pulled up over the empty shelves so the message floats in the middle of the bookcase.
+          <View
+            testID="bookcase-empty"
+            pointerEvents="none"
+            style={[styles.emptyOverlay, { height: emptyBoxHeight, marginTop: -emptyBoxHeight }]}
+          >
+            <ShelfSwitchView switcher={switcher} style={styles.emptyCard}>
               <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
             </ShelfSwitchView>
-          ) : null}
-        </>
+          </View>
+        ) : null
       }
       contentContainerStyle={styles.content}
       renderItem={({ item: shelf }) => (
@@ -185,9 +207,9 @@ function ShelfBook({ placed: { item, width, height }, display }: { placed: Place
         // Pressing pulls the book a little way off the shelf.
         <View ref={ref} collapsable={false} style={pressed && styles.pulled}>
           {display === 'covers' ? (
-            <CoverFace book={book} width={width} height={height} />
+            <CoverFace book={book} width={width} height={height} finished={isFinished(item)} />
           ) : (
-            <SpineFace book={book} width={width} height={height} />
+            <SpineFace book={book} width={width} height={height} finished={isFinished(item)} />
           )}
         </View>
       )}
@@ -211,12 +233,22 @@ const styles = StyleSheet.create({
   fit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   content: { paddingBottom: 24 },
   crown: { height: 14, backgroundColor: FRAME_WOOD, borderBottomWidth: 3, borderBottomColor: '#5E3E27' },
-  emptyText: { color: '#EADBC6', paddingHorizontal: 24, marginTop: 20 },
+  emptyOverlay: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  emptyCard: {
+    maxWidth: 360,
+    paddingHorizontal: 22,
+    paddingVertical: 16,
+    borderRadius: 14,
+    backgroundColor: 'rgba(30, 19, 12, 0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(234, 219, 198, 0.25)',
+  },
+  emptyText: { color: '#F3E6D3', marginTop: 0, lineHeight: 22 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingHorizontal: SIDE,
-    paddingTop: 24,
+    paddingTop: ROW_TOP,
     // Books sliding in from the side stay inside the bookcase.
     overflow: 'hidden',
   },
@@ -225,11 +257,11 @@ const styles = StyleSheet.create({
   shadowDeep: { position: 'absolute', top: 0, left: 0, right: 0, height: 6, backgroundColor: 'rgba(0,0,0,0.3)' },
   shadowSoft: { position: 'absolute', top: 6, left: 0, right: 0, height: 12, backgroundColor: 'rgba(0,0,0,0.12)' },
   plank: {
-    height: 12,
+    height: PLANK,
     backgroundColor: WOOD,
     borderTopWidth: 2,
     borderTopColor: '#B9875C',
   },
-  plankEdge: { height: 6, backgroundColor: '#6E4A2D', marginBottom: 4 },
+  plankEdge: { height: PLANK_EDGE, backgroundColor: '#6E4A2D', marginBottom: PLANK_GAP },
   pulled: { transform: [{ translateY: -8 }] },
 });

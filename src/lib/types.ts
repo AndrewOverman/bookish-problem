@@ -4,7 +4,7 @@ export type ReadingStatus = 'want_to_read' | 'reading' | 'read' | 'did_not_finis
 export const READING_STATUS_LABELS: Record<ReadingStatus, string> = {
   want_to_read: 'Want to read',
   reading: 'Reading',
-  read: 'Read',
+  read: 'Finished',
   did_not_finish: 'Did not finish',
 };
 
