@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef, useState, type Ref } from 'react';
+import { useMemo, useRef, type Ref } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { openShelfBook } from '../../lib/openBook';
 import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import { tagTone } from '../../lib/tags';
 import type { Book, UserBook } from '../../lib/types';
-import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
+import { StatusFilter } from '../StatusFilter';
 import { colors, ui } from '../theme';
 import { CoverFace } from './BookFaces';
+import { ShelfSwitchView, useShelfSwitch } from './ShelfSwitch';
 
 type Props = {
   items: UserBook[];
@@ -28,8 +29,9 @@ export const MAX_LIST_TAGS = 3;
 
 /** A library drawn as a list: cover thumbnail, title, author, rating and tags. Tapping a row opens the book. */
 export function BookList({ items, loading, onRefresh, emptyText, showStatusFilter, statusOwner, fitContent }: Props) {
-  const [filter, setFilter] = useState<StatusFilterValue>('all');
-  const visible = filter === 'all' ? items : items.filter((i) => matchesStatus(i, filter));
+  const switcher = useShelfSwitch();
+  const { shown } = switcher;
+  const visible = useMemo(() => (shown === 'all' ? items : items.filter((i) => matchesStatus(i, shown))), [items, shown]);
 
   return (
     <FlatList
@@ -40,8 +42,8 @@ export function BookList({ items, loading, onRefresh, emptyText, showStatusFilte
       ListHeaderComponent={
         showStatusFilter ? (
           <StatusFilter
-            value={filter}
-            onChange={setFilter}
+            value={switcher.filter}
+            onChange={switcher.select}
             items={items}
             ownerId={statusOwner?.id}
             editable={statusOwner?.editable}
@@ -49,8 +51,18 @@ export function BookList({ items, loading, onRefresh, emptyText, showStatusFilte
           />
         ) : null
       }
-      ListEmptyComponent={loading ? null : <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>}
-      renderItem={({ item }) => <ListBook item={item} />}
+      ListEmptyComponent={
+        loading ? null : (
+          <ShelfSwitchView switcher={switcher}>
+            <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
+          </ShelfSwitchView>
+        )
+      }
+      renderItem={({ item }) => (
+        <ShelfSwitchView switcher={switcher}>
+          <ListBook item={item} />
+        </ShelfSwitchView>
+      )}
     />
   );
 }

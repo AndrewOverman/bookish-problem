@@ -12,11 +12,12 @@ import {
 import { openShelfBook } from '../../lib/openBook';
 import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import type { ShelfDisplay, UserBook } from '../../lib/types';
-import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
+import { StatusFilter } from '../StatusFilter';
 import { ui } from '../theme';
 import { BookList } from './BookList';
 import { CoverFace, SpineFace } from './BookFaces';
 import { bookLook, SHELF_COVER_RATIO } from './bookLook';
+import { ShelfSwitchView, useShelfSwitch } from './ShelfSwitch';
 
 type Props = {
   items: UserBook[];
@@ -100,8 +101,9 @@ export function Bookshelf({ display, ...rest }: Props) {
 /** A library drawn as wooden shelves of books, as spines or covers. Tapping a book opens it. */
 function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFilter, statusOwner, fitContent }: Props) {
   const [width, setWidth] = useState(0);
-  const [filter, setFilter] = useState<StatusFilterValue>('all');
-  const visible = filter === 'all' ? items : items.filter((i) => matchesStatus(i, filter));
+  const switcher = useShelfSwitch();
+  const { shown } = switcher;
+  const visible = useMemo(() => (shown === 'all' ? items : items.filter((i) => matchesStatus(i, shown))), [items, shown]);
   const shelves = useMemo(() => layoutShelves(visible, display, width), [visible, display, width]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -120,13 +122,13 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
         <>
           {showStatusFilter ? (
             <StatusFilter
-                value={filter}
-                onChange={setFilter}
-                items={items}
-                ownerId={statusOwner?.id}
-                editable={statusOwner?.editable}
-                onStatusesChanged={onRefresh}
-              />
+              value={switcher.filter}
+              onChange={switcher.select}
+              items={items}
+              ownerId={statusOwner?.id}
+              editable={statusOwner?.editable}
+              onStatusesChanged={onRefresh}
+            />
           ) : null}
           <View style={styles.crown} />
         </>
@@ -139,21 +141,27 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
             pointerEvents="none"
             style={[styles.emptyOverlay, { height: emptyBoxHeight, marginTop: -emptyBoxHeight }]}
           >
-            <View style={styles.emptyCard}>
+            <ShelfSwitchView switcher={switcher} style={styles.emptyCard}>
               <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
-            </View>
+            </ShelfSwitchView>
           </View>
         ) : null
       }
       contentContainerStyle={styles.content}
       renderItem={({ item: shelf }) => (
         <View>
-          <View style={[styles.row, { gap: display === 'covers' ? COVER_GAP : SPINE_GAP }]}>
+          <View style={styles.row}>
             <Compartment width={width} />
             {shelf.books.length === 0 ? <View style={{ height: shelf.emptyHeight }} /> : null}
-            {shelf.books.map((p) => (
-              <ShelfBook key={p.item.id} placed={p} display={display} />
-            ))}
+            {/* Only the books move when the status changes; the shelf itself stays put. */}
+            <ShelfSwitchView
+              switcher={switcher}
+              style={[styles.books, { gap: display === 'covers' ? COVER_GAP : SPINE_GAP }]}
+            >
+              {shelf.books.map((p) => (
+                <ShelfBook key={p.item.id} placed={p} display={display} />
+              ))}
+            </ShelfSwitchView>
           </View>
           <View style={styles.plank} />
           <View style={styles.plankEdge} />
@@ -241,7 +249,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingHorizontal: SIDE,
     paddingTop: ROW_TOP,
+    // Books sliding in from the side stay inside the bookcase.
+    overflow: 'hidden',
   },
+  books: { flexDirection: 'row', alignItems: 'flex-end' },
   grain: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: '#3A2618' },
   shadowDeep: { position: 'absolute', top: 0, left: 0, right: 0, height: 6, backgroundColor: 'rgba(0,0,0,0.3)' },
   shadowSoft: { position: 'absolute', top: 6, left: 0, right: 0, height: 12, backgroundColor: 'rgba(0,0,0,0.12)' },

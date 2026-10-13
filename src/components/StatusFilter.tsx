@@ -25,7 +25,8 @@ const COUNTER_FROM = MAX_STATUS_LENGTH - 5;
 
 type Props = {
   value: StatusFilterValue;
-  onChange: (v: StatusFilterValue) => void;
+  /** direction is +1 when the picked chip is right of the current one, -1 when left, 0 otherwise. */
+  onChange: (v: StatusFilterValue, direction?: number) => void;
   /** The books being filtered; each chip shows how many of them it matches. */
   items: Pick<UserBook, 'reading_status' | 'custom_status_id' | 'custom_status'>[];
   /** Whose statuses to show alongside the built-in ones. */
@@ -59,6 +60,8 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
     ...BUILT_IN.map((s) => ({ key: s, label: READING_STATUS_LABELS[s], custom: false })),
     ...statuses.map((s) => ({ key: s.id, label: s.label, custom: true })),
   ];
+
+  const chipIndex = (key: StatusFilterValue) => chips.findIndex((c) => c.key === key);
 
   function closeComposer() {
     setAdding(false);
@@ -121,7 +124,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
           return (
             <View key={key} style={[styles.chip, active && styles.chipActive]}>
               <Pressable
-                onPress={() => onChange(key)}
+                onPress={() => onChange(key, Math.sign(chipIndex(key) - chipIndex(value)))}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={`${label}, ${count} ${count === 1 ? 'book' : 'books'}`}

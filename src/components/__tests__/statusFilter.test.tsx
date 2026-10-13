@@ -69,9 +69,10 @@ describe('status filter', () => {
   it('picks a status when its chip is tapped', async () => {
     const { onChange } = await setup();
     await fireEvent.press(screen.getByText('Finished (2)'));
-    expect(onChange).toHaveBeenCalledWith('read');
+    // With All picked, every other chip is to its right.
+    expect(onChange).toHaveBeenCalledWith('read', 1);
     await fireEvent.press(screen.getByText('Lent out (1)'));
-    expect(onChange).toHaveBeenCalledWith(lentOut.id);
+    expect(onChange).toHaveBeenCalledWith(lentOut.id, 1);
   });
 
   it('adds a status of your own with the +', async () => {
