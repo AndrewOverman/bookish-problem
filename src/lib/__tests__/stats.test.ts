@@ -1,7 +1,7 @@
 import { book, userBook } from '../../testing/fixtures';
 import type { UserBook } from '../types';
 
-import { byMonth, byYear, finishedOn, formatCount, parseFinishDate, readBooks, summarize, yearsRead } from '../stats';
+import { byMonth, byYear, finishedOn, formatCount, formatShortCount, parseFinishDate, readBooks, summarize, yearsRead } from '../stats';
 
 let n = 0;
 function read(finished_at: string | null, page_count: number | null = 300, overrides: Partial<UserBook> = {}): UserBook {
@@ -149,5 +149,20 @@ describe('formatCount', () => {
     [1234567, '1,234,567'],
   ])('formats %p as %p', (value, expected) => {
     expect(formatCount(value)).toBe(expected);
+  });
+});
+
+describe('formatShortCount', () => {
+  it.each([
+    [0, '0'],
+    [950, '950'],
+    [1000, '1k'],
+    [1234, '1.2k'],
+    [9960, '10k'],
+    [12345, '12k'],
+    [999_600, '1M'],
+    [1_500_000, '1.5M'],
+  ])('shortens %p to %p', (value, expected) => {
+    expect(formatShortCount(value)).toBe(expected);
   });
 });

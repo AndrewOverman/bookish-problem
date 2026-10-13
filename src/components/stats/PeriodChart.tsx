@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 
-import { formatCount, type Period } from '../../lib/stats';
+import { formatCount, formatShortCount, type Period } from '../../lib/stats';
 import { colors, ui } from '../theme';
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
 
 const Y_AXIS_WIDTH = 44;
 const MIN_SLOT = 20;
+/** Room above the plot so the tallest bar's number isn't cut off. */
+const TOP_LABEL_ROOM = 24;
 
 /** One measure over time as a bar chart. Tapping a bar names its period and value above the chart. */
 export function PeriodChart({ title, periods, measure, describe = (l) => l }: Props) {
@@ -36,6 +38,12 @@ export function PeriodChart({ title, periods, measure, describe = (l) => l }: Pr
   const label = (l: string) =>
     !shortLabels ? l : /^\d{4}$/.test(l) ? `’${l.slice(2)}` : slot < 28 ? l.charAt(0) : l;
 
+  // Bar numbers get the whole slot; shorten them (1,234 → 1.2k) when the full number won't fit.
+  const barNumber = (n: number) => {
+    const full = formatCount(n);
+    return full.length * 7 <= slot ? full : formatShortCount(n);
+  };
+
   const chosen = selected !== null && periods[selected] ? periods[selected] : null;
   const caption = chosen ? `${describe(chosen.label)}: ${unit(chosen[measure])}` : 'Tap a bar for its total';
 
@@ -55,7 +63,23 @@ export function PeriodChart({ title, periods, measure, describe = (l) => l }: Pr
               value: p[measure],
               label: label(p.label),
               frontColor: i === selected ? colors.ink : colors.primary,
+              // Empty periods stay unlabelled so the axis doesn't fill with zeros.
+              topLabelComponent:
+                p[measure] > 0
+                  ? () => (
+                      <Text
+                        numberOfLines={1}
+                        style={styles.barNumber}
+                        testID="bar-number"
+                      >
+                        {barNumber(p[measure])}
+                      </Text>
+                    )
+                  : undefined,
             }))}
+            overflowTop={TOP_LABEL_ROOM}
+            // The label box is bar-wide by default; widen it to the whole slot so numbers don't truncate.
+            topLabelContainerStyle={{ width: slot, marginLeft: -spacing / 2 }}
             height={180}
             width={plotWidth}
             barWidth={barWidth}
@@ -112,4 +136,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   caption: { fontSize: 15, color: colors.text, marginBottom: 12 },
   axisText: { fontSize: 11, color: colors.muted },
+  barNumber: { fontSize: 11, fontWeight: '600', color: colors.text, textAlign: 'center', marginBottom: 2 },
 });

@@ -128,3 +128,13 @@ export function parseFinishDate(text: string, today = new Date()): string | null
 export function formatCount(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
+
+/** A count short enough for a narrow bar: 950, 1.2k, 12k, 1.5M. */
+export function formatShortCount(n: number): string {
+  const r = Math.round(n);
+  if (r < 1000) return String(r);
+  const [value, suffix] = r < 1e6 ? [r / 1e3, 'k'] : [r / 1e6, 'M'];
+  const shown = value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
+  if (suffix === 'k' && shown >= 1000) return '1M';
+  return `${shown}${suffix}`;
+}
