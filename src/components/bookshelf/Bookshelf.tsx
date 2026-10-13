@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 
 import { openShelfBook } from '../../lib/openBook';
-import { READING_STATUS_LABELS, type ShelfDisplay, type UserBook } from '../../lib/types';
+import { matchesStatus, statusLabel } from '../../lib/statuses';
+import type { ShelfDisplay, UserBook } from '../../lib/types';
 import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
 import { ui } from '../theme';
 import { BookList } from './BookList';
@@ -24,6 +25,8 @@ type Props = {
   emptyText: string;
   display: ShelfDisplay;
   showStatusFilter?: boolean;
+  /** Whose own statuses the filter shows, and whether they can add and delete them here. */
+  statusOwner?: { id: string; editable: boolean };
   /** Shrink the bookcase to its shelves instead of filling the screen (wide screens). */
   fitContent?: boolean;
 };
@@ -85,10 +88,10 @@ export function Bookshelf({ display, ...rest }: Props) {
 }
 
 /** A library drawn as wooden shelves of books, as spines or covers. Tapping a book opens it. */
-function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFilter, fitContent }: Props) {
+function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFilter, statusOwner, fitContent }: Props) {
   const [width, setWidth] = useState(0);
   const [filter, setFilter] = useState<StatusFilterValue>('all');
-  const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);
+  const visible = filter === 'all' ? items : items.filter((i) => matchesStatus(i, filter));
   const shelves = useMemo(() => layoutShelves(visible, display, width), [visible, display, width]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -102,7 +105,16 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
         <>
-          {showStatusFilter ? <StatusFilter value={filter} onChange={setFilter} total={items.length} /> : null}
+          {showStatusFilter ? (
+            <StatusFilter
+                value={filter}
+                onChange={setFilter}
+                items={items}
+                ownerId={statusOwner?.id}
+                editable={statusOwner?.editable}
+                onStatusesChanged={onRefresh}
+              />
+          ) : null}
           <View style={styles.crown} />
           {!loading && width > 0 && visible.length === 0 ? (
             <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
@@ -147,7 +159,7 @@ function Compartment({ width }: { width: number }) {
 function ShelfBook({ placed: { item, width, height }, display }: { placed: Placed; display: ShelfDisplay }) {
   const ref = useRef<View>(null);
   const book = item.books;
-  const label = [book.title, book.authors.join(', '), item.shelf === 'library' ? READING_STATUS_LABELS[item.reading_status] : null]
+  const label = [book.title, book.authors.join(', '), item.shelf === 'library' ? statusLabel(item) : null]
     .filter(Boolean)
     .join(', ');
 

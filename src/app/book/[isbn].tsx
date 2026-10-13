@@ -7,12 +7,12 @@ import { pageStyle, useIsWide } from '../../components/layout';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn } from '../../lib/bookApi';
-import { addToShelf, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { addToShelf, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
 import { parseEditionParam } from '../../lib/edition';
+import { pickStatus, statusKey, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import { READING_STATUS_LABELS, type Edition, type ReadingStatus, type Shelf, type UserBook } from '../../lib/types';
+import type { Edition, Shelf, UserBook } from '../../lib/types';
 
-const STATUSES = Object.keys(READING_STATUS_LABELS) as ReadingStatus[];
 
 export default function BookScreen() {
   const { isbn, edition: editionParam } = useLocalSearchParams<{ isbn: string; edition?: string }>();
@@ -24,6 +24,7 @@ export default function BookScreen() {
   const [edition, setEdition] = useState<Edition | null>(linkedEdition);
   const [loading, setLoading] = useState(!linkedEdition);
   const [owned, setOwned] = useState<UserBook | null>(null);
+  const { statuses: customStatuses } = useCustomStatuses(userId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,15 +129,15 @@ export default function BookScreen() {
         <>
           <Text style={ui.subtitle}>In your library · reading status</Text>
           <View style={styles.statuses}>
-            {STATUSES.map((s) => (
+            {statusOptions(customStatuses).map((s) => (
               <Pressable
-                key={s}
+                key={s.key}
                 disabled={busy}
-                onPress={() => act(() => setReadingStatus(owned, s))}
-                style={[styles.status, owned.reading_status === s && styles.statusActive]}
+                onPress={() => act(() => pickStatus(owned, s))}
+                style={[styles.status, statusKey(owned) === s.key && styles.statusActive]}
               >
-                <Text style={[ui.body, owned.reading_status === s && { color: colors.primaryText, fontWeight: '600' }]}>
-                  {READING_STATUS_LABELS[s]}
+                <Text style={[ui.body, statusKey(owned) === s.key && { color: colors.primaryText, fontWeight: '600' }]}>
+                  {s.label}
                 </Text>
               </Pressable>
             ))}

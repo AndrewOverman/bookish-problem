@@ -268,6 +268,53 @@ select tests.ok((select shelf_display from public.profiles where id = '00000000-
   'alice can change her own shelf style');
 
 -- ---------------------------------------------------------------------------
+-- Custom statuses: yours to change, friends can see them
+-- ---------------------------------------------------------------------------
+select tests.login('00000000-0000-0000-0000-00000000000a');
+insert into public.custom_statuses (id, label) values ('40000000-0000-0000-0000-0000000000a1', 'Lent out');
+select tests.ok((select user_id from public.custom_statuses where id = '40000000-0000-0000-0000-0000000000a1')
+  = '00000000-0000-0000-0000-00000000000a', 'a new status belongs to whoever made it');
+select tests.throws($$insert into public.custom_statuses (label) values ('lent OUT')$$,
+  'status names are unique per person, ignoring case');
+select tests.throws($$insert into public.custom_statuses (label) values ('')$$, 'status names cannot be blank');
+select tests.throws($$insert into public.custom_statuses (label) values (repeat('x', 31))$$,
+  'status names are at most 30 characters');
+select tests.throws($$insert into public.custom_statuses (user_id, label) values ('00000000-0000-0000-0000-00000000000b', 'Spam')$$,
+  'alice cannot add a status for bob');
+update public.user_books set custom_status_id = '40000000-0000-0000-0000-0000000000a1'
+  where id = '20000000-0000-0000-0000-0000000000a1';
+select tests.ok((select custom_status_id from public.user_books where id = '20000000-0000-0000-0000-0000000000a1')
+  = '40000000-0000-0000-0000-0000000000a1', 'alice can put her book on her own status');
+reset role;
+
+select tests.login('00000000-0000-0000-0000-00000000000b');
+insert into public.custom_statuses (id, label) values ('40000000-0000-0000-0000-0000000000b1', 'Lent out');
+select tests.ok(true, 'two people can each have a status with the same name');
+select tests.ok((select count(*) from public.custom_statuses where user_id = '00000000-0000-0000-0000-00000000000a') = 1,
+  'bob sees his friend alice''s statuses');
+select tests.throws($$update public.user_books set custom_status_id = '40000000-0000-0000-0000-0000000000a1'
+  where id = '20000000-0000-0000-0000-0000000000b1'$$, 'bob cannot use alice''s status on his book');
+update public.custom_statuses set label = 'Hacked' where id = '40000000-0000-0000-0000-0000000000a1';
+delete from public.custom_statuses where id = '40000000-0000-0000-0000-0000000000a1';
+reset role;
+select tests.ok((select label from public.custom_statuses where id = '40000000-0000-0000-0000-0000000000a1') = 'Lent out',
+  'bob cannot rename or delete alice''s status');
+
+select tests.login('00000000-0000-0000-0000-00000000000c');
+select tests.ok((select count(*) from public.custom_statuses where user_id = '00000000-0000-0000-0000-00000000000a') = 0,
+  'carol cannot see alice''s statuses before accepting');
+reset role;
+
+select tests.login('00000000-0000-0000-0000-00000000000a');
+insert into public.custom_statuses (label) select 'Status ' || n from generate_series(2, 20) n;
+select tests.throws($$insert into public.custom_statuses (label) values ('One too many')$$,
+  'a person can have up to 20 statuses');
+delete from public.custom_statuses where id = '40000000-0000-0000-0000-0000000000a1';
+reset role;
+select tests.ok((select custom_status_id is null from public.user_books
+  where id = '20000000-0000-0000-0000-0000000000a1'), 'deleting a status puts its books back on their usual status');
+
+-- ---------------------------------------------------------------------------
 -- Shared book catalogue
 -- ---------------------------------------------------------------------------
 select tests.login('00000000-0000-0000-0000-00000000000a');

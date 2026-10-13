@@ -3,14 +3,14 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { getMyTags, updateUserBook } from '../../lib/collection';
 import { parseFinishDate } from '../../lib/stats';
-import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../../lib/types';
+import { pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
+import type { UserBook } from '../../lib/types';
 import { colors, ui } from '../theme';
 import { CoverFace } from './BookFaces';
 import { TagEditor } from './TagEditor';
 
-const STATUSES = Object.keys(READING_STATUS_LABELS) as ReadingStatus[];
 
 /**
  * The finish date, editable so books read before they were added land in the right year on the
@@ -66,6 +66,7 @@ type Props = {
 /** What one collector has recorded about their copy of a book. */
 export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
   const book = item.books;
+  const { statuses: customStatuses } = useCustomStatuses(editable ? item.user_id : null);
   const [notes, setNotes] = useState(item.notes ?? '');
   const tags = item.tags ?? [];
   const [libraryTags, setLibraryTags] = useState<string[][]>([]);
@@ -129,21 +130,19 @@ export function CopyDetails({ item, ownerName, editable, onChanged }: Props) {
           <Text style={styles.label}>Reading status</Text>
           {editable ? (
             <View style={styles.chips}>
-              {STATUSES.map((s) => (
+              {statusOptions(customStatuses).map((s) => (
                 <Pressable
-                  key={s}
+                  key={s.key}
                   disabled={busy}
-                  onPress={() => act(() => setReadingStatus(item, s))}
-                  style={[styles.chip, item.reading_status === s && styles.chipActive]}
+                  onPress={() => act(() => pickStatus(item, s))}
+                  style={[styles.chip, statusKey(item) === s.key && styles.chipActive]}
                 >
-                  <Text style={[ui.body, item.reading_status === s && styles.chipTextActive]}>
-                    {READING_STATUS_LABELS[s]}
-                  </Text>
+                  <Text style={[ui.body, statusKey(item) === s.key && styles.chipTextActive]}>{s.label}</Text>
                 </Pressable>
               ))}
             </View>
           ) : (
-            <Text style={ui.body}>{READING_STATUS_LABELS[item.reading_status]}</Text>
+            <Text style={ui.body}>{statusLabel(item)}</Text>
           )}
         </View>
       )}

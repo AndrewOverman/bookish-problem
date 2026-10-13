@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
 import { Text } from 'react-native';
 
-import { READING_STATUS_LABELS, type UserBook } from '../lib/types';
+import { matchesStatus, statusLabel } from '../lib/statuses';
+import type { UserBook } from '../lib/types';
 import { BookGrid } from './BookGrid';
 import { BookRow } from './BookRow';
 import { useIsWide } from './layout';
@@ -24,7 +25,7 @@ type Props = {
 
 export function ShelfList({ items, loading, onRefresh, emptyText, empty, header, showStatusFilter, readOnly }: Props) {
   const [filter, setFilter] = useState<StatusFilterValue>('all');
-  const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);
+  const visible = filter === 'all' ? items : items.filter((i) => matchesStatus(i, filter));
   const wide = useIsWide();
 
   return (
@@ -41,7 +42,7 @@ export function ShelfList({ items, loading, onRefresh, emptyText, empty, header,
               <StatusFilter
                 value={filter}
                 onChange={setFilter}
-                total={items.length}
+                items={items}
                 style={wide && { paddingHorizontal: 0, paddingTop: 0 }}
               />
             ) : null}
@@ -56,7 +57,7 @@ export function ShelfList({ items, loading, onRefresh, emptyText, empty, header,
           authors={item.books.authors}
           coverUrl={item.books.cover_url}
           meta={[item.books.edition_name, item.books.format, item.books.publisher].filter(Boolean).join(' · ')}
-          badge={item.shelf === 'library' ? READING_STATUS_LABELS[item.reading_status] : null}
+          badge={item.shelf === 'library' ? statusLabel(item) : null}
           onPress={
             readOnly || !item.books.isbn13
               ? undefined

@@ -3,11 +3,15 @@ import { createSupabaseMock } from '../../testing/supabaseMock';
 
 import {
   addToShelf,
+  createCustomStatus,
+  deleteCustomStatus,
+  getCustomStatuses,
   getReadBooks,
   getShelf,
   getUserBook,
   getUserBookByIsbn,
   removeUserBook,
+  setCustomStatus,
   setReadingStatus,
   updateUserBook,
 } from '../collection';
@@ -87,7 +91,7 @@ describe('reading shelves', () => {
     const [q] = mock.queries('user_books');
     expect(q.calls).toEqual(
       expect.arrayContaining([
-        ['select', '*, books(*)'],
+        ['select', '*, books(*), custom_status:custom_statuses(id, label)'],
         ['eq', 'user_id', 'user-bob'],
         ['eq', 'shelf', 'wishlist'],
         ['order', 'updated_at', { ascending: false }],
@@ -108,7 +112,7 @@ describe('reading shelves', () => {
     mock.respond('user_books', { data: userBook() });
     await expect(getUserBookByIsbn('user-alice', '9780141439518')).resolves.toEqual(userBook());
     const [q] = mock.queries('user_books');
-    expect(q.calls).toEqual(expect.arrayContaining([['select', '*, books!inner(*)'], ['eq', 'books.isbn13', '9780141439518']]));
+    expect(q.calls).toEqual(expect.arrayContaining([['select', '*, books!inner(*), custom_status:custom_statuses(id, label)'], ['eq', 'books.isbn13', '9780141439518']]));
   });
 
   it('getUserBookByIsbn returns null when the user does not own it', async () => {
@@ -142,23 +146,51 @@ describe('changing a copy', () => {
 
     it('records the start date the first time a book is being read', async () => {
       await setReadingStatus(userBook(), 'reading');
-      expect(sent()).toEqual({ reading_status: 'reading', started_at: '2026-10-12', finished_at: null });
+      expect(sent()).toEqual({ reading_status: 'reading', custom_status_id: null, started_at: '2026-10-12', finished_at: null });
     });
 
     it('records the finish date when a book is read', async () => {
       await setReadingStatus(userBook({ started_at: '2026-09-01' }), 'read');
-      expect(sent()).toEqual({ reading_status: 'read', started_at: '2026-09-01', finished_at: '2026-10-12' });
+      expect(sent()).toEqual({ reading_status: 'read', custom_status_id: null, started_at: '2026-09-01', finished_at: '2026-10-12' });
     });
 
     it('keeps dates already recorded', async () => {
       await setReadingStatus(userBook({ started_at: '2025-01-01', finished_at: '2025-02-01' }), 'reading');
-      expect(sent()).toEqual({ reading_status: 'reading', started_at: '2025-01-01', finished_at: '2025-02-01' });
+      expect(sent()).toEqual({ reading_status: 'reading', custom_status_id: null, started_at: '2025-01-01', finished_at: '2025-02-01' });
     });
 
     it('does not invent dates for other statuses', async () => {
       await setReadingStatus(userBook(), 'did_not_finish');
-      expect(sent()).toEqual({ reading_status: 'did_not_finish', started_at: null, finished_at: null });
+      expect(sent()).toEqual({ reading_status: 'did_not_finish', custom_status_id: null, started_at: null, finished_at: null });
     });
+  });
+});
+
+describe('custom statuses', () => {
+  it('setCustomStatus puts a copy on the status without touching its built-in one', async () => {
+    await setCustomStatus(userBook(), 'status-lent');
+    expect(mock.queries('user_books')[0].calls).toEqual([['update', { custom_status_id: 'status-lent' }], ['eq', 'id', 'copy-1']]);
+  });
+
+  it('getCustomStatuses asks for one user, oldest first', async () => {
+    mock.respond('custom_statuses', { data: [{ id: 's1', user_id: 'user-bob', label: 'Lent out' }] });
+    await expect(getCustomStatuses('user-bob')).resolves.toEqual([{ id: 's1', user_id: 'user-bob', label: 'Lent out' }]);
+    expect(mock.queries('custom_statuses')[0].calls).toEqual(
+      expect.arrayContaining([['eq', 'user_id', 'user-bob'], ['order', 'created_at']]),
+    );
+  });
+
+  it('createCustomStatus inserts just the label; the database fills in the owner', async () => {
+    mock.respond('custom_statuses', { data: { id: 's1', user_id: 'user-alice', label: 'On hold' } });
+    await expect(createCustomStatus('On hold')).resolves.toMatchObject({ label: 'On hold' });
+    expect(mock.queries('custom_statuses')[0].calls[0]).toEqual(['insert', { label: 'On hold' }]);
+  });
+
+  it('deleteCustomStatus deletes by id and throws on error', async () => {
+    await deleteCustomStatus('s1');
+    expect(mock.queries('custom_statuses')[0].calls).toEqual([['delete'], ['eq', 'id', 's1']]);
+    mock.respond('custom_statuses', { error: new Error('denied') });
+    await expect(deleteCustomStatus('s1')).rejects.toThrow('denied');
   });
 });
 

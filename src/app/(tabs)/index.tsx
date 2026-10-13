@@ -29,6 +29,7 @@ export default function LibraryScreen() {
         onRefresh={reload}
         display={display}
         showStatusFilter
+        statusOwner={{ id: session.user.id, editable: true }}
         fitContent={wide}
         emptyText="Your library is empty. Scan a barcode or search to add your first book."
       />
