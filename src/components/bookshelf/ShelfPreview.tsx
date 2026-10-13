@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { Book, ShelfDisplay } from '../../lib/types';
+import { colors } from '../theme';
 import { CoverFace, SpineFace } from './BookFaces';
+import { BookListRow } from './BookList';
 import { COVER_GAP, SPINE_GAP } from './Bookshelf';
 import { bookLook, SHELF_COVER_RATIO } from './bookLook';
 
@@ -46,19 +48,31 @@ const COVER_WIDTH = 104;
 const SPINE_ROW = Math.max(...CLASSICS.map((b) => bookLook(b).height));
 const COVER_ROW = COVER_WIDTH * SHELF_COVER_RATIO;
 const HEADROOM = 16;
+/** Both shelf previews use the taller row, so every option card is the same size. */
+const SHELF_ROW = Math.max(SPINE_ROW, COVER_ROW) + HEADROOM;
+const FRAME_TOP = 4;
+const PLANK = 8;
+/** Outer height of every preview, list included. */
+const PREVIEW_HEIGHT = FRAME_TOP + SHELF_ROW * SCALE + PLANK;
+
+// One example row: a rating and the collector's own tags.
+const LIST_EXAMPLE = { book: CLASSICS[0], rating: 5, tags: ['favorite', 'signed'] };
 
 /**
  * One shelf of real books in the given style, drawn with the library's own book faces
  * and sizes, then scaled down so it fits in a settings card.
  */
 export function ShelfPreview({ display }: { display: ShelfDisplay }) {
+  return display === 'list' ? <ListPreview /> : <BookcasePreview display={display} />;
+}
+
+function BookcasePreview({ display }: { display: 'spines' | 'covers' }) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  const rowHeight = (display === 'covers' ? COVER_ROW : SPINE_ROW) + HEADROOM;
 
   return (
     <View onLayout={onLayout} style={styles.case} accessible={false} importantForAccessibility="no-hide-descendants">
-      <View style={[styles.back, { height: rowHeight * SCALE }]}>
+      <View style={[styles.back, { height: SHELF_ROW * SCALE }]}>
         <View style={styles.shade} />
         {width ? (
           <View
@@ -66,7 +80,7 @@ export function ShelfPreview({ display }: { display: ShelfDisplay }) {
               styles.row,
               {
                 width: width / SCALE,
-                height: rowHeight,
+                height: SHELF_ROW,
                 gap: display === 'covers' ? COVER_GAP : SPINE_GAP,
                 transform: [{ scale: SCALE }],
               },
@@ -86,8 +100,35 @@ export function ShelfPreview({ display }: { display: ShelfDisplay }) {
   );
 }
 
+/** One row of the list view, drawn with the library's own row and scaled like the shelves. */
+function ListPreview() {
+  const [width, setWidth] = useState(0);
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+
+  return (
+    <View
+      onLayout={onLayout}
+      style={[styles.listCase, { height: PREVIEW_HEIGHT }]}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      {width ? (
+        // Scaled from the left edge; the case centers it vertically.
+        <View style={[styles.listRow, { width: width / SCALE, transform: [{ scale: SCALE }] }]}>
+          <BookListRow
+            book={LIST_EXAMPLE.book}
+            rating={LIST_EXAMPLE.rating}
+            tags={LIST_EXAMPLE.tags}
+            style={styles.listRowInner}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  case: { borderRadius: 8, overflow: 'hidden', borderWidth: 4, borderBottomWidth: 0, borderColor: '#7A5235' },
+  case: { borderRadius: 8, overflow: 'hidden', borderWidth: FRAME_TOP, borderBottomWidth: 0, borderColor: '#7A5235' },
   back: { backgroundColor: '#4E3423', overflow: 'hidden' },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: 'rgba(0,0,0,0.25)' },
   row: {
@@ -96,5 +137,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     transformOrigin: 'top left',
   },
-  plank: { height: 8, backgroundColor: '#9A6A43', borderTopWidth: 2, borderTopColor: '#B9875C' },
+  plank: { height: PLANK, backgroundColor: '#9A6A43', borderTopWidth: 2, borderTopColor: '#B9875C' },
+  listCase: {
+    borderRadius: 8,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  listRow: { transformOrigin: 'left center' },
+  // The frame already draws the edge, so the row's divider isn't needed.
+  listRowInner: { borderBottomWidth: 0 },
 });

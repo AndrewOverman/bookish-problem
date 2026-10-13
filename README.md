@@ -13,7 +13,7 @@ npm run web            # browser
 npm start              # then open on a phone (development build or Expo Go)
 ```
 
-Set up the database by running each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_shelf_display.sql`, `0003_security_hardening.sql`, ...) in your Supabase project's SQL editor.
+Set up the database by running each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_shelf_display.sql`, `0003_security_hardening.sql`, `0004_list_view_and_tags.sql`, ...) in your Supabase project's SQL editor.
 
 ## Install on a phone without the app stores
 

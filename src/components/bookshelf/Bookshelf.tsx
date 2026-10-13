@@ -13,6 +13,7 @@ import { openShelfBook } from '../../lib/openBook';
 import { READING_STATUS_LABELS, type ShelfDisplay, type UserBook } from '../../lib/types';
 import { StatusFilter, type StatusFilterValue } from '../StatusFilter';
 import { ui } from '../theme';
+import { BookList } from './BookList';
 import { CoverFace, SpineFace } from './BookFaces';
 import { bookLook, SHELF_COVER_RATIO } from './bookLook';
 
@@ -78,8 +79,13 @@ function packSpines(items: UserBook[], inner: number): Placed[][] {
   return rows;
 }
 
+/** A library drawn in the collector's chosen style: shelves of spines or covers, or a list. */
+export function Bookshelf({ display, ...rest }: Props) {
+  return display === 'list' ? <BookList {...rest} /> : <Bookcase display={display} {...rest} />;
+}
+
 /** A library drawn as wooden shelves of books, as spines or covers. Tapping a book opens it. */
-export function Bookshelf({ items, loading, onRefresh, emptyText, display, showStatusFilter, fitContent }: Props) {
+function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFilter, fitContent }: Props) {
   const [width, setWidth] = useState(0);
   const [filter, setFilter] = useState<StatusFilterValue>('all');
   const visible = filter === 'all' ? items : items.filter((i) => i.reading_status === filter);

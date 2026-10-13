@@ -46,7 +46,7 @@ export async function getUserBookByIsbn(userId: string, isbn13: string): Promise
 
 export async function updateUserBook(
   id: string,
-  changes: Partial<Pick<UserBook, 'shelf' | 'reading_status' | 'rating' | 'notes' | 'started_at' | 'finished_at'>>,
+  changes: Partial<Pick<UserBook, 'shelf' | 'reading_status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'tags'>>,
 ): Promise<void> {
   const { error } = await supabase.from('user_books').update(changes).eq('id', id);
   if (error) throw error;

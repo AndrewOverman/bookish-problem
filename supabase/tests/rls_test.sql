@@ -154,7 +154,21 @@ insert into public.user_books (user_id, book_id, shelf)
   on conflict (user_id, book_id) do update set shelf = excluded.shelf;
 select tests.ok((select shelf from public.user_books where id = '20000000-0000-0000-0000-0000000000a1') = 'wishlist',
   'alice can move her copy between library and wishlist (upsert)');
+update public.user_books set tags = '{signed,"book club"}' where id = '20000000-0000-0000-0000-0000000000a1';
+select tests.ok((select tags from public.user_books where id = '20000000-0000-0000-0000-0000000000a1') = '{signed,"book club"}',
+  'alice can tag her own copy');
+update public.user_books set tags = '{hacked}' where id = '20000000-0000-0000-0000-0000000000b1';
+select tests.throws($$update public.user_books set tags = '{""}' where id = '20000000-0000-0000-0000-0000000000a1'$$,
+  'tags cannot be empty');
+select tests.throws($$update public.user_books set tags = array[repeat('x', 31)] where id = '20000000-0000-0000-0000-0000000000a1'$$,
+  'tags are at most 30 characters');
+select tests.throws($$update public.user_books set tags = array_fill('t'::text, array[11]) where id = '20000000-0000-0000-0000-0000000000a1'$$,
+  'a copy has at most 10 tags');
+select tests.throws($$update public.user_books set tags = array[null::text] where id = '20000000-0000-0000-0000-0000000000a1'$$,
+  'tags cannot be null');
 reset role;
+select tests.ok((select tags = '{}' from public.user_books where id = '20000000-0000-0000-0000-0000000000b1'),
+  'alice cannot tag bob''s copy');
 select tests.ok((select notes is null from public.user_books where id = '20000000-0000-0000-0000-0000000000b1'),
   'alice''s update to bob''s copy changed nothing');
 select tests.ok(exists (select 1 from public.user_books where id = '20000000-0000-0000-0000-0000000000b1'),
@@ -237,9 +251,12 @@ reset role;
 select tests.login('00000000-0000-0000-0000-00000000000a');
 select tests.ok((select count(*) from public.profiles) = 5, 'signed-in users can look people up');
 update public.profiles set display_name = 'Mallory' where id = '00000000-0000-0000-0000-00000000000b';
-update public.profiles set display_name = 'Alice A.', shelf_display = 'covers' where id = auth.uid();
+update public.profiles set display_name = 'Alice A.' where id = auth.uid();
 select tests.throws($$update public.profiles set shelf_display = 'stacks' where id = auth.uid()$$,
-  'shelf_display only accepts spines or covers');
+  'shelf_display only accepts spines, covers or list');
+update public.profiles set shelf_display = 'list' where id = auth.uid();
+select tests.ok((select shelf_display from public.profiles where id = auth.uid()) = 'list',
+  'list is a shelf style');
 select tests.throws($$update public.profiles set username = 'Not Valid!' where id = auth.uid()$$,
   'usernames must be lowercase letters, numbers and underscores');
 select tests.throws($$update public.profiles set username = 'bob' where id = auth.uid()$$,
@@ -247,7 +264,7 @@ select tests.throws($$update public.profiles set username = 'bob' where id = aut
 reset role;
 select tests.ok((select display_name is null from public.profiles where id = '00000000-0000-0000-0000-00000000000b'),
   'alice cannot edit bob''s profile');
-select tests.ok((select shelf_display from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'covers',
+select tests.ok((select shelf_display from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'list',
   'alice can change her own shelf style');
 
 -- ---------------------------------------------------------------------------

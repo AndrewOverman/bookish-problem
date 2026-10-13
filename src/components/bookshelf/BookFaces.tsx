@@ -47,6 +47,15 @@ export function CoverFace({ book, width, height, style }: FaceProps) {
       </View>
     );
   }
+  // Thumbnails are too small to letter; the title sits beside them anyway.
+  if (width < 64) {
+    return (
+      <View style={[styles.cover, styles.thumbCover, { width, height, backgroundColor: cloth }, style]}>
+        <View style={[styles.frame, { borderColor: foil }]} />
+        <View style={styles.hinge} />
+      </View>
+    );
+  }
   const big = width > 160;
   const titleSize = Math.min(big ? 26 : 13, width / 9);
   return (
@@ -91,6 +100,7 @@ const styles = StyleSheet.create({
   spineAuthor: { fontWeight: '500', opacity: 0.85 },
   cover: { borderRadius: 3, overflow: 'hidden' },
   plainCover: { padding: 8 },
+  thumbCover: { padding: 5 },
   frame: { flex: 1, borderWidth: 1, borderRadius: 2, padding: 8, justifyContent: 'space-between', opacity: 0.95 },
   coverTitle: { fontWeight: '700' },
   coverAuthor: { fontWeight: '500' },

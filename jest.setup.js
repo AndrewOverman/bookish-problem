@@ -5,3 +5,11 @@ process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+// Icon fonts load through expo-asset, which jest can't resolve from expo-font's folder.
+// Draw icons as their name instead.
+jest.mock('@expo/vector-icons/Ionicons', () => {
+  const { Text } = require('react-native');
+  const Icon = ({ name }) => require('react').createElement(Text, null, name);
+  return { __esModule: true, default: Icon };
+});

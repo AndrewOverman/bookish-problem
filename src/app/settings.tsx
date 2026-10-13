@@ -12,6 +12,7 @@ import type { ShelfDisplay } from '../lib/types';
 const OPTIONS: { value: ShelfDisplay; title: string; detail: string }[] = [
   { value: 'spines', title: 'Spines', detail: 'Books stand side by side, showing their spines.' },
   { value: 'covers', title: 'Covers', detail: 'Books face out, showing their front covers.' },
+  { value: 'list', title: 'List', detail: 'One book per row, with its rating and tags.' },
 ];
 
 export default function SettingsScreen() {
@@ -33,7 +34,7 @@ export default function SettingsScreen() {
       contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
     >
       <Text style={styles.heading}>Bookshelf</Text>
-      <Text style={ui.subtitle}>How books look on your shelves and your friends’ shelves.</Text>
+      <Text style={ui.subtitle}>How books look in your library and your friends’ libraries.</Text>
       {OPTIONS.map((o) => {
         const selected = display === o.value;
         return (
