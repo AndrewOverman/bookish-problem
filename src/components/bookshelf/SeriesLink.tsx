@@ -8,20 +8,19 @@ import { useBookSeries } from '../../lib/useBookSeries';
 import { colors } from '../theme';
 
 /** Opens Search on every book in the series, in reading order. */
-export function openSeries(series: SeriesInfo, author: string | null) {
+export function openSeries(series: SeriesInfo) {
   router.navigate({
     pathname: '/search',
     params: {
       series: series.name,
-      ...(series.key ? { seriesKey: series.key } : {}),
-      ...(author ? { author } : {}),
+      seriesKey: series.key,
     },
   });
 }
 
 /**
- * "Harry Potter series · Book 3", tappable, under a book's author. Shows nothing for a book
- * Open Library doesn't put in a series, or while it is still being looked up.
+ * "Harry Potter series · Book 3", tappable, under a book's author. Hidden unless Open Library
+ * links the book to a series, and while that is still being looked up.
  */
 export function SeriesLink({ book, centered = false }: { book: Book; centered?: boolean }) {
   const series = useBookSeries(book);
@@ -29,7 +28,7 @@ export function SeriesLink({ book, centered = false }: { book: Book; centered?: 
   const place = positionLabel(series.position);
   return (
     <Pressable
-      onPress={() => openSeries(series, book.authors[0] ?? null)}
+      onPress={() => openSeries(series)}
       accessibilityRole="link"
       accessibilityLabel={`See every book in the ${series.name} series`}
       style={({ pressed }) => [styles.link, centered && styles.centered, pressed && { opacity: 0.7 }]}

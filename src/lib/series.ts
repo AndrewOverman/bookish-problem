@@ -1,34 +1,10 @@
 import type { UserBook, Work } from './types';
 
-/** The series a book belongs to. `key` is Open Library's series id when the work is linked to one. */
-export type SeriesInfo = { name: string; position: string | null; key: string | null };
+/** A series Open Library links a book to: its series id, name, and the book's place in it. */
+export type SeriesInfo = { key: string; name: string; position: string | null };
 
 /** A work in a series, with its place in it ("3", "1.5") when Open Library knows. */
 export type SeriesWork = Work & { position: string | null };
-
-/**
- * Splits an edition's free-text series line into a name and a number. Open Library editions
- * write it many ways: "Discworld ; 3", "Harry Potter (2)", "Wheel of Time -- bk. 4",
- * "A Song of Ice and Fire, Book 2", "Mistborn #1", or just "Penguin Classics".
- */
-export function parseSeriesText(text: string): SeriesInfo {
-  const clean = text.replace(/\s+/g, ' ').trim();
-  const match =
-    /^(.*?)(?:\s*[,;:(#]|\s)[\s,;:(#-]*(?:\b(?:book|bk|vol|volume|v|no|number|part|pt)\.?\s*)?#?\s*(\d+(?:\.\d+)?)\)?\.?$/i.exec(clean);
-  if (match && match[1].trim()) {
-    return { name: tidyName(match[1]), position: String(Number(match[2])), key: null };
-  }
-  return { name: tidyName(clean), position: null, key: null };
-}
-
-/** Drops leftover punctuation and a trailing "series", which the app adds back where it reads better. */
-function tidyName(name: string) {
-  return name
-    .replace(/[\s,;:(#-]+$/, '')
-    .replace(/^\(|\)$/g, '')
-    .replace(/\s+series$/i, '')
-    .trim();
-}
 
 /** "Book 3" for a numbered place in a series, nothing otherwise. */
 export function positionLabel(position: string | null): string | null {

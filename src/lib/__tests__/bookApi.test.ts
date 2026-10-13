@@ -281,30 +281,19 @@ describe('getBookSeries', () => {
     const fetchMock = mockFetch([
       ['search.json', { docs: [{ key: '/works/OL82563W', title: 'Azkaban', series_key: ['OL1L'], series_name: ['Harry Potter'], series_position: ['3'] }] }],
     ]);
-    await expect(getBookSeries({ work_key: 'OL82563W', open_library_key: 'OL1M' })).resolves.toEqual({
-      key: 'OL1L',
-      name: 'Harry Potter',
-      position: '3',
-    });
+    await expect(getBookSeries({ work_key: 'OL82563W' })).resolves.toEqual({ key: 'OL1L', name: 'Harry Potter', position: '3' });
     expect(decodeURIComponent(urls(fetchMock)[0])).toContain('q=key:"/works/OL82563W"');
-    expect(urls(fetchMock)).toHaveLength(1);
   });
 
-  it("falls back to the edition's own series line", async () => {
-    mockFetch([
-      ['search.json', { docs: [{ key: '/works/OL1W', title: 'Guards! Guards!' }] }],
-      ['/books/OL9M.json', { series: ['Discworld ; 8'] }],
-    ]);
-    await expect(getBookSeries({ work_key: 'OL1W', open_library_key: 'OL9M' })).resolves.toEqual({
-      key: null,
-      name: 'Discworld',
-      position: '8',
-    });
+  it('is null when the work isn’t linked to a series', async () => {
+    mockFetch([['search.json', { docs: [{ key: '/works/OL1W', title: 'Guards! Guards!' }] }]]);
+    await expect(getBookSeries({ work_key: 'OL1W' })).resolves.toBeNull();
   });
 
-  it('is null when neither says', async () => {
-    mockFetch([['search.json', { docs: [] }], ['/books/OL9M.json', {}]]);
-    await expect(getBookSeries({ work_key: 'OL1W', open_library_key: 'OL9M' })).resolves.toBeNull();
+  it('is null without asking when there is no work to look up', async () => {
+    const fetchMock = mockFetch([]);
+    await expect(getBookSeries({ work_key: null })).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -320,18 +309,7 @@ describe('getSeriesWorks', () => {
         },
       ],
     ]);
-    const result = await getSeriesWorks({ key: 'OL1L', name: 'Harry Potter', position: '3' }, 'J. K. Rowling');
-    expect(result).toEqual({ exact: true, works: [expect.objectContaining({ key: 'OL2W', title: 'Chamber', position: '2' })] });
+    await expect(getSeriesWorks('OL1L')).resolves.toEqual([expect.objectContaining({ key: 'OL2W', title: 'Chamber', position: '2' })]);
     expect(decodeURIComponent(urls(fetchMock)[0])).toContain('q=series_key:OL1L');
-  });
-
-  it('falls back to a search for the name and author when the series isn’t linked', async () => {
-    const fetchMock = mockFetch([
-      ['q=series_name', { docs: [] }],
-      [/search\.json/, { docs: [{ key: '/works/OL5W', title: 'Mort' }] }],
-    ]);
-    const result = await getSeriesWorks({ key: null, name: 'Discworld', position: '4' }, 'Terry Pratchett');
-    expect(result).toEqual({ exact: false, works: [expect.objectContaining({ key: 'OL5W', position: null })] });
-    expect(decodeURIComponent(urls(fetchMock)[1])).toContain('q="Discworld" author:"Terry Pratchett"');
   });
 });

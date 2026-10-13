@@ -1,4 +1,4 @@
-import { parseSeriesText, type SeriesInfo, type SeriesWork } from './series';
+import type { SeriesInfo, SeriesWork } from './series';
 import type { Edition, Work } from './types';
 
 const OL = 'https://openlibrary.org';
@@ -192,60 +192,26 @@ function toWork(d: OLSearchDoc): Work {
 }
 
 /**
- * Which series a book belongs to. Open Library links works to series records, which gives a
- * stable key for finding the rest of the series. Older data only has the edition's free-text
- * `series` line ("Discworld ; 3"), which is used as a fallback. Null when neither says.
+ * The series Open Library links a book's work to, or null when it isn't linked to one.
+ * Only linked series count: they carry a key that finds every other book in the series.
  */
-export async function getBookSeries(
-  book: { work_key: string | null; open_library_key: string | null },
-  signal?: AbortSignal,
-): Promise<SeriesInfo | null> {
-  if (book.work_key) {
-    const q = encodeURIComponent(`key:"/works/${book.work_key}"`);
-    const data = await getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${q}&fields=${SERIES_FIELDS}&limit=1`, signal);
-    const doc = data?.docs?.[0];
-    const key = doc?.series_key?.[0];
-    if (doc && key) {
-      return { key, name: doc.series_name?.[0] || key, position: doc.series_position?.[0] || null };
-    }
-  }
-  if (book.open_library_key) {
-    const edition = await getJson<{ series?: string[] }>(`${OL}/books/${book.open_library_key}.json`, signal);
-    const text = edition?.series?.find((s) => s.trim());
-    if (text) return parseSeriesText(text);
-  }
-  return null;
+export async function getBookSeries(book: { work_key: string | null }, signal?: AbortSignal): Promise<SeriesInfo | null> {
+  if (!book.work_key) return null;
+  const q = encodeURIComponent(`key:"/works/${book.work_key}"`);
+  const data = await getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${q}&fields=${SERIES_FIELDS}&limit=1`, signal);
+  const doc = data?.docs?.[0];
+  const key = doc?.series_key?.[0];
+  if (!doc || !key) return null;
+  return { key, name: doc.series_name?.[0] || key, position: doc.series_position?.[0] || null };
 }
 
-/**
- * The works in a series, with each one's place in it. A linked series is looked up by its key.
- * A free-text series falls back to a search for its name (and author), so `exact` is false
- * and the list may hold a stray book or miss one.
- */
-export async function getSeriesWorks(
-  series: SeriesInfo,
-  author: string | null,
-  signal?: AbortSignal,
-): Promise<{ works: SeriesWork[]; exact: boolean }> {
-  const fetchDocs = (q: string) =>
-    getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=${SERIES_FIELDS}&limit=100`, signal);
-  const place = (d: OLSeriesDoc, matches: (key: string, name: string) => boolean) => {
-    const i = (d.series_key ?? []).findIndex((k, n) => matches(k, d.series_name?.[n] ?? ''));
-    return i >= 0 ? d.series_position?.[i] || null : null;
-  };
-
-  if (series.key) {
-    const data = await fetchDocs(`series_key:${series.key}`);
-    if (data?.docs?.length) {
-      return { works: data.docs.map((d) => ({ ...toWork(d), position: place(d, (k) => k === series.key) })), exact: true };
-    }
-  }
-  const name = series.name.replace(/"/g, '');
-  const byName = await fetchDocs(`series_name:"${name}"`);
-  if (byName?.docs?.length) {
-    const same = (n: string) => n.toLowerCase() === name.toLowerCase();
-    return { works: byName.docs.map((d) => ({ ...toWork(d), position: place(d, (_, n) => same(n)) })), exact: true };
-  }
-  const loose = await fetchDocs(author ? `"${name}" author:"${author.replace(/"/g, '')}"` : `"${name}"`);
-  return { works: (loose?.docs ?? []).map((d) => ({ ...toWork(d), position: null })), exact: false };
+/** Every work in a linked series, with each one's place in that series. */
+export async function getSeriesWorks(seriesKey: string, signal?: AbortSignal): Promise<SeriesWork[]> {
+  const q = encodeURIComponent(`series_key:${seriesKey}`);
+  const data = await getJson<{ docs: OLSeriesDoc[] }>(`${OL}/search.json?q=${q}&fields=${SERIES_FIELDS}&limit=100`, signal);
+  return (data?.docs ?? []).map((d) => {
+    // A work can be in several series; take its place in this one.
+    const i = (d.series_key ?? []).indexOf(seriesKey);
+    return { ...toWork(d), position: i >= 0 ? d.series_position?.[i] || null : null };
+  });
 }

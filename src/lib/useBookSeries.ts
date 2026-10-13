@@ -7,22 +7,19 @@ import type { Book } from './types';
 /** Series looked up this session, by book, so reopening a book shows its series straight away. */
 const cache = new Map<string, SeriesInfo | null>();
 
-const cacheKey = (book: Pick<Book, 'work_key' | 'open_library_key'>) => `${book.work_key ?? ''}|${book.open_library_key ?? ''}`;
-
 /**
- * The series a book belongs to, from Open Library. Undefined while loading, null when the book
- * isn't in a series (or Open Library can't be reached: the series line is a nicety).
+ * The series Open Library links a book to. Undefined while loading, null when it isn't linked
+ * to one (or Open Library can't be reached: the series link is a nicety).
  */
-export function useBookSeries(book: Pick<Book, 'work_key' | 'open_library_key'>): SeriesInfo | null | undefined {
-  const key = cacheKey(book);
-  const { work_key, open_library_key } = book;
+export function useBookSeries(book: Pick<Book, 'work_key'>): SeriesInfo | null | undefined {
+  const key = book.work_key;
   // Bumped when a lookup lands in the cache, to re-render with it.
   const [, setLoaded] = useState(0);
 
   useEffect(() => {
-    if (cache.has(key) || (!work_key && !open_library_key)) return;
+    if (!key || cache.has(key)) return;
     const controller = new AbortController();
-    getBookSeries({ work_key, open_library_key }, controller.signal)
+    getBookSeries({ work_key: key }, controller.signal)
       .catch(() => null)
       .then((found) => {
         if (controller.signal.aborted) return;
@@ -30,8 +27,8 @@ export function useBookSeries(book: Pick<Book, 'work_key' | 'open_library_key'>)
         setLoaded((n) => n + 1);
       });
     return () => controller.abort();
-  }, [key, work_key, open_library_key]);
+  }, [key]);
 
-  if (!work_key && !open_library_key) return null;
+  if (!key) return null;
   return cache.has(key) ? cache.get(key) : undefined;
 }

@@ -16,11 +16,10 @@ import { useIsWide } from './layout';
 import { colors, serif } from './theme';
 
 /** Series already looked up this session, so going back to one is instant. */
-const cache = new Map<string, { works: SeriesWork[]; exact: boolean }>();
+const cache = new Map<string, SeriesWork[]>();
 
 type Props = {
   series: SeriesInfo;
-  author: string | null;
   /** Leaves the series and goes back to a plain search. */
   onClear: () => void;
   /** Opening a book keeps the series showing for when the user comes back. */
@@ -35,11 +34,11 @@ function badgeFor(copy: UserBook | undefined, upNext: boolean): string | null {
 }
 
 /** Every book in a series, in reading order, marked with what the collector already has. */
-export function SeriesResults({ series, author, onClear, onOpen }: Props) {
+export function SeriesResults({ series, onClear, onOpen }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   const wide = useIsWide();
-  const cacheKey = `${series.key ?? ''}|${series.name}|${author ?? ''}`;
+  const cacheKey = series.key;
   // Results and failures are kept per series, so switching series never shows the last one's books.
   const [, setLoaded] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
@@ -50,19 +49,17 @@ export function SeriesResults({ series, author, onClear, onOpen }: Props) {
   useEffect(() => {
     if (cache.has(cacheKey)) return;
     const controller = new AbortController();
-    getSeriesWorks(series, author, controller.signal).then(
-      (result) => {
-        cache.set(cacheKey, { works: sortSeries(result.works), exact: result.exact });
+    getSeriesWorks(cacheKey, controller.signal).then(
+      (works) => {
+        cache.set(cacheKey, sortSeries(works));
         setLoaded((n) => n + 1);
       },
       () => !controller.signal.aborted && setFailed(cacheKey),
     );
     return () => controller.abort();
-    // `series` is captured by cacheKey.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey]);
 
-  const works = found?.works;
+  const works = found ?? undefined;
   useEffect(() => {
     if (!userId || !works?.length) return;
     let live = true;
@@ -98,11 +95,6 @@ export function SeriesResults({ series, author, onClear, onOpen }: Props) {
           {series.name}
         </Text>
         {summary ? <Text style={styles.summary}>{summary}</Text> : null}
-        {found && !found.exact ? (
-          <Text style={styles.note}>
-            Open Library doesn’t list this series yet, so these are books that mention “{series.name}”.
-          </Text>
-        ) : null}
       </View>
       <Pressable
         onPress={onClear}
@@ -170,7 +162,6 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 12, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.8 },
   name: { fontFamily: serif, fontSize: 24, fontWeight: '600', color: colors.text },
   summary: { fontSize: 14, color: colors.muted },
-  note: { fontSize: 13, color: colors.muted, fontStyle: 'italic', marginTop: 4 },
   clear: {
     flexDirection: 'row',
     alignItems: 'center',

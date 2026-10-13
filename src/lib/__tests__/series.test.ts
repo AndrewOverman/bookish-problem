@@ -1,5 +1,5 @@
 import { userBook, book } from '../../testing/fixtures';
-import { copiesByWork, nextToRead, parseSeriesText, positionLabel, sortSeries, type SeriesWork } from '../series';
+import { copiesByWork, nextToRead, positionLabel, sortSeries, type SeriesWork } from '../series';
 
 const work = (key: string, position: string | null, extra: Partial<SeriesWork> = {}): SeriesWork => ({
   key,
@@ -10,25 +10,6 @@ const work = (key: string, position: string | null, extra: Partial<SeriesWork> =
   coverUrl: null,
   position,
   ...extra,
-});
-
-describe('parseSeriesText', () => {
-  it.each([
-    ['Discworld ; 3', 'Discworld', '3'],
-    ['Harry Potter (2)', 'Harry Potter', '2'],
-    ['Wheel of Time -- bk. 4', 'Wheel of Time', '4'],
-    ['A Song of Ice and Fire, Book 2', 'A Song of Ice and Fire', '2'],
-    ['Mistborn #1', 'Mistborn', '1'],
-    ['Discworld series ; 03.', 'Discworld', '3'],
-    ['His Dark Materials, v. 2', 'His Dark Materials', '2'],
-    ['Foundation 1.5', 'Foundation', '1.5'],
-  ])('reads %p as %p, number %p', (text, name, position) => {
-    expect(parseSeriesText(text)).toEqual({ name, position, key: null });
-  });
-
-  it.each(['Penguin Classics', 'Catch-22'])('keeps %p whole when it has no separate number', (text) => {
-    expect(parseSeriesText(text)).toEqual({ name: text, position: null, key: null });
-  });
 });
 
 describe('positionLabel', () => {

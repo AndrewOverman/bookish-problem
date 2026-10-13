@@ -52,11 +52,11 @@ describe('CopyDetails', () => {
     await fireEvent.press(link);
     expect(router.navigate).toHaveBeenCalledWith({
       pathname: '/search',
-      params: { series: 'Harry Potter', seriesKey: 'OL1L', author: 'J. K. Rowling' },
+      params: { series: 'Harry Potter', seriesKey: 'OL1L' },
     });
   });
 
-  it('shows no series line for a book that isn’t in one', async () => {
+  it('hides the series pill when Open Library doesn’t link the book to a series', async () => {
     const item = userBook({ books: { ...userBook().books, work_key: 'OL999W', open_library_key: 'OL999M' } });
     await render(<CopyDetails item={item} ownerName={null} editable onChanged={onChanged} />);
     await screen.findByText('Reading status');

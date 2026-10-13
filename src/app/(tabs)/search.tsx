@@ -27,13 +27,13 @@ const CACHE_MAX = 50;
 const looksLikeIsbn = (q: string) => /^[\d\s-]+[xX]?$/.test(q);
 
 /** Search params that show a series instead of search results (set from a book's series link). */
-type SeriesParams = { series?: string; seriesKey?: string; author?: string };
-const NO_SERIES: SeriesParams = { series: undefined, seriesKey: undefined, author: undefined };
+type SeriesParams = { series?: string; seriesKey?: string };
+const NO_SERIES: SeriesParams = { series: undefined, seriesKey: undefined };
 
 export default function SearchScreen() {
   const params = useLocalSearchParams<SeriesParams>();
   const navigation = useNavigation();
-  const series = params.series ? { name: params.series, key: params.seriesKey || null, position: null } : null;
+  const series = params.series && params.seriesKey ? { name: params.series, key: params.seriesKey, position: null } : null;
   const clearSeries = useCallback(() => navigation.setParams(NO_SERIES as never), [navigation]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Work[]>([]);
@@ -162,7 +162,6 @@ export default function SearchScreen() {
       {series ? (
         <SeriesResults
           series={series}
-          author={params.author || null}
           onClear={clearSeries}
           onOpen={(go) => {
             openingResult.current = true;
