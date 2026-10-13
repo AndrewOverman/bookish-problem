@@ -94,13 +94,12 @@ export function BookListRow({ book, rating, tags, pressed, thumbRef }: RowProps)
             {book.authors.join(', ')}
           </Text>
         ) : null}
-        {rating ? (
-          <View style={styles.stars}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Ionicons key={n} name={n <= rating ? 'star' : 'star-outline'} size={14} color={colors.primary} />
-            ))}
-          </View>
-        ) : null}
+        {/* Unrated books show five faint outline stars as a placeholder. */}
+        <View style={[styles.stars, !rating && styles.unrated]}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Ionicons key={n} name={rating && n <= rating ? 'star' : 'star-outline'} size={14} color={colors.primary} />
+          ))}
+        </View>
         {tags.length ? (
           <View style={styles.tags}>
             {tags.map((t) => (
@@ -134,6 +133,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   author: { fontSize: 14, color: colors.muted },
   stars: { flexDirection: 'row', gap: 2, marginTop: 2 },
+  unrated: { opacity: 0.35 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   tag: {
     fontSize: 12,

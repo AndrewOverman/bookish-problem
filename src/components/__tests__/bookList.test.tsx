@@ -17,9 +17,9 @@ describe('list view', () => {
     expect(screen.getAllByText('Jane Austen')).toHaveLength(2);
     expect(screen.getByText('signed')).toBeOnTheScreen();
     expect(screen.getByText('book club')).toBeOnTheScreen();
-    // Four filled stars and one outline, only on the rated book.
+    // Four filled stars and one outline on the rated book; five placeholder outlines on the unrated one.
     expect(screen.getAllByText('star')).toHaveLength(4);
-    expect(screen.getAllByText('star-outline')).toHaveLength(1);
+    expect(screen.getAllByText('star-outline')).toHaveLength(6);
     expect(screen.getByLabelText(/Emma, Jane Austen, Want to read$/)).toBeOnTheScreen();
   });
 
