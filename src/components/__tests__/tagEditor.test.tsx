@@ -18,7 +18,8 @@ describe('TagEditor', () => {
     await fireEvent.changeText(input, 'book club');
     await fireEvent(input, 'submitEditing');
     expect(onSave).toHaveBeenCalledWith(['signed', 'book club']);
-    expect(screen.getByText('book club')).toBeOnTheScreen();
+    // On the book behind the sheet, and in the sheet's "On this book" list.
+    expect(screen.getAllByText('book club')).toHaveLength(2);
     expect(screen.getByLabelText('New tag').props.value).toBe('');
   });
 
@@ -41,9 +42,21 @@ describe('TagEditor', () => {
 
   it('adds a suggestion from the collector’s other books in one tap', async () => {
     const { onSave } = await setup([], { libraryTags: [['to lend']] });
+    expect(screen.queryByText('Your tags')).toBeNull();
+    await openComposer();
     expect(screen.getByText('Your tags')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Add tag to lend' }));
     expect(onSave).toHaveBeenCalledWith(['to lend']);
+  });
+
+  it('opens a sheet with starter ideas, closed again with Done', async () => {
+    await setup([]);
+    await openComposer();
+    expect(screen.getByText('Add tags')).toBeOnTheScreen();
+    expect(screen.getByText('Ideas')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add tag Signed' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByText('Add tags')).toBeNull();
   });
 
   it('clears what was typed after picking a matching suggestion', async () => {

@@ -1,6 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { addTag, findTag, MAX_TAG_LENGTH, MAX_TAGS, normalizeTag, suggestTags, tagTone } from '../../lib/tags';
 import { colors } from '../theme';
@@ -9,6 +21,8 @@ const UNDO_MS = 5000;
 const FLASH_MS = 1200;
 // The character count appears once a tag gets this close to the limit.
 const COUNT_FROM = MAX_TAG_LENGTH - 10;
+// From this width the sheet becomes a centred dialog instead of rising from the bottom.
+const WIDE = 600;
 
 type Props = {
   tags: string[];
@@ -19,14 +33,15 @@ type Props = {
   onSave: (tags: string[]) => Promise<void>;
 };
 
-/** A book's tags as coloured chips: tap + to add (with suggestions), × to remove, Undo to take it back. */
+/** A book's tags as coloured chips: + opens a sheet to type tags or pick ideas, × removes, Undo takes it back. */
 export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave }: Props) {
   const [tags, setTags] = useState(savedTags);
-  const [composing, setComposing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [removed, setRemoved] = useState<{ tag: string; index: number } | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const wide = useWindowDimensions().width >= WIDE;
   const input = useRef<TextInput>(null);
   const confirmed = useRef(savedTags);
   const pending = useRef(0);
@@ -98,17 +113,14 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
   }
 
   function commitDraft() {
-    if (!normalizeTag(draft)) {
-      closeComposer();
-      return;
-    }
+    if (!normalizeTag(draft)) return;
     if (add(draft)) setDraft('');
-    // Stay open so several tags can go in one after another.
+    // Stay in the box so several tags can go in one after another.
     input.current?.focus();
   }
 
   function pickSuggestion(tag: string) {
-    if (!add(tag) || !composing) return;
+    if (!add(tag)) return;
     setDraft('');
     input.current?.focus();
   }
@@ -126,14 +138,16 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
     if (message && !message.error) setMessage(null);
   }
 
-  function openComposer() {
-    setComposing(true);
+  function openSheet() {
+    setOpen(true);
     setMessage(null);
+    setRemoved(null);
   }
 
-  function closeComposer() {
-    setComposing(false);
+  function closeSheet() {
+    setOpen(false);
     setDraft('');
+    setMessage(null);
   }
 
   function remove(tag: string) {
@@ -153,9 +167,9 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
   }
 
   const full = tags.length >= MAX_TAGS;
-  const showSuggestions = editable && !full && (composing || tags.length === 0);
-  const suggestions = showSuggestions ? suggestTags(tags, libraryTags, composing ? draft : '') : [];
+  const suggestions = open && !full ? suggestTags(tags, libraryTags, draft, 8) : [];
   const fromLibrary = libraryTags.some((list) => list.length > 0);
+  const typed = normalizeTag(draft);
 
   if (!editable) {
     return (
@@ -174,66 +188,47 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
     );
   }
 
+  // Undo, errors and limits, shown under whichever set of chips is on screen.
+  const feedback = removed ? (
+    <View style={styles.undoBar} accessibilityLiveRegion="polite">
+      <Text style={styles.undoText} numberOfLines={1}>
+        Removed “{removed.tag}”
+      </Text>
+      <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel={`Undo removing ${removed.tag}`} hitSlop={10}>
+        <Text style={styles.undoAction}>Undo</Text>
+      </Pressable>
+    </View>
+  ) : message ? (
+    <Text style={[styles.hint, message.error && styles.error]} accessibilityLiveRegion="polite">
+      {message.text}
+    </Text>
+  ) : full ? (
+    <Text style={styles.hint}>That’s the most a book can have. Remove one to add another.</Text>
+  ) : null;
+
+  const count = (
+    <Text style={[styles.count, full && styles.countFull]} accessibilityLabel={`${tags.length} of ${MAX_TAGS} tags used`}>
+      {tags.length}/{MAX_TAGS}
+    </Text>
+  );
+
   return (
     <View style={styles.wrap}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>Tags</Text>
-        <Text style={[styles.count, full && styles.countFull]} accessibilityLabel={`${tags.length} of ${MAX_TAGS} tags used`}>
-          {tags.length}/{MAX_TAGS}
-        </Text>
+        {count}
       </View>
 
       <View style={styles.chips}>
         {tags.map((t) => (
-          <TagChip key={t} tag={t} highlighted={flash === t} onRemove={() => remove(t)} />
+          <TagChip key={t} tag={t} onRemove={() => remove(t)} />
         ))}
-
-        {full ? null : composing ? (
-          <View style={styles.composer}>
-            <TextInput
-              ref={input}
-              autoFocus
-              style={styles.composerInput}
-              value={draft}
-              onChangeText={changeDraft}
-              onSubmitEditing={commitDraft}
-              submitBehavior="submit"
-              // react-native-web only reads the older prop; without it return closes the field on web.
-              blurOnSubmit={false}
-              returnKeyType="done"
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={MAX_TAG_LENGTH}
-              placeholder="New tag"
-              placeholderTextColor={colors.muted}
-              accessibilityLabel="New tag"
-              accessibilityHint="Press return to add it"
-              onKeyPress={(e) => {
-                if (e.nativeEvent.key === 'Escape') closeComposer();
-              }}
-              onBlur={() => {
-                if (!normalizeTag(draft)) closeComposer();
-              }}
-            />
-            {draft.length >= COUNT_FROM ? (
-              <Text style={styles.charCount}>{MAX_TAG_LENGTH - draft.length}</Text>
-            ) : null}
-            <Pressable
-              onPress={commitDraft}
-              accessibilityRole="button"
-              accessibilityLabel={normalizeTag(draft) ? `Add tag ${normalizeTag(draft)}` : 'Done adding tags'}
-              hitSlop={10}
-              style={styles.composerButton}
-            >
-              <Ionicons name={normalizeTag(draft) ? 'checkmark' : 'close'} size={16} color={colors.primaryText} />
-            </Pressable>
-          </View>
-        ) : (
+        {full ? null : (
           <Pressable
-            onPress={openComposer}
+            onPress={openSheet}
             accessibilityRole="button"
             accessibilityLabel="Add a tag"
-            style={({ pressed }) => [styles.addChip, pressed && styles.addChipPressed]}
+            style={({ pressed }) => [styles.addChip, pressed && styles.pressed]}
           >
             <Ionicons name="add" size={16} color={colors.primary} />
             <Text style={styles.addText}>{tags.length ? 'Add' : 'Add a tag'}</Text>
@@ -241,44 +236,100 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
         )}
       </View>
 
-      {suggestions.length ? (
-        <View style={styles.suggestions}>
-          <Text style={styles.hint}>
-            {composing && draft ? 'Matching tags' : fromLibrary ? 'Your tags' : 'Ideas'}
-          </Text>
-          <View style={styles.chips}>
-            {suggestions.map((s) => (
-              <Pressable
-                key={s}
-                onPress={() => pickSuggestion(s)}
-                accessibilityRole="button"
-                accessibilityLabel={`Add tag ${s}`}
-                style={({ pressed }) => [styles.suggestion, pressed && styles.addChipPressed]}
-              >
-                <View style={[styles.dot, { backgroundColor: tagTone(s).text }]} />
-                <Text style={styles.suggestionText}>{s}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
+      {open ? null : feedback}
 
-      {removed ? (
-        <View style={styles.undoBar} accessibilityLiveRegion="polite">
-          <Text style={styles.undoText} numberOfLines={1}>
-            Removed “{removed.tag}”
-          </Text>
-          <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel={`Undo removing ${removed.tag}`} hitSlop={10}>
-            <Text style={styles.undoAction}>Undo</Text>
-          </Pressable>
-        </View>
-      ) : message ? (
-        <Text style={[styles.hint, message.error && styles.error]} accessibilityLiveRegion="polite">
-          {message.text}
-        </Text>
-      ) : full ? (
-        <Text style={styles.hint}>That’s the most a book can have. Remove one to add another.</Text>
-      ) : null}
+      <Modal visible={open} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={closeSheet}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.backdrop, wide && styles.backdropWide]}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} accessibilityRole="button" accessibilityLabel="Close" />
+          <View style={[styles.sheet, wide && styles.sheetWide]} accessibilityViewIsModal>
+            {wide ? null : <View style={styles.grabber} />}
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle} accessibilityRole="header">
+                Add tags
+              </Text>
+              {count}
+              <Pressable onPress={closeSheet} accessibilityRole="button" accessibilityLabel="Done" hitSlop={10} style={styles.done}>
+                <Text style={styles.doneText}>Done</Text>
+              </Pressable>
+            </View>
+
+            <View style={[styles.field, full && styles.fieldDisabled]}>
+              <Ionicons name="pricetag-outline" size={18} color={colors.muted} />
+              <TextInput
+                ref={input}
+                autoFocus
+                style={styles.fieldInput}
+                value={draft}
+                onChangeText={changeDraft}
+                onSubmitEditing={commitDraft}
+                submitBehavior="submit"
+                // react-native-web only reads the older prop; without it return leaves the box on web.
+                blurOnSubmit={false}
+                returnKeyType="done"
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!full}
+                maxLength={MAX_TAG_LENGTH}
+                placeholder={full ? `This book has ${MAX_TAGS} tags` : 'Type a tag, like signed'}
+                placeholderTextColor={colors.muted}
+                accessibilityLabel="New tag"
+                accessibilityHint="Press return to add it. Commas separate tags."
+              />
+              {draft.length >= COUNT_FROM ? <Text style={styles.charCount}>{MAX_TAG_LENGTH - draft.length}</Text> : null}
+              <Pressable
+                onPress={commitDraft}
+                disabled={!typed}
+                accessibilityRole="button"
+                accessibilityLabel={typed ? `Add tag ${typed}` : 'Add tag'}
+                accessibilityState={{ disabled: !typed }}
+                style={[styles.fieldButton, !typed && styles.fieldButtonOff]}
+              >
+                <Text style={styles.fieldButtonText}>Add</Text>
+              </Pressable>
+            </View>
+
+            <ScrollView style={styles.sheetBody} contentContainerStyle={styles.sheetBodyContent} keyboardShouldPersistTaps="handled">
+              {tags.length ? (
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>On this book</Text>
+                  <View style={styles.chips}>
+                    {tags.map((t) => (
+                      <TagChip key={t} tag={t} highlighted={flash === t} onRemove={() => remove(t)} />
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              {suggestions.length ? (
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>{typed ? 'Matching tags' : fromLibrary ? 'Your tags' : 'Ideas'}</Text>
+                  <View style={styles.chips}>
+                    {suggestions.map((s) => (
+                      <Pressable
+                        key={s}
+                        onPress={() => pickSuggestion(s)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Add tag ${s}`}
+                        style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}
+                      >
+                        <Ionicons name="add" size={15} color={tagTone(s).text} />
+                        <Text style={styles.suggestionText}>{s}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : typed && !full ? (
+                <Text style={styles.hint}>Press return to add “{typed}”.</Text>
+              ) : null}
+
+              {feedback}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -350,47 +401,62 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colors.brass,
   },
-  addChipPressed: { backgroundColor: colors.tint },
+  pressed: { backgroundColor: colors.tint },
   addText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
-  composer: {
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31, 27, 22, 0.45)' },
+  backdropWide: { justifyContent: 'center', alignItems: 'center', padding: 24 },
+  sheet: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 32,
+    gap: 16,
+    maxHeight: '85%',
+  },
+  sheetWide: { width: '100%', maxWidth: 480, borderRadius: 20, paddingTop: 20, paddingBottom: 20 },
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sheetTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text },
+  done: { paddingHorizontal: 4, paddingVertical: 4 },
+  doneText: { color: colors.primary, fontSize: 16, fontWeight: '700' },
+  field: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: CHIP_HEIGHT,
-    borderRadius: CHIP_HEIGHT / 2,
+    gap: 8,
+    height: 48,
     paddingLeft: 14,
-    paddingRight: 4,
+    paddingRight: 5,
+    borderRadius: 24,
     borderWidth: 1.5,
     borderColor: colors.primary,
     backgroundColor: colors.surface,
-    minWidth: 160,
-    flexGrow: 1,
-    maxWidth: 320,
   },
-  // The chip's own border shows focus, so web's default outline is dropped.
-  composerInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 0, minWidth: 60, outlineWidth: 0 },
-  charCount: { fontSize: 12, color: colors.muted, marginHorizontal: 6, fontVariant: ['tabular-nums'] },
-  composerButton: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  suggestions: { gap: 6 },
+  fieldDisabled: { borderColor: colors.border, opacity: 0.7 },
+  // The field's own border shows focus, so web's default outline is dropped.
+  fieldInput: { flex: 1, minWidth: 0, fontSize: 16, color: colors.text, paddingVertical: 0, outlineWidth: 0 },
+  charCount: { fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
+  fieldButton: { height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.primary, justifyContent: 'center' },
+  fieldButtonOff: { opacity: 0.35 },
+  fieldButtonText: { color: colors.primaryText, fontSize: 15, fontWeight: '700' },
+  sheetBody: { flexGrow: 0 },
+  sheetBodyContent: { gap: 18 },
+  section: { gap: 8 },
+  sectionLabel: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    height: 30,
-    borderRadius: 15,
-    paddingHorizontal: 12,
+    gap: 4,
+    height: CHIP_HEIGHT,
+    borderRadius: CHIP_HEIGHT / 2,
+    paddingLeft: 10,
+    paddingRight: 14,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  suggestionText: { fontSize: 13, color: colors.text },
+  suggestionText: { fontSize: 14, color: colors.text },
   hint: { fontSize: 13, color: colors.muted },
   quiet: { fontSize: 15, color: colors.muted },
   error: { color: colors.danger },
