@@ -6,7 +6,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../lib/auth';
+import { profileName, useMyProfile } from '../../lib/profile';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { Avatar } from '../Avatar';
 import { colors, serif } from '../theme';
 import { NAV_ITEMS } from './navItems';
 import { useTabPress } from './useTabPress';
@@ -86,6 +88,8 @@ function SidebarButton({ icon, label, compact, focused = false, onPress }: Butto
 
 function Account({ compact }: { compact: boolean }) {
   const { session } = useAuth();
+  const profile = useMyProfile(session?.user.id);
+  const [hovered, setHovered] = useState(false);
   if (!isSupabaseConfigured) return null;
 
   if (!session) {
@@ -99,16 +103,21 @@ function Account({ compact }: { compact: boolean }) {
   const email = session.user.email ?? 'Signed in';
   return (
     <View style={styles.footer}>
-      {!compact && (
-        <View style={styles.who}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{email.charAt(0).toUpperCase()}</Text>
-          </View>
+      <Pressable
+        onPress={() => router.push('/profile')}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        accessibilityRole="link"
+        accessibilityLabel={`Profile, ${email}`}
+        style={[styles.who, compact && styles.whoCompact, hovered && styles.itemHover]}
+      >
+        <Avatar url={profile?.avatar_url} name={profile ? profileName(profile) : email} />
+        {!compact && (
           <Text style={styles.email} numberOfLines={1}>
             {email}
           </Text>
-        </View>
-      )}
+        )}
+      </Pressable>
       <SidebarButton
         icon="settings-outline"
         label="Settings"
@@ -186,15 +195,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(244, 236, 224, 0.12)',
   },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 },
-  avatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.brass,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: colors.ink, fontWeight: '700' },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10 },
+  whoCompact: { justifyContent: 'center', paddingHorizontal: 0 },
   email: { flex: 1, color: colors.paper, opacity: 0.8, fontSize: 13 },
 });

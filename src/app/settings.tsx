@@ -1,8 +1,10 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ShelfPreview } from '../components/bookshelf/ShelfPreview';
 import { pageStyle, useIsWide } from '../components/layout';
+import { ProfileLink } from '../components/ProfileLink';
 import { SignInPrompt } from '../components/SignInPrompt';
 import { colors, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
@@ -57,7 +59,9 @@ export default function SettingsScreen() {
       style={ui.screen}
       contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
     >
-      <Text style={styles.heading}>Bookshelf</Text>
+      {/* Wide screens open Profile from the sidebar instead. */}
+      {!wide && <ProfileLink onPress={() => router.push('/profile')} />}
+      <Text style={[styles.heading, !wide && styles.section]}>Bookshelf</Text>
       <Text style={ui.subtitle}>How books look in your library and your friends’ libraries.</Text>
       {OPTIONS.map((o) => {
         const selected = display === o.value;

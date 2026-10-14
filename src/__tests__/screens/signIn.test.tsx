@@ -8,13 +8,21 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
   Stack: { Screen: () => null },
 }));
-jest.mock('expo-linking', () => ({ createURL: (path: string) => `bookishproblem://${path}` }));
+jest.mock('expo-linking', () => ({
+  createURL: (path: string, { queryParams }: { queryParams?: Record<string, string> } = {}) =>
+    `bookishproblem://${path}${queryParams ? `?${new URLSearchParams(queryParams)}` : ''}`,
+}));
 jest.mock('../../lib/supabase', () => ({
-  supabase: { auth: { signInWithPassword: jest.fn(), signUp: jest.fn(), resend: jest.fn() } },
+  supabase: { auth: { signInWithPassword: jest.fn(), signUp: jest.fn(), resend: jest.fn(), resetPasswordForEmail: jest.fn() } },
   isSupabaseConfigured: true,
 }));
 
-const auth = supabase.auth as unknown as { signInWithPassword: jest.Mock; signUp: jest.Mock; resend: jest.Mock };
+const auth = supabase.auth as unknown as {
+  signInWithPassword: jest.Mock;
+  signUp: jest.Mock;
+  resend: jest.Mock;
+  resetPasswordForEmail: jest.Mock;
+};
 const session = { access_token: 't' };
 
 beforeEach(() => jest.clearAllMocks());
@@ -44,6 +52,21 @@ describe('sign-in screen', () => {
     await fireEvent.press(submitButton('Sign in'));
     expect(await screen.findByText('Invalid login credentials')).toBeOnTheScreen();
     expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('emails a password reset link to the typed email', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(screen.getByText(/Enter your email above/)).toBeOnTheScreen();
+    expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+
+    await fill({ Email: 'alice@example.com' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('alice@example.com', {
+      redirectTo: 'bookishproblem://auth/callback?flow=recovery',
+    });
+    expect(await screen.findByText(/Sent a reset link to alice@example.com/)).toBeOnTheScreen();
   });
 
   it('hides the password as it is typed', async () => {

@@ -34,9 +34,11 @@ function urlParams(url: string): Record<string, string> {
   return params;
 }
 
-export type ConfirmResult = { ok: true } | { ok: false; expired: boolean; message: string };
+export type ConfirmResult =
+  | { ok: true; notice?: string }
+  | { ok: false; expired: boolean; message: string };
 
-/** Signs the user in from the link in a confirmation email. */
+/** Signs the user in from the link in a confirmation, email-change or password-reset email. */
 export async function completeConfirmation(url: string | null): Promise<ConfirmResult> {
   const params = url ? urlParams(url) : {};
   if (params.error || params.error_description) {
@@ -61,6 +63,9 @@ export async function completeConfirmation(url: string | null): Promise<ConfirmR
     if (error) return { ok: false, expired: false, message: error.message };
     return { ok: true };
   }
+
+  // The first link of a two-step email change only says to open the other one; nobody gets signed in.
+  if (params.message) return { ok: true, notice: params.message.replace(/\+/g, ' ') };
 
   // On the web, Supabase reads the tokens from the URL itself before this screen runs.
   const { data } = await supabase.auth.getSession();

@@ -18,6 +18,7 @@ import { ResendConfirmation } from '../components/ResendConfirmation';
 import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
+import { sendPasswordReset } from '../lib/profile';
 import { supabase } from '../lib/supabase';
 
 const WIDE = 900;
@@ -29,6 +30,7 @@ export default function SignInScreen() {
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   // Set when the account exists but its email isn't confirmed yet.
   const [unconfirmed, setUnconfirmed] = useState<'just-signed-up' | 'not-confirmed' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -37,6 +39,7 @@ export default function SignInScreen() {
   async function submit() {
     setLoading(true);
     setMessage(null);
+    setInfo(null);
     setUnconfirmed(null);
     const result =
       mode === 'sign-in'
@@ -54,6 +57,18 @@ export default function SignInScreen() {
     if (result.error) return setMessage(result.error.message);
     if (!result.data.session) return setUnconfirmed('just-signed-up');
     router.back();
+  }
+
+  async function forgotPassword() {
+    setMessage(null);
+    setInfo(null);
+    if (!email.trim()) return setMessage('Enter your email above, then tap “Forgot password?” again.');
+    try {
+      await sendPasswordReset(email);
+      setInfo(`Sent a reset link to ${email.trim()}. Open it on this device to pick a new password.`);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e));
+    }
   }
 
   const signIn = mode === 'sign-in';
@@ -123,6 +138,18 @@ export default function SignInScreen() {
           onChangeText={setUsername}
           onSubmitEditing={submit}
         />
+      )}
+
+      {signIn && (
+        <Text style={styles.forgot} accessibilityRole="button" onPress={forgotPassword}>
+          Forgot password?
+        </Text>
+      )}
+
+      {info && (
+        <Text style={styles.hint} accessibilityLiveRegion="polite">
+          {info}
+        </Text>
       )}
 
       {message && (
@@ -279,4 +306,5 @@ const styles = StyleSheet.create({
   noticeText: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   switch: { textAlign: 'center', fontSize: 14, color: colors.muted },
   switchLink: { color: colors.primary, fontWeight: '600' },
+  forgot: { alignSelf: 'flex-end', marginTop: -8, fontSize: 13, fontWeight: '600', color: colors.primary },
 });
