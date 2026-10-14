@@ -37,6 +37,14 @@
           "cameraPermission": "Allow Bookish Problem to use your camera to scan book barcodes.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Bookish Problem to use your photos to set your profile picture.",
+          "cameraPermission": "Allow Bookish Problem to use your camera to scan book barcodes.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
