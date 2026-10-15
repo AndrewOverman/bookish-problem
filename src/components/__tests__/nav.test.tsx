@@ -3,6 +3,7 @@ import { Platform, useWindowDimensions } from 'react-native';
 
 import { FULL_SIDEBAR_MIN, NAV_ITEMS, phoneTabFor, useNavLayout, WIDE_MIN } from '../nav/navItems';
 import { useTabPress } from '../nav/useTabPress';
+import { sidebarEntryFor } from '../nav/WebSidebar';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -35,6 +36,25 @@ describe('phoneTabFor', () => {
 
   it('leaves every other tab as it is', () => {
     expect(['index', 'search', 'scan', 'wishlist', 'friends'].map(phoneTabFor)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends']);
+  });
+});
+
+describe('sidebarEntryFor', () => {
+  it.each([
+    ['/', 'index'],
+    ['/search', 'search'],
+    ['/work/OL1W', 'search'],
+    ['/friends', 'friends'],
+    ['/friend/u2', 'friends'],
+    ['/settings', 'settings'],
+    ['/profile', 'profile'],
+    ['/stats', 'stats'],
+  ])('lights the right entry on %s', (path, entry) => {
+    expect(sidebarEntryFor(path)).toBe(entry);
+  });
+
+  it('lights nothing on a book page', () => {
+    expect(sidebarEntryFor('/book/9780141439518')).toBeUndefined();
   });
 });
 

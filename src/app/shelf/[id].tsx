@@ -30,6 +30,8 @@ import { CopyDetails } from '../../components/bookshelf/CopyDetails';
 import { CoverFace } from '../../components/bookshelf/BookFaces';
 import { bookLook } from '../../components/bookshelf/bookLook';
 import { useIsWide } from '../../components/layout';
+import { useNavLayout } from '../../components/nav/navItems';
+import { RAIL_WIDTH, SIDEBAR_WIDTH } from '../../components/nav/WebSidebar';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
@@ -69,6 +71,10 @@ export default function OpenBookScreen() {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const wide = useIsWide();
+  // On wide screens this page sits beside the sidebar, but the book is placed in window coordinates
+  // (where it was tapped) and the backdrop dims the sidebar too, so the page reaches back over it.
+  const navLayout = useNavLayout();
+  const sidebarWidth = navLayout === 'rail' ? RAIL_WIDTH : navLayout === 'sidebar' ? SIDEBAR_WIDTH : 0;
 
   const [item, setItem] = useState<UserBook | null>(() => peekUserBook(id) ?? null);
   const [ownerName, setOwnerName] = useState<string | null>(null);
@@ -206,7 +212,7 @@ export default function OpenBookScreen() {
   }));
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={[StyleSheet.absoluteFill, sidebarWidth > 0 && { left: -sidebarWidth, width: W, right: undefined }]}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
         {/* On wide screens the page shows around the book; clicking it closes the book. */}
         {wide ? (

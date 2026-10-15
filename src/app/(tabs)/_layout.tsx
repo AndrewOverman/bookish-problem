@@ -7,7 +7,6 @@ import { Pressable, View } from 'react-native';
 import { FriendActivityBanner } from '../../components/FriendActivityBanner';
 import { PhoneTabBar } from '../../components/nav/PhoneTabBar';
 import { NAV_ITEMS, useNavLayout } from '../../components/nav/navItems';
-import { RAIL_WIDTH, SIDEBAR_WIDTH, WebSidebar } from '../../components/nav/WebSidebar';
 import { colors, serif } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 
@@ -62,7 +61,6 @@ export default function TabsLayout() {
   const wide = layout !== 'phone';
   // The friend news banner floats just above the phone tab bar, so it needs the bar's height.
   const [barHeight, setBarHeight] = useState(0);
-  const sidebarWidth = layout === 'rail' ? RAIL_WIDTH : SIDEBAR_WIDTH;
 
   return (
     <View style={{ flex: 1 }}>
@@ -70,9 +68,8 @@ export default function TabsLayout() {
         // Back from Settings or Profile returns to the page they were opened from, not always the Library.
         backBehavior="history"
         tabBar={(props) =>
-          wide ? (
-            <WebSidebar {...props} compact={layout === 'rail'} />
-          ) : (
+          // Wide screens have the sidebar instead, drawn by the root layout beside every page.
+          wide ? null : (
             <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
               <PhoneTabBar {...props} />
             </View>
@@ -107,7 +104,7 @@ export default function TabsLayout() {
       </Tabs>
       <FriendActivityBanner
         {...(wide
-          ? { bottom: 24, left: sidebarWidth + 24, right: 24, maxWidth: 480 }
+          ? { bottom: 24, left: 24, right: 24, maxWidth: 480 }
           : { bottom: barHeight + 8, left: 12, right: 12 })}
       />
     </View>
