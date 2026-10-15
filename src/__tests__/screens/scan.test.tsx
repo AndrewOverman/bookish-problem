@@ -6,6 +6,7 @@ import ScanScreen from '../../app/(tabs)/scan';
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   Redirect: () => null,
+  Link: ({ children }: { children: React.ReactNode }) => children,
   useFocusEffect: jest.fn(),
 }));
 jest.mock('expo-camera', () => ({

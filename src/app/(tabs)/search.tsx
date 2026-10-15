@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BookGrid } from '../../components/BookGrid';
 import { BookRow } from '../../components/BookRow';
@@ -132,7 +132,19 @@ export default function SearchScreen() {
   return (
     <View style={ui.screen}>
       <Page width="wide">
-        <PageHeader title="Search" subtitle="Find any book by title, author or ISBN, then pick your edition." />
+        <PageHeader
+          title="Search"
+          subtitle="Find any book by title, author or ISBN, then pick your edition."
+          right={
+            // Phones reach bulk add from the Scan tab; wide screens have no Scan tab.
+            <Link href="/bulk-add" asChild>
+              <Pressable accessibilityRole="link" style={styles.bulk}>
+                <Ionicons name="barcode-outline" size={18} color={colors.primary} />
+                <Text style={styles.bulkText}>Bulk add with a scanner</Text>
+              </Pressable>
+            </Link>
+          }
+        />
         <View style={[styles.bar, wide && styles.wideBar]}>
           <View style={[ui.input, styles.field, focused && styles.focused]}>
             <Ionicons name="search" size={18} color={colors.muted} />
@@ -217,4 +229,6 @@ const styles = StyleSheet.create({
   field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0 },
   input: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text, outlineWidth: 0 },
   focused: { borderColor: colors.primary },
+  bulk: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  bulkText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
 });
