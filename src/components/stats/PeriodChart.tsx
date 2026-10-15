@@ -45,7 +45,8 @@ export function PeriodChart({ title, periods, measure, describe = (l) => l }: Pr
   };
 
   const chosen = selected !== null && periods[selected] ? periods[selected] : null;
-  const caption = chosen ? `${describe(chosen.label)}: ${unit(chosen[measure])}` : 'Tap a bar for its total';
+  // Each bar already shows its number, so there's no standing hint; a tapped bar spells out its period.
+  const caption = chosen ? `${describe(chosen.label)}: ${unit(chosen[measure])}` : '';
 
   return (
     <View style={[ui.card, styles.card]} onLayout={onLayout}>
@@ -134,7 +135,8 @@ function niceStep(max: number): number {
 const styles = StyleSheet.create({
   card: { gap: 4, paddingRight: 4, overflow: 'hidden' },
   title: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  caption: { fontSize: 15, color: colors.text, marginBottom: 12 },
+  // Keeps its line while empty, so tapping a bar doesn't push the chart down.
+  caption: { fontSize: 15, lineHeight: 20, minHeight: 20, color: colors.text, marginBottom: 12 },
   axisText: { fontSize: 11, color: colors.muted },
   barNumber: { fontSize: 11, fontWeight: '600', color: colors.text, textAlign: 'center', marginBottom: 2 },
 });

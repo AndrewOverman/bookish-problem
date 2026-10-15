@@ -75,6 +75,11 @@ export function SpineFace({ book, width, height, finished, onLoan, style }: Face
   const badgesLength = badgeCount * badgeSize + Math.max(0, badgeCount - 1) * BADGE_GAP;
   // Two lines of title have to fit across the spine's width.
   const fontSize = Math.max(9, Math.min(13, (width - 6) / 2.4));
+  const authorSize = Math.max(8, fontSize - 2);
+  const author = spineAuthor(book);
+  // Length along the spine left for text: the padding at both ends and the badges come off first.
+  const room = height - 40 - (badgeCount > 0 ? badgesLength + 6 : 0);
+  const showAuthor = !!author && spineFitsAuthor(book.title, author, fontSize, authorSize, room);
   return (
     <View style={[styles.spine, { width, height, backgroundColor: cloth }, style]}>
       <View style={[styles.band, { top: 10, backgroundColor: foil }]} />
@@ -91,9 +96,11 @@ export function SpineFace({ book, width, height, finished, onLoan, style }: Face
         <Text numberOfLines={2} style={[styles.spineTitle, { color: foil, fontSize, lineHeight: Math.round(fontSize * 1.15) }]}>
           {book.title}
         </Text>
-        <Text numberOfLines={1} style={[styles.spineAuthor, { color: foil, fontSize: Math.max(8, fontSize - 2) }]}>
-          {spineAuthor(book)}
-        </Text>
+        {showAuthor ? (
+          <Text numberOfLines={1} style={[styles.spineAuthor, { color: foil, fontSize: authorSize }]}>
+            {author}
+          </Text>
+        ) : null}
       </View>
       {/* Just under the top band, where the title doesn't reach. */}
       <Badges
@@ -105,6 +112,20 @@ export function SpineFace({ book, width, height, finished, onLoan, style }: Face
       />
     </View>
   );
+}
+
+/** Rough width of a run of text: an average character is a little over half the font size wide. */
+const textLength = (text: string, fontSize: number) => text.length * fontSize * 0.58;
+
+/**
+ * Whether the author's surname fits on a spine beside the title. The title comes first: when both
+ * don't fit, the author is left off rather than squeezed down to a letter or two ("G…").
+ * The title gets two lines, but can't break inside its longest word.
+ */
+export function spineFitsAuthor(title: string, author: string, titleSize: number, authorSize: number, room: number) {
+  const longestWord = Math.max(0, ...title.split(/\s+/).map((w) => textLength(w, titleSize)));
+  const titleNeeds = Math.max(longestWord, textLength(title, titleSize) / 2);
+  return titleNeeds + 8 + textLength(author, authorSize) <= room;
 }
 
 const spineBadgeSize = (width: number) => Math.max(10, Math.min(18, width - 8));

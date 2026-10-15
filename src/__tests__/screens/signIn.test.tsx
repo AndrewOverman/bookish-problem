@@ -121,6 +121,34 @@ describe('sign-in screen', () => {
     expect(submitButton('Resend confirmation email')).toBeOnTheScreen();
   });
 
+  it('leaves a blank username out, so the account gets a generated one', async () => {
+    auth.signUp.mockResolvedValue({ data: { session }, error: null });
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    await fill({ Email: 'bob@example.com', Password: 'hunter22', Username: '   ' });
+    await fireEvent.press(submitButton('Create account'));
+    expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ options: expect.objectContaining({ data: {} }) }));
+  });
+
+  it('checks the username before signing up', async () => {
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    await fill({ Email: 'bob@example.com', Password: 'hunter22', Username: 'bob reads' });
+    expect(screen.getAllByText('Use only lowercase letters, numbers and underscores.').length).toBeGreaterThan(0);
+    await fireEvent.press(submitButton('Create account'));
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('explains a taken username instead of a database error', async () => {
+    auth.signUp.mockResolvedValue({ data: { session: null }, error: { message: 'Database error saving new user' } });
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    await fill({ Email: 'bob@example.com', Password: 'hunter22', Username: 'bob' });
+    await fireEvent.press(submitButton('Create account'));
+    expect(await screen.findByText(/That username is taken/)).toBeOnTheScreen();
+    expect(screen.queryByText('Database error saving new user')).toBeNull();
+  });
+
   it('only asks for a username when signing up', async () => {
     await render(<SignInScreen />);
     expect(screen.queryByLabelText('Username')).toBeNull();

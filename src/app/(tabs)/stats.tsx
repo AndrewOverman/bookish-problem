@@ -16,7 +16,8 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 
 function useReadBooks(userId: string | undefined) {
   const [items, setItems] = useState<UserBook[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Starts as loading, so "No finished books yet" doesn't flash before the first load.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -52,7 +53,7 @@ export default function StatsScreen() {
   const summary = useMemo(() => summarize(items, scope), [items, scope]);
   const periods = useMemo(() => (scope === 'all' ? byYear(items) : byMonth(items, scope)), [items, scope]);
 
-  if (!session) return <SignInPrompt what="your reading statistics" />;
+  if (!session) return <SignInPrompt what="your reading statistics" title="Statistics" />;
   if (error) return <Text style={ui.empty}>{error}</Text>;
 
   const describe = scope === 'all' ? (l: string) => l : (l: string) => `${MONTH_NAMES[monthIndex(l)]} ${scope}`;

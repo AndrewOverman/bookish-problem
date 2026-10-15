@@ -14,7 +14,7 @@ export default function LibraryScreen() {
   const { display } = useShelfDisplay(session?.user.id);
   const wide = useIsWide();
 
-  if (!session) return <SignInPrompt what="your library" />;
+  if (!session) return <SignInPrompt what="your library" title="Library" />;
   if (error) return <Text style={ui.empty}>{error}</Text>;
   return (
     // On wide screens the bookcase stands centered under the page title instead of filling the window.

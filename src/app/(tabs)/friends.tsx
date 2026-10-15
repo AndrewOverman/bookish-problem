@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Avatar as Picture } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
@@ -15,7 +16,6 @@ import {
   sendFriendRequest,
   type FriendRow,
 } from '../../lib/friends';
-import { supabase } from '../../lib/supabase';
 import type { Profile } from '../../lib/types';
 
 const displayName = (p: Profile) => p.display_name || `@${p.username}`;
@@ -26,7 +26,10 @@ export default function FriendsScreen() {
   const [rows, setRows] = useState<FriendRow[]>([]);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<Profile[]>([]);
+  // What the last finished search was for, so an empty result can say nobody matched.
+  const [searchedFor, setSearchedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const wide = useIsWide();
 
   const load = useCallback(async () => {
@@ -35,6 +38,8 @@ export default function FriendsScreen() {
       setRows(await listFriendships(userId));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoaded(true);
     }
   }, [userId]);
 
@@ -44,12 +49,25 @@ export default function FriendsScreen() {
     }, [load]),
   );
 
-  if (!session || !userId) return <SignInPrompt what="your friends" />;
+  if (!session || !userId) return <SignInPrompt what="your friends" title="Friends" />;
 
   const run = (fn: () => Promise<void>) => () =>
     fn()
-      .then(load)
+      .then(() => {
+        setError(null);
+        return load();
+      })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+
+  const find = () => {
+    const q = query.trim();
+    // A blank search would list everyone, so it does nothing.
+    if (!q) return;
+    run(async () => {
+      setFound(await findProfiles(q, userId));
+      setSearchedFor(q);
+    })();
+  };
 
   const friends = rows.filter((r) => r.status === 'accepted');
   const incoming = rows.filter((r) => r.status === 'pending' && r.incoming);
@@ -69,7 +87,9 @@ export default function FriendsScreen() {
       ))}
 
       <Text style={styles.section}>Friends</Text>
-      {friends.length === 0 && <Text style={ui.subtitle}>No friends yet. Find people by username below.</Text>}
+      {loaded && friends.length === 0 && (
+        <Text style={ui.subtitle}>No friends yet. Find people by username {wide ? 'on the right' : 'below'}.</Text>
+      )}
       {friends.map((r) => (
         <Pressable
           key={r.id}
@@ -103,9 +123,12 @@ export default function FriendsScreen() {
         autoCapitalize="none"
         value={query}
         onChangeText={setQuery}
-        onSubmitEditing={run(async () => setFound(await findProfiles(query, userId)))}
+        onSubmitEditing={find}
         returnKeyType="search"
+        accessibilityLabel="Search by username"
       />
+      <Button title="Search" variant="secondary" onPress={find} disabled={!query.trim()} />
+      {searchedFor && found.length === 0 ? <Text style={ui.subtitle}>No one found for “{searchedFor}”.</Text> : null}
       {found.map((p) => (
         <View key={p.id} style={[wide ? styles.foundRow : ui.card, styles.row]}>
           <Avatar profile={p} />
@@ -122,13 +145,6 @@ export default function FriendsScreen() {
     </>
   );
 
-  // Wide screens sign out from the sidebar.
-  const signOut = wide ? null : (
-    <View style={{ marginTop: 24 }}>
-      <Button title="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
-    </View>
-  );
-
   return (
     <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('wide', true), styles.wideContent] : ui.content}>
       <PageHeader title="Friends" subtitle="See what your friends are reading and what's on their wishlists." />
@@ -143,24 +159,17 @@ export default function FriendsScreen() {
         <>
           {people}
           {finder}
-          {signOut}
         </>
       )}
     </ScrollView>
   );
 }
 
-/** Initials in a warm circle; friends don't have photos yet. */
+/** Their profile picture, or the first letter of their name when they haven't added one. */
 function Avatar({ profile }: { profile: Profile }) {
-  const initials = displayName(profile)
-    .replace('@', '')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
   return (
     <View style={styles.avatar}>
-      <Text style={styles.avatarText}>{initials}</Text>
+      <Picture url={profile.avatar_url} name={displayName(profile)} size={36} />
     </View>
   );
 }
@@ -168,16 +177,7 @@ function Avatar({ profile }: { profile: Profile }) {
 const styles = StyleSheet.create({
   section: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F3E6DE',
-    marginRight: 4,
-  },
-  avatarText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
+  avatar: { marginRight: 4 },
   wideContent: { paddingBottom: 48, gap: 12 },
   // Same left edge as the other pages, but rows stop short of a very wide window.
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 32, maxWidth: 1040 },

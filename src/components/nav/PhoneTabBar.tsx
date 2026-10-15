@@ -3,7 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '../theme';
-import { NAV_ITEMS, type NavItem } from './navItems';
+import { NAV_ITEMS, phoneTabFor, type NavItem } from './navItems';
 import { useTabPress } from './useTabPress';
 
 const SCAN_SIZE = 58;
@@ -13,7 +13,8 @@ const SCAN_SIZE = 58;
  * since scanning a barcode is the quickest way to add a book.
  */
 export function PhoneTabBar({ state, navigation, insets }: BottomTabBarProps) {
-  const { focusedName, press } = useTabPress({ state, navigation });
+  const { focusedName: screen, press } = useTabPress({ state, navigation });
+  const focusedName = phoneTabFor(screen);
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">

@@ -1,8 +1,9 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { pageStyle, useIsWide } from '../../components/layout';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
@@ -27,14 +28,34 @@ export default function BookScreen() {
   const { statuses: customStatuses } = useCustomStatuses(userId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   useEffect(() => {
     if (linkedEdition) return;
-    lookupIsbn(isbn)
-      .then(setEdition)
-      .catch(() => setError("Couldn't look up this ISBN."))
-      .finally(() => setLoading(false));
-  }, [isbn, linkedEdition]);
+    let live = true;
+    (async () => {
+      let found: Edition | null = null;
+      let failed = false;
+      try {
+        found = await lookupIsbn(isbn);
+      } catch {
+        failed = true;
+      }
+      // Open Library may not know this ISBN (or be unreachable) even though the book is already on
+      // the user's shelf. Their copy has everything this page needs, including the Remove button.
+      if (!found && userId) {
+        const copy = await getUserBookByIsbn(userId, isbn).catch(() => null);
+        if (copy) found = copy.books;
+      }
+      if (!live) return;
+      setEdition(found);
+      if (!found && failed) setError("Couldn't look up this ISBN.");
+      setLoading(false);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [isbn, linkedEdition, userId]);
 
   const isbn13 = edition?.isbn13;
   const refreshOwned = useCallback(
@@ -110,8 +131,13 @@ export default function BookScreen() {
     <View style={styles.actions}>
       {error && <Text style={{ color: colors.danger }}>{error}</Text>}
 
-      {!isSupabaseConfigured || !userId ? (
-        <Text style={ui.subtitle}>Sign in to add this book to your library or wishlist.</Text>
+      {!isSupabaseConfigured ? null : !userId ? (
+        <>
+          <Text style={ui.subtitle}>Sign in to add this book to your library or wishlist.</Text>
+          <View style={buttonRowStyle}>
+            <Button title="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
+          </View>
+        </>
       ) : !owned ? (
         <View style={buttonRowStyle}>
           <Button title="Add to library" onPress={() => shelve('library')} loading={busy} />
@@ -143,8 +169,17 @@ export default function BookScreen() {
             ))}
           </View>
           <View style={buttonRowStyle}>
-            <Button title="Remove from library" variant="danger" onPress={() => act(() => removeUserBook(owned.id))} disabled={busy} />
+            <Button title="Remove from library" variant="danger" onPress={() => setConfirmRemove(true)} disabled={busy} />
           </View>
+          <ConfirmDialog
+            visible={confirmRemove}
+            title="Remove this book?"
+            message={`“${edition.title}” will leave your library, along with your rating, tags, notes, dates and any loan.`}
+            confirmLabel="Remove"
+            busy={busy}
+            onCancel={() => setConfirmRemove(false)}
+            onConfirm={() => act(() => removeUserBook(owned.id)).then(() => setConfirmRemove(false))}
+          />
         </>
       )}
     </View>

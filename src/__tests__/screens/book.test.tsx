@@ -6,7 +6,7 @@ import { lookupIsbn } from '../../lib/bookApi';
 import { addToShelf, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
 import { edition, userBook } from '../../testing/fixtures';
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn() }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn(), router: { push: jest.fn() } }));
 jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
 jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));
 jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), lookupIsbn: jest.fn() }));
@@ -86,6 +86,7 @@ describe('book screen', () => {
     await render(<BookScreen />);
     expect(await screen.findByText('Sign in to add this book to your library or wishlist.')).toBeOnTheScreen();
     expect(screen.queryByText('Add to library')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
   });
 
   it('adds a book the user does not own to their library or wishlist', async () => {
@@ -124,6 +125,30 @@ describe('book screen', () => {
     await fireEvent.press(await screen.findByText('Reading'));
     expect(setReadingStatus).toHaveBeenCalledWith(owned, 'reading');
     await fireEvent.press(await screen.findByText('Remove from library'));
+    expect(removeUserBook).not.toHaveBeenCalled();
+    expect(screen.getByText('Remove this book?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
     expect(removeUserBook).toHaveBeenCalledWith('lib-1');
+  });
+
+  it('can back out of removing a library book', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    (getUserBookByIsbn as jest.Mock).mockResolvedValue(userBook({ id: 'lib-1', shelf: 'library' }));
+    await render(<BookScreen />);
+    await fireEvent.press(await screen.findByText('Remove from library'));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+    expect(removeUserBook).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the user's own copy when Open Library can't find the ISBN", async () => {
+    params({ isbn: '9780141439518' });
+    (lookupIsbn as jest.Mock).mockRejectedValue(new Error('offline'));
+    (getUserBookByIsbn as jest.Mock).mockResolvedValue(
+      userBook({ id: 'lib-1', shelf: 'library', books: { ...edition({ title: 'My Own Copy' }), id: 'b1' } }),
+    );
+    await render(<BookScreen />);
+    expect(await screen.findByText('My Own Copy')).toBeOnTheScreen();
+    expect(screen.getByText('Remove from library')).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't look up this ISBN.")).toBeNull();
   });
 });

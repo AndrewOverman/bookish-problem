@@ -12,7 +12,7 @@ export default function WishlistScreen() {
   const { session } = useAuth();
   const { items, loading, error, reload } = useShelf(session?.user.id, 'wishlist');
 
-  if (!session) return <SignInPrompt what="your wishlist" />;
+  if (!session) return <SignInPrompt what="your wishlist" title="Wishlist" />;
   if (error) return <Text style={ui.empty}>{error}</Text>;
   return (
     <ShelfList
