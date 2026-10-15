@@ -39,7 +39,7 @@ export default function SettingsScreen() {
     };
   }, [userId]);
 
-  if (!session) return <SignInPrompt what="your settings" />;
+  if (!session) return <SignInPrompt what="your settings" title="Settings" />;
 
   const choose = (value: ShelfDisplay) => {
     setError(null);

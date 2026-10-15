@@ -43,7 +43,7 @@ export default function FriendsScreen() {
     }, [load]),
   );
 
-  if (!session || !userId) return <SignInPrompt what="your friends" />;
+  if (!session || !userId) return <SignInPrompt what="your friends" title="Friends" />;
 
   const run = (fn: () => Promise<void>) => () =>
     fn()

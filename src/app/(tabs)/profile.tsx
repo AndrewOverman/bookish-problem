@@ -32,7 +32,7 @@ export default function ProfileScreen() {
   const profile = useMyProfile(session?.user.id);
   const wide = useIsWide();
 
-  if (!session) return <SignInPrompt what="your profile" />;
+  if (!session) return <SignInPrompt what="your profile" title="Profile" />;
   if (!profile) {
     return (
       <View style={[ui.screen, styles.loading]}>
