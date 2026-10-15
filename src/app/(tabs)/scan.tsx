@@ -1,7 +1,7 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { useNavLayout } from '../../components/nav/navItems';
@@ -62,8 +62,25 @@ function Scanner() {
           )
         ) : (
           <View style={styles.permission}>
-            <Text style={[ui.body, { textAlign: 'center' }]}>Allow camera access to scan the barcode on the back of a book.</Text>
-            <Button title="Allow camera" onPress={requestPermission} />
+            {permission.canAskAgain ? (
+              <>
+                <Text style={[ui.body, { textAlign: 'center' }]}>Allow camera access to scan the barcode on the back of a book.</Text>
+                <Button title="Allow camera" onPress={requestPermission} />
+              </>
+            ) : Platform.OS === 'web' ? (
+              // Once refused, browsers won't ask again; only the site settings can undo it.
+              <Text style={[ui.body, { textAlign: 'center' }]}>
+                Camera access is blocked. Allow it for this site in your browser’s settings, then come back.
+              </Text>
+            ) : (
+              // Once refused, the phone won't ask again, so "Allow camera" would do nothing.
+              <>
+                <Text style={[ui.body, { textAlign: 'center' }]}>
+                  Camera access is turned off for Bookish Problem. Turn it on in Settings to scan barcodes.
+                </Text>
+                <Button title="Open Settings" onPress={() => void Linking.openSettings()} />
+              </>
+            )}
           </View>
         )}
       </View>
