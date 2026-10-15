@@ -1,9 +1,10 @@
 import { Stack, usePathname } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 import { InstallHint } from '../components/InstallHint';
 import { useNavLayout } from '../components/nav/navItems';
+import { PageFade } from '../components/nav/PageFade';
 import { WebSidebar } from '../components/nav/WebSidebar';
 import { colors } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
@@ -24,6 +25,8 @@ export default function RootLayout() {
         {sidebar ? <WebSidebar compact={layout === 'rail'} /> : null}
         <View style={{ flex: 1 }}>
           <Stack
+            // Browsers have no page animation of their own, so pages fade in rather than snapping.
+            screenLayout={Platform.OS === 'web' ? (props) => <PageFade {...props} /> : undefined}
             screenOptions={{
               headerTintColor: colors.primary,
               headerStyle: { backgroundColor: colors.background },
@@ -31,6 +34,9 @@ export default function RootLayout() {
               // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
               // screens pushed from the tabs is the "(tabs)" group.
               headerBackButtonDisplayMode: 'minimal',
+              // Android otherwise rises pages up from the bottom; slide them in from the side like iOS,
+              // so the back arrow and swipe back feel the same on both.
+              animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
