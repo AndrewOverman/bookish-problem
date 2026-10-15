@@ -18,7 +18,7 @@ import { ResendConfirmation } from '../components/ResendConfirmation';
 import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
-import { sendPasswordReset } from '../lib/profile';
+import { sendPasswordReset, usernameProblem } from '../lib/profile';
 import { supabase } from '../lib/supabase';
 
 const WIDE = 900;
@@ -36,11 +36,17 @@ export default function SignInScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const wide = useWindowDimensions().width >= WIDE;
 
+  // Optional: left blank, the account gets a generated username that can be changed on Profile.
+  const cleanUsername = username.trim().toLowerCase();
+  const badUsername = mode === 'sign-up' && cleanUsername ? usernameProblem(cleanUsername) : null;
+
   async function submit() {
-    setLoading(true);
     setMessage(null);
     setInfo(null);
     setUnconfirmed(null);
+    // The database rejects these with a vague "Database error saving new user", so catch them first.
+    if (badUsername) return setMessage(badUsername);
+    setLoading(true);
     const result =
       mode === 'sign-in'
         ? await supabase.auth.signInWithPassword({ email, password })
@@ -48,15 +54,15 @@ export default function SignInScreen() {
             email,
             password,
             options: {
-              data: { username: username.trim().toLowerCase() },
+              data: cleanUsername ? { username: cleanUsername } : {},
               emailRedirectTo: confirmRedirectUrl(),
             },
           });
     setLoading(false);
     if (result.error?.code === 'email_not_confirmed') return setUnconfirmed('not-confirmed');
-    if (result.error) return setMessage(result.error.message);
+    if (result.error) return setMessage(signUpError(mode, result.error.message));
     if (!result.data.session) return setUnconfirmed('just-signed-up');
-    router.back();
+    close();
   }
 
   async function forgotPassword() {
@@ -130,7 +136,8 @@ export default function SignInScreen() {
       {!signIn && (
         <Field
           label="Username"
-          hint="Friends find you by this."
+          hint="Optional. Friends find you by this. Lowercase letters, numbers and underscores."
+          error={badUsername}
           placeholder="e.g. bookworm42"
           autoCapitalize="none"
           autoComplete="username"
@@ -221,19 +228,30 @@ export default function SignInScreen() {
   );
 }
 
+/**
+ * Sign-up fails with this when the profile can't be saved. With the format checked above,
+ * the likely cause is a username someone else already has.
+ */
+function signUpError(mode: 'sign-in' | 'sign-up', message: string) {
+  if (mode === 'sign-up' && /database error saving new user/i.test(message)) {
+    return 'That username is taken. Try another one, or leave it blank and pick one later on your profile.';
+  }
+  return message;
+}
+
 function close() {
   if (router.canGoBack()) router.back();
   else router.replace('/');
 }
 
-type FieldProps = TextInputProps & { label: string; hint?: string; accessory?: React.ReactNode };
+type FieldProps = TextInputProps & { label: string; hint?: string; error?: string | null; accessory?: React.ReactNode };
 
-function Field({ label, hint, accessory, style, ...input }: FieldProps) {
+function Field({ label, hint, error, accessory, style, ...input }: FieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputWrap, focused && styles.inputFocused]}>
+      <View style={[styles.inputWrap, focused && styles.inputFocused, error ? styles.inputError : null]}>
         <TextInput
           {...input}
           accessibilityLabel={label}
@@ -244,7 +262,7 @@ function Field({ label, hint, accessory, style, ...input }: FieldProps) {
         />
         {accessory}
       </View>
-      {hint && <Text style={styles.hint}>{hint}</Text>}
+      {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -287,6 +305,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   inputFocused: { borderColor: colors.primary },
+  inputError: { borderColor: colors.danger },
+  error: { fontSize: 12, color: colors.danger },
   input: {
     flex: 1,
     fontSize: 15,

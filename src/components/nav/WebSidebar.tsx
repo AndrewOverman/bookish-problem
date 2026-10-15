@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { router, usePathname } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,20 +10,38 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Avatar } from '../Avatar';
 import { colors, serif } from '../theme';
 import { NAV_ITEMS } from './navItems';
-import { useTabPress } from './useTabPress';
 
-type Props = BottomTabBarProps & { compact: boolean };
+type Props = { compact: boolean };
 
 /** Widths of the full sidebar and the icon rail, for anything laid out beside them. */
 export const SIDEBAR_WIDTH = 248;
 export const RAIL_WIDTH = 76;
 
+/** Where each sidebar entry lives. */
+const HREFS: Record<string, string> = { index: '/' };
+const hrefFor = (name: string) => HREFS[name] ?? `/${name}`;
+
 /**
- * Left sidebar for wide web screens. `compact` shrinks it to an icon rail on narrow desktops and tablets.
+ * The sidebar entry a page belongs to, so it stays lit on pages opened from it: a friend's
+ * library under Friends, a book's editions under Search. A book page belongs to none.
+ */
+export function sidebarEntryFor(pathname: string): string | undefined {
+  const first = pathname.split('/').filter(Boolean)[0];
+  if (!first) return 'index';
+  if (first === 'friend') return 'friends';
+  if (first === 'work') return 'search';
+  if (['search', 'wishlist', 'friends', 'stats', 'settings', 'profile'].includes(first)) return first;
+  return undefined;
+}
+
+/**
+ * Left sidebar for wide web screens, beside every page (not just the tabs), so it stays put when a
+ * friend's library or a book opens. `compact` shrinks it to an icon rail on narrow desktops and tablets.
  * Scan isn't listed: there's no camera to hold up to a book here, and Search takes ISBNs.
  */
-export function WebSidebar({ state, navigation, compact }: Props) {
-  const { focusedName, press } = useTabPress({ state, navigation });
+export function WebSidebar({ compact }: Props) {
+  const focusedName = sidebarEntryFor(usePathname());
+  const press = (name: string) => router.navigate(hrefFor(name) as never);
 
   return (
     <View style={[styles.panel, compact ? styles.panelCompact : styles.panelFull]} role="navigation">
@@ -49,7 +66,7 @@ export function WebSidebar({ state, navigation, compact }: Props) {
         })}
       </View>
 
-      <Account compact={compact} />
+      <Account compact={compact} focusedName={focusedName} press={press} />
     </View>
   );
 }
@@ -86,7 +103,9 @@ function SidebarButton({ icon, label, compact, focused = false, onPress }: Butto
   );
 }
 
-function Account({ compact }: { compact: boolean }) {
+type AccountProps = { compact: boolean; focusedName: string | undefined; press: (name: string) => void };
+
+function Account({ compact, focusedName, press }: AccountProps) {
   const { session } = useAuth();
   const profile = useMyProfile(session?.user.id);
   const [hovered, setHovered] = useState(false);
@@ -104,25 +123,35 @@ function Account({ compact }: { compact: boolean }) {
   return (
     <View style={styles.footer}>
       <Pressable
-        onPress={() => router.push('/profile')}
+        onPress={() => press('profile')}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
         accessibilityRole="link"
         accessibilityLabel={`Profile, ${email}`}
-        style={[styles.who, compact && styles.whoCompact, hovered && styles.itemHover]}
+        accessibilityState={{ selected: focusedName === 'profile' }}
+        style={[styles.who, compact && styles.whoCompact, hovered && styles.itemHover, focusedName === 'profile' && styles.itemActive]}
       >
         <Avatar url={profile?.avatar_url} name={profile ? profileName(profile) : email} />
         {!compact && (
-          <Text style={styles.email} numberOfLines={1}>
-            {email}
-          </Text>
+          // The name friends see, with the sign-in email under it.
+          <View style={styles.whoText}>
+            {profile ? (
+              <Text style={styles.name} numberOfLines={1}>
+                {profileName(profile)}
+              </Text>
+            ) : null}
+            <Text style={styles.email} numberOfLines={1}>
+              {email}
+            </Text>
+          </View>
         )}
       </Pressable>
       <SidebarButton
-        icon="settings-outline"
+        icon={focusedName === 'settings' ? 'settings' : 'settings-outline'}
         label="Settings"
         compact={compact}
-        onPress={() => router.push('/settings')}
+        focused={focusedName === 'settings'}
+        onPress={() => press('settings')}
       />
       <SidebarButton
         icon="log-out-outline"
@@ -197,5 +226,7 @@ const styles = StyleSheet.create({
   },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10 },
   whoCompact: { justifyContent: 'center', paddingHorizontal: 0 },
-  email: { flex: 1, color: colors.paper, opacity: 0.8, fontSize: 13 },
+  whoText: { flex: 1, minWidth: 0 },
+  name: { color: colors.paper, fontSize: 14, fontWeight: '600' },
+  email: { color: colors.paper, opacity: 0.7, fontSize: 12 },
 });

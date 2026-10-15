@@ -1,0 +1,63 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import FriendsScreen from '../../app/(tabs)/friends';
+import { findProfiles, listFriendships } from '../../lib/friends';
+
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual('react');
+  return {
+    router: { push: jest.fn() },
+    useNavigation: () => ({ setOptions: jest.fn() }),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+jest.mock('../../lib/auth', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, loading: false }) }));
+jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
+jest.mock('../../lib/friends', () => ({
+  listFriendships: jest.fn(),
+  findProfiles: jest.fn(),
+  acceptFriendRequest: jest.fn(),
+  removeFriendship: jest.fn(),
+  sendFriendRequest: jest.fn(),
+}));
+
+const sam = { id: 'u2', username: 'sam', display_name: 'Sam Carter', avatar_url: 'https://example.com/sam.jpg' };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (listFriendships as jest.Mock).mockResolvedValue([{ id: 'f1', status: 'accepted', incoming: false, friend: sam }]);
+  (findProfiles as jest.Mock).mockResolvedValue([]);
+});
+
+describe('friends screen', () => {
+  it("shows friends' profile pictures", async () => {
+    await render(<FriendsScreen />);
+    expect(await screen.findByText('Sam Carter')).toBeOnTheScreen();
+    expect(screen.getByTestId('avatar-image').props.source).toEqual({ uri: 'https://example.com/sam.jpg' });
+  });
+
+  it('says when nobody matches a search, and ignores a blank one', async () => {
+    await render(<FriendsScreen />);
+    const box = screen.getByLabelText('Search by username');
+    await fireEvent.changeText(box, '   ');
+    await fireEvent(box, 'submitEditing');
+    expect(findProfiles).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(box, 'nobody');
+    await fireEvent(box, 'submitEditing');
+    expect(findProfiles).toHaveBeenCalledWith('nobody', 'me');
+    expect(await screen.findByText('No one found for “nobody”.')).toBeOnTheScreen();
+  });
+
+  it('clears an old error once something works', async () => {
+    (findProfiles as jest.Mock).mockRejectedValueOnce(new Error('Network down'));
+    await render(<FriendsScreen />);
+    const box = screen.getByLabelText('Search by username');
+    await fireEvent.changeText(box, 'sam');
+    await fireEvent(box, 'submitEditing');
+    expect(await screen.findByText('Network down')).toBeOnTheScreen();
+    await fireEvent(box, 'submitEditing');
+    expect(await screen.findByText('No one found for “sam”.')).toBeOnTheScreen();
+    expect(screen.queryByText('Network down')).toBeNull();
+  });
+});

@@ -7,7 +7,8 @@ import type { Shelf, UserBook } from './types';
 /** Loads a user's shelf and reloads it whenever the screen comes back into focus. */
 export function useShelf(userId: string | undefined, shelf: Shelf) {
   const [items, setItems] = useState<UserBook[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Starts as loading, so the empty message doesn't flash before the first load.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {

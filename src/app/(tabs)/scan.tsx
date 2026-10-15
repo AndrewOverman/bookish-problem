@@ -1,7 +1,7 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { Link, Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { useNavLayout } from '../../components/nav/navItems';
@@ -62,13 +62,30 @@ function Scanner() {
           )
         ) : (
           <View style={styles.permission}>
-            <Text style={[ui.body, { textAlign: 'center' }]}>Allow camera access to scan the barcode on the back of a book.</Text>
-            <Button title="Allow camera" onPress={requestPermission} />
+            {permission.canAskAgain ? (
+              <>
+                <Text style={[ui.body, { textAlign: 'center' }]}>Allow camera access to scan the barcode on the back of a book.</Text>
+                <Button title="Allow camera" onPress={requestPermission} />
+              </>
+            ) : Platform.OS === 'web' ? (
+              // Once refused, browsers won't ask again; only the site settings can undo it.
+              <Text style={[ui.body, { textAlign: 'center' }]}>
+                Camera access is blocked. Allow it for this site in your browser’s settings, then come back.
+              </Text>
+            ) : (
+              // Once refused, the phone won't ask again, so "Allow camera" would do nothing.
+              <>
+                <Text style={[ui.body, { textAlign: 'center' }]}>
+                  Camera access is turned off for Bookish Problem. Turn it on in Settings to scan barcodes.
+                </Text>
+                <Button title="Open Settings" onPress={() => void Linking.openSettings()} />
+              </>
+            )}
           </View>
         )}
       </View>
       {message && <Text style={{ color: colors.danger }}>{message}</Text>}
-      <Text style={ui.subtitle}>Or type the ISBN</Text>
+      <Text style={ui.subtitle}>Or type the ISBN (13 or 10 digits)</Text>
       <TextInput
         style={ui.input}
         placeholder="978…"
@@ -79,6 +96,10 @@ function Scanner() {
         onSubmitEditing={() => open(manual)}
         returnKeyType="go"
       />
+      {/* The number pad has no X, which some ISBN-10s end with. Offered once the other nine digits are in. */}
+      {/^\d{9}$/.test(manual.replace(/\D/g, '')) && !/x/i.test(manual) ? (
+        <Button title="Add X to the end" variant="secondary" onPress={() => setManual(`${manual.trim()}X`)} />
+      ) : null}
       <Button title="Look up" onPress={() => open(manual)} disabled={!manual.trim()} />
       <Link href="/bulk-add" asChild>
         <Pressable accessibilityRole="link" style={styles.bulk}>

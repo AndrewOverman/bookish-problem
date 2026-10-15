@@ -157,6 +157,15 @@ export default function SearchScreen() {
                 // Typing starts a new search, so the series gives way to it.
                 if (series && text) clearSeries();
                 setQuery(text);
+                // Clearing the box goes back to the start, rather than leaving the last results under an empty field.
+                if (!text.trim()) {
+                  inflight.current?.abort();
+                  inflight.current = null;
+                  setResults([]);
+                  setLoading(false);
+                  setSearched(false);
+                  setError(null);
+                }
               }}
               onSubmitEditing={submit}
               // The field draws the focus ring, so the input's own outline is turned off.
@@ -199,7 +208,7 @@ export default function SearchScreen() {
               title={item.title}
               authors={item.authors}
               coverUrl={item.coverUrl}
-              meta={[item.firstPublishYear, `${item.editionCount} editions`].filter(Boolean).join(' · ')}
+              meta={[item.firstPublishYear, `${item.editionCount} ${item.editionCount === 1 ? 'edition' : 'editions'}`].filter(Boolean).join(' · ')}
               onPress={() =>
                 open({
                   pathname: '/work/[key]',
