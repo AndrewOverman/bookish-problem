@@ -55,7 +55,7 @@ export function SignInHero() {
       <View style={styles.heroBody}>
         <Text style={styles.heroTitle}>Every book you own, love, and want, on one shelf.</Text>
         <Text style={styles.heroText}>
-          Scan a barcode to catalogue a book, track what you're reading, and see what your friends are reading too.
+          Scan a barcode to catalogue a book, track what you&apos;re reading, and see what your friends are reading too.
         </Text>
       </View>
       <Shelf />
