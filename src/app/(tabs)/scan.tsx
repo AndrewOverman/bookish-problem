@@ -1,7 +1,7 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { Redirect, router, useFocusEffect } from 'expo-router';
+import { Link, Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { useNavLayout } from '../../components/nav/navItems';
@@ -80,6 +80,12 @@ function Scanner() {
         returnKeyType="go"
       />
       <Button title="Look up" onPress={() => open(manual)} disabled={!manual.trim()} />
+      <Link href="/bulk-add" asChild>
+        <Pressable accessibilityRole="link" style={styles.bulk}>
+          <Text style={ui.subtitle}>Adding a stack of books, or using a Bluetooth scanner?</Text>
+          <Text style={styles.bulkText}>Bulk add</Text>
+        </Pressable>
+      </Link>
     </View>
   );
 }
@@ -92,5 +98,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
     justifyContent: 'center',
   },
+  bulk: { alignItems: 'center', gap: 2, paddingVertical: 8 },
+  bulkText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
   permission: { padding: 24, gap: 16, backgroundColor: colors.surface, flex: 1, justifyContent: 'center' },
 });
