@@ -15,6 +15,7 @@ const seriesOf = getBookSeries as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mock.reset();
   seriesOf.mockResolvedValue(null);
 });
 
@@ -26,6 +27,21 @@ describe('CopyDetails', () => {
     expect(screen.queryByTestId('book-spread')).toBeNull();
     expect(screen.getByText('Pride and Prejudice')).toBeOnTheScreen();
     expect(screen.getByText('Reading status')).toBeOnTheScreen();
+  });
+
+  it('saves typed notes when the book is closed without leaving the box', async () => {
+    const view = await render(<CopyDetails item={userBook({ id: 'copy-9', notes: null })} ownerName={null} editable onChanged={onChanged} />);
+    await fireEvent.changeText(screen.getByPlaceholderText(/Where you got it/), 'Signed by the author');
+    await view.unmount();
+    const update = mock.queries('user_books').find((q) => q.calls.some((c) => c[0] === 'update'));
+    expect(mock.arg(update, 'update')).toEqual({ notes: 'Signed by the author' });
+    expect(mock.arg(update, 'eq', 1)).toBe('copy-9');
+  });
+
+  it('does not save notes on the way out when nothing changed', async () => {
+    const view = await render(<CopyDetails item={userBook({ notes: 'Old' })} ownerName={null} editable onChanged={onChanged} />);
+    await view.unmount();
+    expect(mock.queries('user_books').some((q) => q.calls.some((c) => c[0] === 'update'))).toBe(false);
   });
 
   it('opens as a two-page book on wide screens: title page left, your copy right', async () => {

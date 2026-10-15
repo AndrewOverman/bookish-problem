@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collection';
@@ -76,6 +76,19 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
   const book = item.books;
   const { statuses: customStatuses } = useCustomStatuses(editable ? item.user_id : null);
   const [notes, setNotes] = useState(item.notes ?? '');
+  // Notes save when the box loses focus, but closing the book on a phone can skip that (the keyboard
+  // stays up while the close button is tapped), so anything unsaved is saved on the way out too.
+  const unsaved = useRef({ id: item.id, typed: notes, saved: item.notes ?? '' });
+  useEffect(() => {
+    unsaved.current = { id: item.id, typed: notes, saved: item.notes ?? '' };
+  }, [item.id, item.notes, notes]);
+  useEffect(
+    () => () => {
+      const { id, typed, saved } = unsaved.current;
+      if (editable && typed !== saved) updateUserBook(id, { notes: typed.trim() || null }).catch(() => {});
+    },
+    [editable],
+  );
   const tags = item.tags ?? [];
   const [libraryTags, setLibraryTags] = useState<string[][]>([]);
   const userId = editable ? item.user_id : null;
