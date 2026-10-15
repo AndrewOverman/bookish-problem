@@ -116,9 +116,17 @@ function Account({ compact, focusedName, press }: AccountProps) {
       >
         <Avatar url={profile?.avatar_url} name={profile ? profileName(profile) : email} />
         {!compact && (
-          <Text style={styles.email} numberOfLines={1}>
-            {email}
-          </Text>
+          // The name friends see, with the sign-in email under it.
+          <View style={styles.whoText}>
+            {profile ? (
+              <Text style={styles.name} numberOfLines={1}>
+                {profileName(profile)}
+              </Text>
+            ) : null}
+            <Text style={styles.email} numberOfLines={1}>
+              {email}
+            </Text>
+          </View>
         )}
       </Pressable>
       <SidebarButton
@@ -201,5 +209,7 @@ const styles = StyleSheet.create({
   },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10 },
   whoCompact: { justifyContent: 'center', paddingHorizontal: 0 },
-  email: { flex: 1, color: colors.paper, opacity: 0.8, fontSize: 13 },
+  whoText: { flex: 1, minWidth: 0 },
+  name: { color: colors.paper, fontSize: 14, fontWeight: '600' },
+  email: { color: colors.paper, opacity: 0.7, fontSize: 12 },
 });
