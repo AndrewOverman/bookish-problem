@@ -141,7 +141,7 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
             pointerEvents="none"
             style={[styles.emptyOverlay, { height: emptyBoxHeight, marginTop: -emptyBoxHeight }]}
           >
-            <ShelfSwitchView switcher={switcher} style={styles.emptyCard}>
+            <ShelfSwitchView switcher={switcher} style={styles.emptyCard} fadeOnly>
               <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
             </ShelfSwitchView>
           </View>

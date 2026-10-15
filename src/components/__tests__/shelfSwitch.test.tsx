@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { book, userBook } from '../../testing/fixtures';
 import { Bookshelf } from '../bookshelf/Bookshelf';
@@ -34,6 +35,10 @@ describe('switching status chips', () => {
 
     await waitFor(() => expect(screen.getByTestId('bookcase-empty')).toBeOnTheScreen());
     expect(screen.queryByLabelText(/^Emma, Jane Austen/)).toBeNull();
+    // The message fades in place rather than sliding, so no trace of it is left off to its side.
+    const card = screen.getByTestId('bookcase-empty').children[0];
+    expect(typeof card).not.toBe('string');
+    if (typeof card !== 'string') expect(StyleSheet.flatten(card.props.style).transform).toBeUndefined();
   });
 
   it('shows only the last chip picked when they are tapped quickly', async () => {
