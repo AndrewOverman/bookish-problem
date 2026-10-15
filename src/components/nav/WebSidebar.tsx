@@ -49,7 +49,7 @@ export function WebSidebar({ state, navigation, compact }: Props) {
         })}
       </View>
 
-      <Account compact={compact} />
+      <Account compact={compact} focusedName={focusedName} press={press} />
     </View>
   );
 }
@@ -86,7 +86,9 @@ function SidebarButton({ icon, label, compact, focused = false, onPress }: Butto
   );
 }
 
-function Account({ compact }: { compact: boolean }) {
+type AccountProps = { compact: boolean; focusedName: string | undefined; press: (name: string) => void };
+
+function Account({ compact, focusedName, press }: AccountProps) {
   const { session } = useAuth();
   const profile = useMyProfile(session?.user.id);
   const [hovered, setHovered] = useState(false);
@@ -104,12 +106,13 @@ function Account({ compact }: { compact: boolean }) {
   return (
     <View style={styles.footer}>
       <Pressable
-        onPress={() => router.push('/profile')}
+        onPress={() => press('profile')}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
         accessibilityRole="link"
         accessibilityLabel={`Profile, ${email}`}
-        style={[styles.who, compact && styles.whoCompact, hovered && styles.itemHover]}
+        accessibilityState={{ selected: focusedName === 'profile' }}
+        style={[styles.who, compact && styles.whoCompact, hovered && styles.itemHover, focusedName === 'profile' && styles.itemActive]}
       >
         <Avatar url={profile?.avatar_url} name={profile ? profileName(profile) : email} />
         {!compact && (
@@ -119,10 +122,11 @@ function Account({ compact }: { compact: boolean }) {
         )}
       </Pressable>
       <SidebarButton
-        icon="settings-outline"
+        icon={focusedName === 'settings' ? 'settings' : 'settings-outline'}
         label="Settings"
         compact={compact}
-        onPress={() => router.push('/settings')}
+        focused={focusedName === 'settings'}
+        onPress={() => press('settings')}
       />
       <SidebarButton
         icon="log-out-outline"

@@ -15,7 +15,6 @@ import {
   sendFriendRequest,
   type FriendRow,
 } from '../../lib/friends';
-import { supabase } from '../../lib/supabase';
 import type { Profile } from '../../lib/types';
 
 const displayName = (p: Profile) => p.display_name || `@${p.username}`;
@@ -122,13 +121,6 @@ export default function FriendsScreen() {
     </>
   );
 
-  // Wide screens sign out from the sidebar.
-  const signOut = wide ? null : (
-    <View style={{ marginTop: 24 }}>
-      <Button title="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
-    </View>
-  );
-
   return (
     <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('wide', true), styles.wideContent] : ui.content}>
       <PageHeader title="Friends" subtitle="See what your friends are reading and what's on their wishlists." />
@@ -143,7 +135,6 @@ export default function FriendsScreen() {
         <>
           {people}
           {finder}
-          {signOut}
         </>
       )}
     </ScrollView>

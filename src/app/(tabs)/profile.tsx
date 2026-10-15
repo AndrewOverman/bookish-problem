@@ -2,12 +2,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { Avatar } from '../components/Avatar';
-import { Button } from '../components/Button';
-import { pageStyle, useIsWide } from '../components/layout';
-import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, ui } from '../components/theme';
-import { useAuth } from '../lib/auth';
+import { Avatar } from '../../components/Avatar';
+import { Button } from '../../components/Button';
+import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { SignInPrompt } from '../../components/SignInPrompt';
+import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
 import {
   changeEmail,
   changePassword,
@@ -20,7 +20,7 @@ import {
   uploadAvatar,
   useMyProfile,
   usernameProblem,
-} from '../lib/profile';
+} from '../../lib/profile';
 
 type Status = { text: string; error: boolean } | null;
 
@@ -48,6 +48,7 @@ export default function ProfileScreen() {
       contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
       keyboardShouldPersistTaps="handled"
     >
+      <PageHeader title="Profile" />
       <PictureSection key={`picture-${profile.id}`} />
       <NamesSection key={`names-${profile.id}`} />
       <EmailSection email={email} pendingEmail={session.user.new_email} />
@@ -372,7 +373,7 @@ function StatusText({ status }: { status: Status }) {
 
 const styles = StyleSheet.create({
   loading: { alignItems: 'center', justifyContent: 'center' },
-  wideContent: { paddingTop: 32 },
+  wideContent: { paddingTop: 0, paddingBottom: 48 },
   section: { gap: 8, marginBottom: 12 },
   heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   card: { gap: 14, padding: 16 },

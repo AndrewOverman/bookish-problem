@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { Link, router, useNavigation } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -9,9 +9,12 @@ import { PhoneTabBar } from '../../components/nav/PhoneTabBar';
 import { NAV_ITEMS, useNavLayout } from '../../components/nav/navItems';
 import { RAIL_WIDTH, SIDEBAR_WIDTH, WebSidebar } from '../../components/nav/WebSidebar';
 import { colors, serif } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
 
 /** Statistics and Settings, which phones reach from the Library header rather than the tab bar. */
 function LibraryHeaderButtons() {
+  // Both need an account, so signed-out visitors just see the sign-in prompt.
+  if (!useAuth().session) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 }}>
       <Link href="/stats" asChild>
@@ -28,6 +31,32 @@ function LibraryHeaderButtons() {
   );
 }
 
+/**
+ * A back arrow for the screens phones open from the Library header, which sit beside the tabs
+ * rather than on top of them. Goes back where the user came from, or to the Library.
+ */
+function PhoneBackButton() {
+  const navigation = useNavigation();
+  return (
+    <Pressable
+      onPress={() => (navigation.canGoBack() ? navigation.goBack() : router.navigate('/'))}
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      hitSlop={8}
+      style={{ paddingHorizontal: 12 }}
+    >
+      <Ionicons name="chevron-back" size={26} color={colors.primary} />
+    </Pressable>
+  );
+}
+
+/** Screens without a tab of their own: Statistics (in the sidebar on wide screens), Settings and Profile. */
+const EXTRA_SCREENS = [
+  { name: 'stats', title: 'Statistics' },
+  { name: 'settings', title: 'Settings' },
+  { name: 'profile', title: 'Profile' },
+];
+
 export default function TabsLayout() {
   const layout = useNavLayout();
   const wide = layout !== 'phone';
@@ -38,6 +67,8 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
+        // Back from Settings or Profile returns to the page they were opened from, not always the Library.
+        backBehavior="history"
         tabBar={(props) =>
           wide ? (
             <WebSidebar {...props} compact={layout === 'rail'} />
@@ -55,7 +86,7 @@ export default function TabsLayout() {
           sceneStyle: { backgroundColor: colors.background },
         }}
       >
-        {NAV_ITEMS.map((item) => (
+        {NAV_ITEMS.filter((item) => item.name !== 'stats').map((item) => (
           <Tabs.Screen
             key={item.name}
             name={item.name}
@@ -64,6 +95,13 @@ export default function TabsLayout() {
               // Phones reach Statistics and Settings from the Library header; the web sidebar lists both.
               headerRight: item.name === 'index' && !wide ? () => <LibraryHeaderButtons /> : undefined,
             }}
+          />
+        ))}
+        {EXTRA_SCREENS.map((screen) => (
+          <Tabs.Screen
+            key={screen.name}
+            name={screen.name}
+            options={{ title: screen.title, headerLeft: wide ? undefined : () => <PhoneBackButton /> }}
           />
         ))}
       </Tabs>

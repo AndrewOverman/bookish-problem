@@ -28,6 +28,18 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'stats', title: 'Statistics', icon: 'stats-chart-outline', activeIcon: 'stats-chart', wideOnly: true },
 ];
 
+/**
+ * Screens that live beside the tabs without a tab of their own: Settings and Profile (and
+ * Statistics on phones). Keeping them in the tab navigator keeps the web sidebar on screen.
+ * Phones reach them from the Library header, so the Library tab stays lit while they're open.
+ */
+export const LIBRARY_EXTRAS = ['stats', 'settings', 'profile'] as const;
+
+/** The phone tab to highlight for a screen: its own tab, or Library for the extras above. */
+export function phoneTabFor(name: string | undefined): string | undefined {
+  return (LIBRARY_EXTRAS as readonly string[]).includes(name ?? '') ? 'index' : name;
+}
+
 /** Width at which the web app swaps the bottom bar for a sidebar. */
 export const WIDE_MIN = 768;
 /** Below this, the sidebar collapses to an icon rail. */

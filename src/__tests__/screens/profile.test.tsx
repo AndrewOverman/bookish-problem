@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 
-import ProfileScreen from '../../app/profile';
+import ProfileScreen from '../../app/(tabs)/profile';
 import * as profileLib from '../../lib/profile';
 import { createSupabaseMock } from '../../testing/supabaseMock';
 
@@ -18,6 +18,8 @@ jest.mock('../../lib/auth', () => ({
     loading: false,
   }),
 }));
+// The screen sets its own header (via PageHeader), so it only needs a navigation object to talk to.
+jest.mock('expo-router', () => ({ useNavigation: () => ({ setOptions: jest.fn() }) }));
 jest.mock('expo-linking', () => ({ createURL: (path: string) => `bookishproblem://${path}` }));
 jest.mock('expo-image-manipulator', () => ({ SaveFormat: { JPEG: 'jpeg' }, ImageManipulator: {} }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));

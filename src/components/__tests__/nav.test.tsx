@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { Platform, useWindowDimensions } from 'react-native';
 
-import { FULL_SIDEBAR_MIN, NAV_ITEMS, useNavLayout, WIDE_MIN } from '../nav/navItems';
+import { FULL_SIDEBAR_MIN, NAV_ITEMS, phoneTabFor, useNavLayout, WIDE_MIN } from '../nav/navItems';
 import { useTabPress } from '../nav/useTabPress';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -25,6 +25,16 @@ describe('NAV_ITEMS', () => {
       expect(item.icon).toBeTruthy();
       expect(item.activeIcon).toBeTruthy();
     }
+  });
+});
+
+describe('phoneTabFor', () => {
+  it('keeps the Library tab lit on the screens opened from its header', () => {
+    expect(['stats', 'settings', 'profile'].map(phoneTabFor)).toEqual(['index', 'index', 'index']);
+  });
+
+  it('leaves every other tab as it is', () => {
+    expect(['index', 'search', 'scan', 'wishlist', 'friends'].map(phoneTabFor)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends']);
   });
 });
 

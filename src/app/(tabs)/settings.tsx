@@ -2,15 +2,17 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { ShelfPreview } from '../components/bookshelf/ShelfPreview';
-import { pageStyle, useIsWide } from '../components/layout';
-import { ProfileLink } from '../components/ProfileLink';
-import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, ui } from '../components/theme';
-import { useAuth } from '../lib/auth';
-import { getActivitySharing, setActivitySharing } from '../lib/friendActivity';
-import { useShelfDisplay } from '../lib/preferences';
-import type { ShelfDisplay } from '../lib/types';
+import { ShelfPreview } from '../../components/bookshelf/ShelfPreview';
+import { Button } from '../../components/Button';
+import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { ProfileLink } from '../../components/ProfileLink';
+import { SignInPrompt } from '../../components/SignInPrompt';
+import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
+import { getActivitySharing, setActivitySharing } from '../../lib/friendActivity';
+import { useShelfDisplay } from '../../lib/preferences';
+import { supabase } from '../../lib/supabase';
+import type { ShelfDisplay } from '../../lib/types';
 
 const OPTIONS: { value: ShelfDisplay; title: string; detail: string }[] = [
   { value: 'spines', title: 'Spines', detail: 'Books stand side by side, showing their spines.' },
@@ -59,6 +61,7 @@ export default function SettingsScreen() {
       style={ui.screen}
       contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
     >
+      <PageHeader title="Settings" />
       {/* Wide screens open Profile from the sidebar instead. */}
       {!wide && <ProfileLink onPress={() => router.push('/profile')} />}
       <Text style={[styles.heading, !wide && styles.section]}>Bookshelf</Text>
@@ -96,12 +99,19 @@ export default function SettingsScreen() {
         />
       </View>
       {error ? <Text style={{ color: colors.danger }}>Couldn’t save: {error}</Text> : null}
+      {/* Wide screens sign out from the sidebar. */}
+      {!wide && (
+        <View style={styles.signOut}>
+          <Button title="Sign out" variant="secondary" onPress={() => void supabase.auth.signOut().then(() => router.navigate('/'))} />
+        </View>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wideContent: { paddingTop: 32 },
+  wideContent: { paddingTop: 0, paddingBottom: 48 },
+  signOut: { marginTop: 24 },
   heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   section: { marginTop: 12 },
   option: { gap: 12 },
