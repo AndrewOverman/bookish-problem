@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -90,9 +90,12 @@ export default function OpenBookScreen() {
     [id],
   );
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  // Reloads when coming back from the edition page too, which can change or remove this copy.
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload]),
+  );
 
   const ownerId = item?.user_id;
   const isOwner = !!session && ownerId === session.user.id;
