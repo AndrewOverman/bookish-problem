@@ -71,17 +71,25 @@ export function useShelfSwitch(): ShelfSwitch {
   return { filter, shown: arrival.value, select, offset, opacity };
 }
 
-/** Wraps the books that move when the status changes; the shelves around them stay put. */
+/**
+ * Wraps the books that move when the status changes; the shelves around them stay put.
+ * fadeOnly keeps it in place while it fades, for the floating empty message: Safari can leave a
+ * faint copy of a sliding see-through card behind, off to its side.
+ */
 export function ShelfSwitchView({
   switcher,
   style,
+  fadeOnly = false,
   children,
 }: {
   switcher: ShelfSwitch;
   style?: StyleProp<ViewStyle>;
+  fadeOnly?: boolean;
   children: ReactNode;
 }) {
   const { offset, opacity } = switcher;
-  const moving = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ translateX: offset.get() }] }));
+  const moving = useAnimatedStyle(() =>
+    fadeOnly ? { opacity: opacity.get() } : { opacity: opacity.get(), transform: [{ translateX: offset.get() }] },
+  );
   return <Animated.View style={[style, moving]}>{children}</Animated.View>;
 }
