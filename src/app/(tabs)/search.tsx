@@ -82,7 +82,17 @@ export default function SearchScreen() {
   // Search as the user types. A full ISBN is left for Enter, which opens that book directly.
   useEffect(() => {
     const q = query.trim();
-    if (!q || normalizeIsbn(q)) return;
+    if (!q) {
+      // Clearing the box goes back to the start, rather than leaving the last results under an empty field.
+      inflight.current?.abort();
+      inflight.current = null;
+      setResults([]);
+      setLoading(false);
+      setSearched(false);
+      setError(null);
+      return;
+    }
+    if (normalizeIsbn(q)) return;
     const timer = setTimeout(() => search(q, true), LIVE_DEBOUNCE_MS);
     liveTimer.current = timer;
     return () => clearTimeout(timer);
@@ -187,7 +197,7 @@ export default function SearchScreen() {
               title={item.title}
               authors={item.authors}
               coverUrl={item.coverUrl}
-              meta={[item.firstPublishYear, `${item.editionCount} editions`].filter(Boolean).join(' · ')}
+              meta={[item.firstPublishYear, `${item.editionCount} ${item.editionCount === 1 ? 'edition' : 'editions'}`].filter(Boolean).join(' · ')}
               onPress={() =>
                 open({
                   pathname: '/work/[key]',

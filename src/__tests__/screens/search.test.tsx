@@ -73,6 +73,25 @@ describe('search screen', () => {
     expect(search).toHaveBeenLastCalledWith('it', expect.objectContaining({ limit: 5 }));
   });
 
+  it('goes back to the start prompt when the box is cleared', async () => {
+    await render(<Search />);
+    await type('clearme');
+    await wait(400);
+    expect(screen.getByText('Dune')).toBeOnTheScreen();
+    await type('');
+    await wait(0);
+    expect(screen.queryByText('Dune')).toBeNull();
+    expect(screen.getByText('Search millions of books')).toBeOnTheScreen();
+  });
+
+  it('says "1 edition", not "1 editions"', async () => {
+    search.mockResolvedValue([{ ...dune, editionCount: 1 }]);
+    await render(<Search />);
+    await type('oneedition');
+    await wait(400);
+    expect(screen.getByText('1965 · 1 edition')).toBeOnTheScreen();
+  });
+
   it('does not search live on an empty box', async () => {
     await render(<Search />);
     await type('   ');
