@@ -82,17 +82,7 @@ export default function SearchScreen() {
   // Search as the user types. A full ISBN is left for Enter, which opens that book directly.
   useEffect(() => {
     const q = query.trim();
-    if (!q) {
-      // Clearing the box goes back to the start, rather than leaving the last results under an empty field.
-      inflight.current?.abort();
-      inflight.current = null;
-      setResults([]);
-      setLoading(false);
-      setSearched(false);
-      setError(null);
-      return;
-    }
-    if (normalizeIsbn(q)) return;
+    if (!q || normalizeIsbn(q)) return;
     const timer = setTimeout(() => search(q, true), LIVE_DEBOUNCE_MS);
     liveTimer.current = timer;
     return () => clearTimeout(timer);
@@ -155,6 +145,15 @@ export default function SearchScreen() {
                 // Typing starts a new search, so the series gives way to it.
                 if (series && text) clearSeries();
                 setQuery(text);
+                // Clearing the box goes back to the start, rather than leaving the last results under an empty field.
+                if (!text.trim()) {
+                  inflight.current?.abort();
+                  inflight.current = null;
+                  setResults([]);
+                  setLoading(false);
+                  setSearched(false);
+                  setError(null);
+                }
               }}
               onSubmitEditing={submit}
               // The field draws the focus ring, so the input's own outline is turned off.
