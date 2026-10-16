@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, router, useNavigation } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Easing, Pressable, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { FriendActivityBanner } from '../../components/FriendActivityBanner';
 import { PhoneTabBar } from '../../components/nav/PhoneTabBar';
@@ -59,6 +60,7 @@ const EXTRA_SCREENS = [
 export default function TabsLayout() {
   const layout = useNavLayout();
   const wide = layout !== 'phone';
+  const reduceMotion = useReducedMotion();
   // The friend news banner floats just above the phone tab bar, so it needs the bar's height.
   const [barHeight, setBarHeight] = useState(0);
 
@@ -81,6 +83,13 @@ export default function TabsLayout() {
           headerTitleStyle: { fontFamily: serif, fontSize: wide ? 24 : 20, fontWeight: '600', color: colors.text },
           headerShadowVisible: !wide,
           sceneStyle: { backgroundColor: colors.background },
+          // Cross-fade between pages (and back from Settings, Statistics or Profile) instead of a jump cut.
+          ...(reduceMotion
+            ? { animation: 'none' }
+            : {
+                animation: 'fade',
+                transitionSpec: { animation: 'timing', config: { duration: 200, easing: Easing.out(Easing.quad) } },
+              }),
         }}
       >
         {NAV_ITEMS.filter((item) => item.name !== 'stats').map((item) => (
