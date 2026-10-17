@@ -1,0 +1,176 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
+import { SignInPrompt } from '../../components/SignInPrompt';
+import { Cover } from '../../components/club/BookPicker';
+import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
+import { createClub, joinClub, listMyClubs, MAX_CLUB_NAME, readingProgress, removeFromClub, type MyClub } from '../../lib/clubs';
+import { profileName } from '../../lib/profile';
+
+const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
+
+export default function ClubsScreen() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const wide = useIsWide();
+  const [rows, setRows] = useState<MyClub[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [name, setName] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    try {
+      setRows(await listMyClubs(userId));
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoaded(true);
+    }
+  }, [userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  if (!session || !userId) return <SignInPrompt what="your book clubs" title="Book clubs" />;
+
+  const create = async () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setCreating(true);
+    try {
+      const club = await createClub(trimmed);
+      setName('');
+      setError(null);
+      openClub(club.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const run = (fn: () => Promise<void>) => () =>
+    fn()
+      .then(load)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+
+  const invites = rows.filter((r) => r.status === 'invited');
+  const clubs = rows.filter((r) => r.status === 'joined');
+
+  return (
+    <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
+      <PageHeader title="Book clubs" subtitle="Read a book together with friends, and vote on what's next." />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      {invites.length > 0 && <Text style={styles.section}>Invitations</Text>}
+      {invites.map(({ club }) => (
+        <View key={club.id} style={[ui.card, styles.invite]}>
+          <Pressable style={styles.inviteText} onPress={() => openClub(club.id)} accessibilityRole="link">
+            <Text style={styles.name}>{club.name}</Text>
+            <Text style={ui.subtitle}>
+              {profileName(club.owner)} invited you{club.book_title ? ` · Reading ${club.book_title}` : ''}
+            </Text>
+          </Pressable>
+          <View style={styles.inviteButtons}>
+            <Button title="Join" onPress={run(() => joinClub(club.id, userId))} />
+            <Button title="Decline" variant="secondary" onPress={run(() => removeFromClub(club.id, userId))} />
+          </View>
+        </View>
+      ))}
+
+      <Text style={styles.section}>Your clubs</Text>
+      {loaded && clubs.length === 0 ? (
+        <EmptyState
+          icon="chatbubbles-outline"
+          title="No book clubs yet"
+          text="Start one below, then invite friends and choose a book to read together."
+        />
+      ) : null}
+      <View style={wide ? styles.grid : styles.list}>
+        {clubs.map(({ club }) => {
+          const progress = readingProgress(club);
+          return (
+            <Pressable
+              key={club.id}
+              onPress={() => openClub(club.id)}
+              accessibilityRole="link"
+              accessibilityLabel={club.name}
+              style={({ pressed }) => [ui.card, styles.club, wide && styles.clubWide, pressed && { opacity: 0.7 }]}
+            >
+              {club.book_title ? (
+                <Cover url={club.book_cover_url} title={club.book_title} />
+              ) : (
+                <View style={styles.noBook}>
+                  <Ionicons name="book-outline" size={20} color={colors.muted} />
+                </View>
+              )}
+              <View style={styles.clubText}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {club.name}
+                </Text>
+                <Text style={ui.subtitle} numberOfLines={1}>
+                  {club.book_title ?? 'No book chosen yet'}
+                </Text>
+                {progress ? <Text style={styles.progress}>{progress.label}</Text> : null}
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={[ui.card, styles.create]}>
+        <Text style={[styles.section, { marginTop: 0 }]}>Start a book club</Text>
+        <TextInput
+          style={ui.input}
+          value={name}
+          onChangeText={setName}
+          onSubmitEditing={create}
+          placeholder="Club name, like Tuesday Readers"
+          placeholderTextColor={colors.muted}
+          maxLength={MAX_CLUB_NAME}
+          returnKeyType="done"
+          accessibilityLabel="Club name"
+        />
+        <Button title="Create club" onPress={create} disabled={!name.trim()} loading={creating} />
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  wideContent: { paddingBottom: 48, gap: 12 },
+  section: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 8 },
+  error: { color: colors.danger },
+  invite: { gap: 10 },
+  inviteText: { gap: 2 },
+  inviteButtons: { flexDirection: 'row', gap: 8 },
+  name: { fontSize: 16, fontWeight: '700', color: colors.text },
+  list: { gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  club: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  clubWide: { flexBasis: 360, flexGrow: 1 },
+  clubText: { flex: 1, gap: 2 },
+  progress: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  noBook: {
+    width: 36,
+    height: 54,
+    borderRadius: 3,
+    backgroundColor: colors.tint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  create: { gap: 10, marginTop: 8 },
+});

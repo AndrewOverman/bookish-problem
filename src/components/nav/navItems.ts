@@ -6,14 +6,16 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export type NavItem = {
   /** Route name inside src/app/(tabs). */
-  name: 'index' | 'search' | 'scan' | 'wishlist' | 'friends' | 'stats';
+  name: 'index' | 'search' | 'scan' | 'wishlist' | 'friends' | 'clubs' | 'stats';
   title: string;
+  /** A shorter label for the phone tab bar, where six tabs share the width. */
+  shortTitle?: string;
   icon: IconName;
   activeIcon: IconName;
   /** Only offered on phone-sized layouts, where there's a camera to point at a book. */
   phoneOnly?: boolean;
   /**
-   * Only listed in the web sidebar. The phone bar stays at five tabs so Scan keeps the middle;
+   * Only listed in the web sidebar, to keep the phone bar from getting crowded;
    * phones open it from a button on the Library header instead.
    */
   wideOnly?: boolean;
@@ -25,6 +27,7 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'scan', title: 'Scan', icon: 'barcode-outline', activeIcon: 'barcode', phoneOnly: true },
   { name: 'wishlist', title: 'Wishlist', icon: 'heart-outline', activeIcon: 'heart' },
   { name: 'friends', title: 'Friends', icon: 'people-outline', activeIcon: 'people' },
+  { name: 'clubs', title: 'Book clubs', shortTitle: 'Clubs', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
   { name: 'stats', title: 'Statistics', icon: 'stats-chart-outline', activeIcon: 'stats-chart', wideOnly: true },
 ];
 

@@ -9,7 +9,7 @@ import { useTabPress } from './useTabPress';
 const SCAN_SIZE = 58;
 
 /**
- * Bottom bar for phones: four tabs with a raised Scan button in the middle,
+ * Bottom bar for phones: the tabs with a raised Scan button among them,
  * since scanning a barcode is the quickest way to add a book.
  */
 export function PhoneTabBar({ state, navigation, insets }: BottomTabBarProps) {
@@ -45,7 +45,7 @@ function Tab({ item, focused, onPress }: TabProps) {
         <Ionicons name={focused ? item.activeIcon : item.icon} size={22} color={color} />
       </View>
       <Text style={[styles.label, { color }, focused && styles.labelActive]} numberOfLines={1}>
-        {item.title}
+        {item.shortTitle ?? item.title}
       </Text>
     </Pressable>
   );
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     }),
   },
   tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48 },
-  pill: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: '100%', maxWidth: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.tint },
   label: { fontSize: 11, fontWeight: '500' },
   labelActive: { fontWeight: '700' },

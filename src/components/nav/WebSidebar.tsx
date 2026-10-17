@@ -23,14 +23,15 @@ const hrefFor = (name: string) => HREFS[name] ?? `/${name}`;
 
 /**
  * The sidebar entry a page belongs to, so it stays lit on pages opened from it: a friend's
- * library under Friends, a book's editions under Search. A book page belongs to none.
+ * library under Friends, a book's editions under Search, a club under Book clubs. A book page belongs to none.
  */
 export function sidebarEntryFor(pathname: string): string | undefined {
   const first = pathname.split('/').filter(Boolean)[0];
   if (!first) return 'index';
   if (first === 'friend') return 'friends';
   if (first === 'work') return 'search';
-  if (['search', 'wishlist', 'friends', 'stats', 'settings', 'profile'].includes(first)) return first;
+  if (first === 'club') return 'clubs';
+  if (['search', 'wishlist', 'friends', 'clubs', 'stats', 'settings', 'profile'].includes(first)) return first;
   return undefined;
 }
 

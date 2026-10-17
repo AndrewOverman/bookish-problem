@@ -15,9 +15,16 @@ const setWidth = (width: number) =>
 
 describe('NAV_ITEMS', () => {
   it('lists the tabs in order, with Scan only on phones and Statistics only in the sidebar', () => {
-    expect(NAV_ITEMS.map((i) => i.name)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends', 'stats']);
+    expect(NAV_ITEMS.map((i) => i.name)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends', 'clubs', 'stats']);
     expect(NAV_ITEMS.filter((i) => i.phoneOnly).map((i) => i.name)).toEqual(['scan']);
     expect(NAV_ITEMS.filter((i) => i.wideOnly).map((i) => i.name)).toEqual(['stats']);
+  });
+
+  it('lists Book clubs in both menus, with a shorter label on the phone bar', () => {
+    const clubs = NAV_ITEMS.find((i) => i.name === 'clubs');
+    expect(clubs).toMatchObject({ title: 'Book clubs', shortTitle: 'Clubs' });
+    expect(clubs?.phoneOnly).toBeFalsy();
+    expect(clubs?.wideOnly).toBeFalsy();
   });
 
   it('gives every tab a title and both icons', () => {
@@ -35,7 +42,7 @@ describe('phoneTabFor', () => {
   });
 
   it('leaves every other tab as it is', () => {
-    expect(['index', 'search', 'scan', 'wishlist', 'friends'].map(phoneTabFor)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends']);
+    expect(['index', 'search', 'scan', 'wishlist', 'friends', 'clubs'].map(phoneTabFor)).toEqual(['index', 'search', 'scan', 'wishlist', 'friends', 'clubs']);
   });
 });
 
@@ -46,6 +53,8 @@ describe('sidebarEntryFor', () => {
     ['/work/OL1W', 'search'],
     ['/friends', 'friends'],
     ['/friend/u2', 'friends'],
+    ['/clubs', 'clubs'],
+    ['/club/c1', 'clubs'],
     ['/settings', 'settings'],
     ['/profile', 'profile'],
     ['/stats', 'stats'],
