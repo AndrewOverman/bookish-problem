@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../lib/auth';
+import { useClubAlerts } from '../../lib/clubAlerts';
 import { profileName, useMyProfile } from '../../lib/profile';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Avatar } from '../Avatar';
@@ -23,14 +24,15 @@ const hrefFor = (name: string) => HREFS[name] ?? `/${name}`;
 
 /**
  * The sidebar entry a page belongs to, so it stays lit on pages opened from it: a friend's
- * library under Friends, a book's editions under Search. A book page belongs to none.
+ * library under Friends, a book's editions under Search, a club under Book clubs. A book page belongs to none.
  */
 export function sidebarEntryFor(pathname: string): string | undefined {
   const first = pathname.split('/').filter(Boolean)[0];
   if (!first) return 'index';
   if (first === 'friend') return 'friends';
   if (first === 'work') return 'search';
-  if (['search', 'wishlist', 'friends', 'stats', 'settings', 'profile'].includes(first)) return first;
+  if (first === 'club') return 'clubs';
+  if (['search', 'wishlist', 'friends', 'clubs', 'stats', 'settings', 'profile'].includes(first)) return first;
   return undefined;
 }
 
@@ -42,6 +44,7 @@ export function sidebarEntryFor(pathname: string): string | undefined {
 export function WebSidebar({ compact }: Props) {
   const focusedName = sidebarEntryFor(usePathname());
   const press = (name: string) => router.navigate(hrefFor(name) as never);
+  const alerts = useClubAlerts(useAuth().session?.user.id, { poll: true }).length;
 
   return (
     <View style={[styles.panel, compact ? styles.panelCompact : styles.panelFull]} role="navigation">
@@ -60,6 +63,7 @@ export function WebSidebar({ compact }: Props) {
               label={item.title}
               compact={compact}
               focused={focused}
+              badge={item.name === 'clubs' ? alerts : 0}
               onPress={() => press(item.name)}
             />
           );
@@ -76,10 +80,12 @@ type ButtonProps = {
   label: string;
   compact: boolean;
   focused?: boolean;
+  /** A count of things waiting, e.g. book club invitations. */
+  badge?: number;
   onPress: () => void;
 };
 
-function SidebarButton({ icon, label, compact, focused = false, onPress }: ButtonProps) {
+function SidebarButton({ icon, label, compact, focused = false, badge = 0, onPress }: ButtonProps) {
   const [hovered, setHovered] = useState(false);
   return (
     <Pressable
@@ -88,7 +94,7 @@ function SidebarButton({ icon, label, compact, focused = false, onPress }: Butto
       onHoverOut={() => setHovered(false)}
       accessibilityRole="link"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={label}
+      accessibilityLabel={badge ? `${label}, ${badge} new` : label}
       style={[
         styles.item,
         compact && styles.itemCompact,
@@ -99,6 +105,11 @@ function SidebarButton({ icon, label, compact, focused = false, onPress }: Butto
       {focused && <View style={styles.accent} />}
       <Ionicons name={icon} size={20} color={focused ? colors.brass : colors.paper} style={!focused && styles.dim} />
       {!compact && <Text style={[styles.itemText, focused && styles.itemTextActive]}>{label}</Text>}
+      {badge ? (
+        <View style={[styles.badge, compact && styles.badgeCompact]} testID="nav-badge">
+          <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -215,6 +226,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brass,
   },
   dim: { opacity: 0.75 },
+  badge: {
+    marginLeft: 'auto',
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    backgroundColor: colors.brass,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeCompact: { position: 'absolute', top: 4, right: 8, minWidth: 16, height: 16, paddingHorizontal: 4 },
+  badgeText: { color: colors.ink, fontSize: 11, fontWeight: '800' },
   itemText: { fontSize: 15, fontWeight: '500', color: colors.paper, opacity: 0.8 },
   itemTextActive: { opacity: 1, fontWeight: '700' },
   footer: {

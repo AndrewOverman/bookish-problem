@@ -2,6 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useAuth } from '../../lib/auth';
+import { useClubAlerts } from '../../lib/clubAlerts';
 import { colors } from '../theme';
 import { NAV_ITEMS, phoneTabFor, type NavItem } from './navItems';
 import { useTabPress } from './useTabPress';
@@ -9,12 +11,13 @@ import { useTabPress } from './useTabPress';
 const SCAN_SIZE = 58;
 
 /**
- * Bottom bar for phones: four tabs with a raised Scan button in the middle,
+ * Bottom bar for phones: the tabs with a raised Scan button among them,
  * since scanning a barcode is the quickest way to add a book.
  */
 export function PhoneTabBar({ state, navigation, insets }: BottomTabBarProps) {
   const { focusedName: screen, press } = useTabPress({ state, navigation });
   const focusedName = phoneTabFor(screen);
+  const alerts = useClubAlerts(useAuth().session?.user.id, { poll: true }).length;
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
@@ -22,32 +25,48 @@ export function PhoneTabBar({ state, navigation, insets }: BottomTabBarProps) {
         item.name === 'scan' ? (
           <ScanButton key={item.name} item={item} focused={focusedName === item.name} onPress={() => press(item.name)} />
         ) : (
-          <Tab key={item.name} item={item} focused={focusedName === item.name} onPress={() => press(item.name)} />
+          <Tab
+            key={item.name}
+            item={item}
+            focused={focusedName === item.name}
+            badge={item.name === 'clubs' ? alerts : 0}
+            onPress={() => press(item.name)}
+          />
         ),
       )}
     </View>
   );
 }
 
-type TabProps = { item: NavItem; focused: boolean; onPress: () => void };
+type TabProps = { item: NavItem; focused: boolean; onPress: () => void; badge?: number };
 
-function Tab({ item, focused, onPress }: TabProps) {
+function Tab({ item, focused, onPress, badge = 0 }: TabProps) {
   const color = focused ? colors.primary : colors.muted;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={item.title}
+      accessibilityLabel={badge ? `${item.title}, ${badge} new` : item.title}
       style={styles.tab}
     >
       <View style={[styles.pill, focused && styles.pillActive]}>
         <Ionicons name={focused ? item.activeIcon : item.icon} size={22} color={color} />
+        {badge ? <NavBadge count={badge} /> : null}
       </View>
       <Text style={[styles.label, { color }, focused && styles.labelActive]} numberOfLines={1}>
-        {item.title}
+        {item.shortTitle ?? item.title}
       </Text>
     </Pressable>
+  );
+}
+
+/** A small count on a tab, such as book club invitations and polls waiting for a vote. */
+export function NavBadge({ count }: { count: number }) {
+  return (
+    <View style={styles.badge} testID="nav-badge">
+      <Text style={styles.badgeText}>{count > 9 ? '9+' : count}</Text>
+    </View>
   );
 }
 
@@ -95,9 +114,22 @@ const styles = StyleSheet.create({
     }),
   },
   tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48 },
-  pill: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: '100%', maxWidth: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.tint },
   label: { fontSize: 11, fontWeight: '500' },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: '18%',
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: colors.primaryText, fontSize: 10, fontWeight: '800' },
   labelActive: { fontWeight: '700' },
   scan: {
     width: SCAN_SIZE,
