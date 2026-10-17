@@ -10,7 +10,17 @@ import { Cover } from '../../components/club/BookPicker';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
-import { createClub, joinClub, listMyClubs, MAX_CLUB_NAME, readingProgress, removeFromClub, type MyClub } from '../../lib/clubs';
+import { refreshClubAlerts, useClubAlerts } from '../../lib/clubAlerts';
+import {
+  createClub,
+  joinClub,
+  listMyClubs,
+  MAX_CLUB_NAME,
+  pollClosingLabel,
+  readingProgress,
+  removeFromClub,
+  type MyClub,
+} from '../../lib/clubs';
 import { profileName } from '../../lib/profile';
 
 const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
@@ -24,12 +34,14 @@ export default function ClubsScreen() {
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pollAlerts = useClubAlerts(userId).filter((a) => a.kind === 'poll');
 
   const load = useCallback(async () => {
     if (!userId) return;
     try {
       setRows(await listMyClubs(userId));
       setError(null);
+      refreshClubAlerts(userId);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -73,6 +85,29 @@ export default function ClubsScreen() {
     <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
       <PageHeader title="Book clubs" subtitle="Read a book together with friends, and vote on what's next." />
       {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      {pollAlerts.length > 0 && <Text style={styles.section}>Waiting for your vote</Text>}
+      {pollAlerts.map((alert) =>
+        alert.kind === 'poll' ? (
+          <Pressable
+            key={alert.pollId}
+            onPress={() => openClub(alert.clubId)}
+            accessibilityRole="link"
+            style={({ pressed }) => [ui.card, styles.alert, pressed && { opacity: 0.7 }]}
+          >
+            <Ionicons name="time-outline" size={20} color={colors.primary} />
+            <View style={styles.clubText}>
+              <Text style={styles.name} numberOfLines={1}>
+                {alert.question}
+              </Text>
+              <Text style={ui.subtitle} numberOfLines={1}>
+                {alert.clubName} · {pollClosingLabel({ closes_at: alert.closesAt })}
+              </Text>
+            </View>
+            <Text style={styles.vote}>Vote ›</Text>
+          </Pressable>
+        ) : null,
+      )}
 
       {invites.length > 0 && <Text style={styles.section}>Invitations</Text>}
       {invites.map(({ club }) => (
@@ -164,6 +199,8 @@ const styles = StyleSheet.create({
   clubWide: { flexBasis: 360, flexGrow: 1 },
   clubText: { flex: 1, gap: 2 },
   progress: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  alert: { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.brass, backgroundColor: colors.tint },
+  vote: { color: colors.primary, fontWeight: '700', fontSize: 15 },
   noBook: {
     width: 36,
     height: 54,

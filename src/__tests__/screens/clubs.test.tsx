@@ -5,7 +5,16 @@ import ClubsScreen from '../../app/(tabs)/clubs';
 import ClubScreen from '../../app/club/[id]';
 import { searchWorks } from '../../lib/bookApi';
 import {
+  addClubBookToLibrary,
+  addPost,
   castVote,
+  getClubAlerts,
+  listPastBooks,
+  listProgress,
+  listRatings,
+  rateClubBook,
+  setMeeting,
+  setProgress,
   createClub,
   createPoll,
   getClub,
@@ -49,6 +58,18 @@ jest.mock('../../lib/clubs', () => ({
   endPoll: jest.fn(async () => {}),
   deletePoll: jest.fn(async () => {}),
   deleteClub: jest.fn(async () => {}),
+  listPosts: jest.fn(async () => []),
+  listProgress: jest.fn(async () => []),
+  listRatings: jest.fn(async () => []),
+  listPastBooks: jest.fn(async () => []),
+  addPost: jest.fn(async () => {}),
+  deletePost: jest.fn(async () => {}),
+  setProgress: jest.fn(async () => {}),
+  rateClubBook: jest.fn(async () => {}),
+  setMeeting: jest.fn(async () => {}),
+  setAutoAdd: jest.fn(async () => {}),
+  addClubBookToLibrary: jest.fn(async () => false),
+  getClubAlerts: jest.fn(async () => []),
 }));
 
 const me = { id: 'me', username: 'me', display_name: 'Me', avatar_url: null };
@@ -68,6 +89,16 @@ const club = {
   created_at: '2026-10-17T00:00:00Z',
 };
 
+const reading = {
+  ...club,
+  book_work_key: 'OL1W',
+  book_title: 'Dune',
+  book_authors: ['Frank Herbert'],
+  reading_starts: '2026-10-01',
+  reading_ends: '2099-12-31',
+  book_round: 'r1',
+};
+
 const work = (key: string, title: string): Work => ({ key, title, authors: ['Someone'], firstPublishYear: 2000, editionCount: 1, coverUrl: null });
 
 beforeEach(() => {
@@ -75,7 +106,7 @@ beforeEach(() => {
   (listMyClubs as jest.Mock).mockResolvedValue([]);
   (getClub as jest.Mock).mockResolvedValue(club);
   (listMembers as jest.Mock).mockResolvedValue([
-    { user_id: 'me', status: 'joined', profile: me },
+    { user_id: 'me', status: 'joined', auto_add: true, added_round: null, profile: me },
     { user_id: 'u2', status: 'invited', profile: sam },
   ]);
   (listPolls as jest.Mock).mockResolvedValue([]);
@@ -172,8 +203,8 @@ describe('club page', () => {
   it('lets members vote, and shows the counts', async () => {
     (getClub as jest.Mock).mockResolvedValue({ ...club, owner_id: 'u2' });
     (listMembers as jest.Mock).mockResolvedValue([
-      { user_id: 'u2', status: 'joined', profile: sam },
-      { user_id: 'me', status: 'joined', profile: me },
+      { user_id: 'u2', status: 'joined', auto_add: true, added_round: null, profile: sam },
+      { user_id: 'me', status: 'joined', auto_add: true, added_round: null, profile: me },
     ]);
     (listPolls as jest.Mock).mockResolvedValue([
       {
@@ -203,7 +234,7 @@ describe('club page', () => {
   it('shows an invitation to join instead of the polls', async () => {
     (getClub as jest.Mock).mockResolvedValue({ ...club, owner_id: 'u2' });
     (listMembers as jest.Mock).mockResolvedValue([
-      { user_id: 'u2', status: 'joined', profile: sam },
+      { user_id: 'u2', status: 'joined', auto_add: true, added_round: null, profile: sam },
       { user_id: 'me', status: 'invited', profile: me },
     ]);
     await render(<ClubScreen />);
@@ -212,5 +243,79 @@ describe('club page', () => {
     expect(screen.queryByText('Polls')).toBeNull();
     await fireEvent.press(screen.getByText('Join'));
     expect(joinClub).toHaveBeenCalledWith('c1', 'me');
+  });
+});
+
+describe('club extras', () => {
+  it('lets members post in the discussion about the current book', async () => {
+    (getClub as jest.Mock).mockResolvedValue(reading);
+    await render(<ClubScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('New post'), '  Loving the sandworms ');
+    await fireEvent.press(screen.getByLabelText('Post'));
+    expect(addPost).toHaveBeenCalledWith('c1', 'r1', 'Loving the sandworms');
+  });
+
+  it('checks in progress and shows each member’s', async () => {
+    (getClub as jest.Mock).mockResolvedValue(reading);
+    (listProgress as jest.Mock).mockResolvedValue([{ user_id: 'me', percent: 40, updated_at: '' }]);
+    await render(<ClubScreen />);
+    expect(await screen.findByLabelText('40% read')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Finished the book'));
+    expect(setProgress).toHaveBeenCalledWith('c1', 100);
+    await fireEvent.changeText(screen.getByLabelText('Percent read'), '62');
+    await fireEvent.press(screen.getByLabelText('Save percent'));
+    expect(setProgress).toHaveBeenCalledWith('c1', 62);
+  });
+
+  it('asks for a rating once the reading window is over, and shows past books', async () => {
+    (getClub as jest.Mock).mockResolvedValue({ ...reading, reading_ends: '2026-10-02' });
+    (listRatings as jest.Mock).mockResolvedValue([
+      { book_round: 'r0', user_id: 'me', rating: 4 },
+      { book_round: 'r0', user_id: 'u2', rating: 5 },
+    ]);
+    (listPastBooks as jest.Mock).mockResolvedValue([
+      { book_round: 'r0', book_work_key: 'OL9W', book_title: 'Emma', book_authors: [], book_cover_url: null, reading_starts: '2026-09-01', reading_ends: '2026-09-30' },
+    ]);
+    await render(<ClubScreen />);
+    expect(await screen.findByText('Reading’s over. How was it?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('4 stars'));
+    expect(rateClubBook).toHaveBeenCalledWith('c1', 4);
+    expect(screen.getByText('Books we’ve read')).toBeOnTheScreen();
+    expect(screen.getByText('4.5 from 2 members')).toBeOnTheScreen();
+  });
+
+  it('hides rating while the book is still being read', async () => {
+    (getClub as jest.Mock).mockResolvedValue(reading);
+    await render(<ClubScreen />);
+    await screen.findByText('Discussion');
+    expect(screen.queryByText('Reading’s over. How was it?')).toBeNull();
+  });
+
+  it('lets the owner set when and where to meet', async () => {
+    (getClub as jest.Mock).mockResolvedValue(reading);
+    await render(<ClubScreen />);
+    await fireEvent.press(await screen.findByText('Set meeting'));
+    await fireEvent.changeText(screen.getByLabelText('Meeting date'), '2026-11-21');
+    await fireEvent.changeText(screen.getByLabelText('Meeting time'), '7:30 pm');
+    await fireEvent.changeText(screen.getByLabelText('Meeting place'), 'Joe’s Café');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(setMeeting).toHaveBeenCalledWith('c1', new Date(2026, 10, 21, 19, 30), 'Joe’s Café');
+  });
+
+  it('says when the club book was added to the library', async () => {
+    (getClub as jest.Mock).mockResolvedValue(reading);
+    (addClubBookToLibrary as jest.Mock).mockResolvedValueOnce(true);
+    await render(<ClubScreen />);
+    expect(await screen.findByText('Added Dune to your library as Want to read.')).toBeOnTheScreen();
+  });
+
+  it('lists polls waiting for a vote on the Book clubs page', async () => {
+    (getClubAlerts as jest.Mock).mockResolvedValue([
+      { kind: 'poll', clubId: 'c1', clubName: 'Tuesday readers', pollId: 'p1', question: 'Next?', closesAt: new Date(Date.now() + 3_600_000).toISOString() },
+    ]);
+    await render(<ClubsScreen />);
+    expect(await screen.findByText('Waiting for your vote')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Vote ›'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/club/[id]', params: { id: 'c1' } });
   });
 });

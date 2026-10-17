@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
@@ -9,33 +9,56 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { Cover } from '../../components/club/BookPicker';
+import { CheckIn } from '../../components/club/CheckIn';
 import { ClubBookSheet } from '../../components/club/ClubBookSheet';
+import { Discussion } from '../../components/club/Discussion';
+import { MeetingSheet } from '../../components/club/MeetingSheet';
 import { PollCard } from '../../components/club/PollCard';
 import { PollSheet } from '../../components/club/PollSheet';
+import { AverageRating, StarRating } from '../../components/club/StarRating';
 import { pageStyle, useIsWide } from '../../components/layout';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import { refreshClubAlerts } from '../../lib/clubAlerts';
 import {
+  addClubBookToLibrary,
+  addPost,
+  averageRating,
   castVote,
   clubBook,
   createPoll,
   deleteClub,
   deletePoll,
+  deletePost,
   endPoll,
   getClub,
   inviteToClub,
+  isReadingOver,
   joinClub,
   listMembers,
+  listPastBooks,
   listPolls,
+  listPosts,
+  listProgress,
+  listRatings,
+  meetingLabel,
   parseIsoDate,
+  rateClubBook,
   readingProgress,
   removeFromClub,
+  setAutoAdd,
   setClubBook,
+  setMeeting,
+  setProgress,
   shortDate,
   type Club,
   type ClubBook,
   type ClubMember,
+  type PastBook,
   type Poll,
+  type Post,
+  type Progress,
+  type Rating,
 } from '../../lib/clubs';
 import { listFriendships } from '../../lib/friends';
 import { profileName } from '../../lib/profile';
@@ -45,7 +68,8 @@ type Confirm =
   | { kind: 'remove'; member: ClubMember }
   | { kind: 'leave' }
   | { kind: 'delete' }
-  | { kind: 'deletePoll'; poll: Poll };
+  | { kind: 'deletePoll'; poll: Poll }
+  | { kind: 'deletePost'; post: Post };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -57,6 +81,12 @@ export default function ClubScreen() {
   const [club, setClub] = useState<Club | null>(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [polls, setPolls] = useState<Poll[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [checkIns, setProgressRows] = useState<Progress[]>([]);
+  const [ratings, setRatings] = useState<Rating[]>([]);
+  const [pastBooks, setPastBooks] = useState<PastBook[]>([]);
+  const [meetingSheet, setMeetingSheet] = useState(false);
+  const [addedNote, setAddedNote] = useState<string | null>(null);
   const [friends, setFriends] = useState<Profile[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +104,29 @@ export default function ClubScreen() {
       setClub(found);
       setMembers(people);
       const me = people.find((m) => m.user_id === userId);
-      // Polls are for members; an invitation shows the club and who's in it.
-      setPolls(me?.status === 'joined' ? await listPolls(id) : []);
+      // Polls, the discussion and the rest are for members; an invitation shows the club and who's in it.
+      const joined = me?.status === 'joined';
+      const round = found?.book_round;
+      const [pollRows, postRows, progressRows, ratingRows, pastRows] = joined
+        ? await Promise.all([
+            listPolls(id),
+            round ? listPosts(id, round) : [],
+            round ? listProgress(id, round) : [],
+            listRatings(id),
+            listPastBooks(id),
+          ])
+        : [[], [], [], [], []];
+      setPolls(pollRows);
+      setPosts(postRows);
+      setProgressRows(progressRows);
+      setRatings(ratingRows);
+      setPastBooks(pastRows);
+      // Puts a new club book on the member's library as Want to read, once, without holding up the page.
+      if (found && me && joined) {
+        addClubBookToLibrary(found, me)
+          .then((added) => added && setAddedNote(found.book_title))
+          .catch(() => {});
+      }
       if (found?.owner_id === userId) {
         const rows = await listFriendships(userId);
         setFriends(rows.filter((r) => r.status === 'accepted').map((r) => r.friend));
@@ -116,10 +167,14 @@ export default function ClubScreen() {
   const progress = readingProgress(club);
   const memberIds = new Set(members.map((m) => m.user_id));
   const invitable = friends.filter((f) => !memberIds.has(f.id));
+  const percentOf = new Map(checkIns.map((p) => [p.user_id, p.percent]));
+  const readingOver = isReadingOver(club);
+  const myRating = ratings.find((r) => r.book_round === club.book_round && r.user_id === userId)?.rating ?? 0;
 
   const run = (fn: () => Promise<unknown>) =>
     fn()
       .then(load)
+      .then(() => refreshClubAlerts(userId))
       .catch((e) => setError(message(e)));
 
   const confirmed = async () => {
@@ -131,6 +186,7 @@ export default function ClubScreen() {
       if (confirm.kind === 'leave') await removeFromClub(club.id, userId);
       if (confirm.kind === 'delete') await deleteClub(club.id);
       if (confirm.kind === 'deletePoll') await deletePoll(confirm.poll.id);
+      if (confirm.kind === 'deletePost') await deletePost(confirm.post.id);
       setConfirm(null);
       if (confirm.kind === 'leave' || confirm.kind === 'delete') router.navigate('/clubs');
       else await load();
@@ -162,6 +218,8 @@ export default function ClubScreen() {
         };
       case 'deletePoll':
         return { title: 'Delete this poll?', message: 'Its votes are deleted too.', confirmLabel: 'Delete poll' };
+      case 'deletePost':
+        return { title: 'Delete this post?', message: 'It’s removed from the discussion for everyone.', confirmLabel: 'Delete' };
       default:
         return null;
     }
@@ -204,6 +262,45 @@ export default function ClubScreen() {
           {isOwner ? 'Choose a book and how long everyone has to read it.' : 'The owner hasn’t chosen a book yet.'}
         </Text>
       )}
+      {club.meeting_at || isOwner ? (
+        <View style={styles.meeting}>
+          <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+          <Text style={[ui.body, { flex: 1 }]}>
+            {club.meeting_at
+              ? `Meeting ${meetingLabel(club.meeting_at)}${club.meeting_place ? ` · ${club.meeting_place}` : ''}`
+              : 'No meeting set'}
+          </Text>
+          {isOwner ? (
+            <Pressable onPress={() => setMeetingSheet(true)} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.link}>{club.meeting_at ? 'Edit' : 'Set meeting'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {book && joined ? (
+        <CheckIn
+          percent={percentOf.get(userId) ?? null}
+          onSave={async (percent) => {
+            await setProgress(club.id, percent);
+            setProgressRows(await listProgress(club.id, club.book_round!));
+          }}
+        />
+      ) : null}
+      {book && joined && readingOver ? (
+        <View style={styles.rate}>
+          <Text style={styles.rateLabel}>{myRating ? 'Your rating' : 'Reading’s over. How was it?'}</Text>
+          <StarRating
+            value={myRating}
+            onRate={(n) =>
+              rateClubBook(club.id, n)
+                .then(async () => setRatings(await listRatings(club.id)))
+                .catch((e) => setError(message(e)))
+            }
+          />
+          <AverageRating rating={averageRating(ratings, club.book_round)} />
+        </View>
+      ) : null}
+      {addedNote ? <Text style={styles.note}>Added {addedNote} to your library as Want to read.</Text> : null}
       {isOwner ? (
         <Button
           title={book ? 'Change book' : 'Choose a book'}
@@ -213,6 +310,53 @@ export default function ClubScreen() {
       ) : null}
     </View>
   );
+
+  const discussionSection =
+    joined && book && club.book_round ? (
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Discussion</Text>
+        </View>
+        <Discussion
+          posts={posts}
+          userId={userId}
+          isOwner={isOwner}
+          onPost={async (body) => {
+            await addPost(club.id, club.book_round!, body);
+            setPosts(await listPosts(club.id, club.book_round!));
+          }}
+          onDelete={(post) => setConfirm({ kind: 'deletePost', post })}
+        />
+      </View>
+    ) : null;
+
+  const pastSection =
+    joined && pastBooks.length ? (
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Books we’ve read</Text>
+        </View>
+        {pastBooks.map((past) => (
+          <View key={past.book_round} style={styles.past}>
+            <Cover url={past.book_cover_url} title={past.book_title} />
+            <View style={styles.pastText}>
+              <Text style={styles.pastTitle} numberOfLines={2}>
+                {past.book_title}
+              </Text>
+              {past.book_authors.length ? (
+                <Text style={styles.pastMeta} numberOfLines={1}>
+                  {past.book_authors.join(', ')}
+                </Text>
+              ) : null}
+              {past.reading_ends ? (
+                <Text style={styles.pastMeta}>Finished {shortDate(parseIsoDate(past.reading_ends) ?? new Date())}</Text>
+              ) : null}
+              <AverageRating rating={averageRating(ratings, past.book_round)} />
+            </View>
+          </View>
+        ))}
+      </View>
+    ) : null;
 
   const pollSection = joined ? (
     <View style={styles.section}>
@@ -239,6 +383,7 @@ export default function ClubScreen() {
           onVote={async (optionId) => {
             await castVote(poll.id, optionId);
             setPolls(await listPolls(club.id));
+            refreshClubAlerts(userId);
           }}
           onUseWinner={(winner) => setBookSheet({ book: winner })}
           onEnd={() => run(() => endPoll(poll.id))}
@@ -284,6 +429,7 @@ export default function ClubScreen() {
           <Text style={[ui.body, { flex: 1 }]} numberOfLines={1}>
             {m.user_id === userId ? 'You' : profileName(m.profile)}
           </Text>
+          {book && m.status === 'joined' && percentOf.has(m.user_id) ? <MemberProgress percent={percentOf.get(m.user_id)!} /> : null}
           {m.user_id === club.owner_id ? <Text style={styles.tag}>Owner</Text> : null}
           {m.status === 'invited' ? <Text style={[styles.tag, styles.tagMuted]}>Invited</Text> : null}
           {isOwner && m.user_id !== userId ? (
@@ -298,6 +444,17 @@ export default function ClubScreen() {
           ) : null}
         </View>
       ))}
+      {joined && me ? (
+        <View style={styles.setting}>
+          <Text style={[ui.subtitle, { flex: 1 }]}>Add club books to my library as Want to read</Text>
+          <Switch
+            value={me.auto_add}
+            onValueChange={(on) => run(() => setAutoAdd(club.id, userId, on))}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            accessibilityLabel="Add club books to my library as Want to read"
+          />
+        </View>
+      ) : null}
     </View>
   );
 
@@ -320,6 +477,7 @@ export default function ClubScreen() {
                 variant="secondary"
                 onPress={() =>
                   removeFromClub(club.id, userId)
+                    .then(() => refreshClubAlerts(userId))
                     .then(() => router.navigate('/clubs'))
                     .catch((e) => setError(message(e)))
                 }
@@ -332,15 +490,21 @@ export default function ClubScreen() {
           <View style={styles.columns}>
             <View style={styles.main}>
               {bookCard}
+              {discussionSection}
               {pollSection}
             </View>
-            <View style={styles.aside}>{memberSection}</View>
+            <View style={styles.aside}>
+              {memberSection}
+              {pastSection}
+            </View>
           </View>
         ) : (
           <>
             {bookCard}
+            {discussionSection}
             {pollSection}
             {memberSection}
+            {pastSection}
           </>
         )}
 
@@ -361,6 +525,16 @@ export default function ClubScreen() {
         onClose={() => setBookSheet(null)}
         onSave={async (picked, starts, ends) => {
           await setClubBook(club.id, picked, starts, ends);
+          await load();
+        }}
+      />
+      <MeetingSheet
+        visible={meetingSheet}
+        meetingAt={club.meeting_at}
+        place={club.meeting_place}
+        onClose={() => setMeetingSheet(false)}
+        onSave={async (when, place) => {
+          await setMeeting(club.id, when, place);
           await load();
         }}
       />
@@ -389,6 +563,18 @@ export default function ClubScreen() {
   );
 }
 
+/** A member's latest check-in, as a short bar. */
+function MemberProgress({ percent }: { percent: number }) {
+  return (
+    <View style={styles.memberProgress} accessibilityLabel={`${percent}% read`}>
+      <View style={styles.memberTrack}>
+        <View style={[styles.fill, { width: `${percent}%` }]} />
+      </View>
+      <Text style={styles.memberPercent}>{percent === 100 ? 'Done' : `${percent}%`}</Text>
+    </View>
+  );
+}
+
 function ReadingDates({ club }: { club: Club }) {
   const starts = club.reading_starts ? parseIsoDate(club.reading_starts) : null;
   const ends = club.reading_ends ? parseIsoDate(club.reading_ends) : null;
@@ -408,7 +594,7 @@ const styles = StyleSheet.create({
   inviteBanner: { gap: 10, borderColor: colors.brass, backgroundColor: colors.tint },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 32 },
   main: { flex: 3, gap: 16 },
-  aside: { flex: 2 },
+  aside: { flex: 2, gap: 16 },
   bookCard: { gap: 12, padding: 16 },
   cardLabel: { fontSize: 12, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   book: { flexDirection: 'row', gap: 16 },
@@ -438,4 +624,16 @@ const styles = StyleSheet.create({
   },
   tagMuted: { color: colors.muted, backgroundColor: colors.border },
   danger: { marginTop: 24, alignSelf: 'flex-start' },
+  meeting: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  rate: { gap: 6 },
+  rateLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
+  note: { fontSize: 13, color: '#2E7D4F', fontWeight: '600' },
+  memberProgress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  memberTrack: { width: 60, height: 6, borderRadius: 3, backgroundColor: colors.tint, overflow: 'hidden' },
+  memberPercent: { fontSize: 12, fontWeight: '600', color: colors.muted, minWidth: 32 },
+  setting: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
+  past: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  pastText: { flex: 1, gap: 2 },
+  pastTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  pastMeta: { fontSize: 13, color: colors.muted },
 });

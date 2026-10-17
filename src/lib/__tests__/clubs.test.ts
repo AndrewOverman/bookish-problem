@@ -1,7 +1,14 @@
 import { createSupabaseMock } from '../../testing/supabaseMock';
 
+import { getEditions } from '../bookApi';
+import { addToShelf, getCopiesOfWorks } from '../collection';
 import {
+  addClubBookToLibrary,
+  averageRating,
   castVote,
+  getClubAlerts,
+  isReadingOver,
+  parseMeeting,
   clubBook,
   createClub,
   createPoll,
@@ -20,11 +27,17 @@ import {
   type Poll,
 } from '../clubs';
 
+jest.mock('../bookApi', () => ({ getEditions: jest.fn() }));
+jest.mock('../collection', () => ({ addToShelf: jest.fn(), getCopiesOfWorks: jest.fn() }));
+
 const mock = createSupabaseMock();
 // A getter, because jest.mock is hoisted above `mock`'s definition.
 jest.mock('../supabase', () => ({ get supabase() { return mock.client; }, isSupabaseConfigured: true }));
 
-beforeEach(() => mock.reset());
+beforeEach(() => {
+  mock.reset();
+  jest.clearAllMocks();
+});
 
 const options = [
   { id: 'o1', position: 0, work_key: 'OL1W', title: 'Emma', authors: ['Jane Austen'], cover_url: null },
@@ -180,5 +193,92 @@ describe('dates', () => {
     expect(readingProgress(club, new Date(2026, 9, 26))).toEqual({ label: 'Last day', fraction: 1 });
     expect(readingProgress(club, new Date(2026, 9, 27))).toEqual({ label: 'Ended Mon, Oct 26', fraction: 1 });
     expect(readingProgress({ reading_starts: null, reading_ends: null })).toBeNull();
+  });
+});
+
+describe('adding the club book to a member’s library', () => {
+  const club = { id: 'c1', book_round: 'r1', book_work_key: 'OL1W', book_authors: ['Frank Herbert'] } as never;
+  const member = { user_id: 'me', status: 'joined', auto_add: true, added_round: null } as never;
+  const edition = (year: string, name: string | null = null) => ({ title: 'Dune', published_date: year, edition_name: name, isbn13: year });
+
+  it('adds the oldest standard edition as Want to read, then remembers it did', async () => {
+    (getCopiesOfWorks as jest.Mock).mockResolvedValue([]);
+    (getEditions as jest.Mock).mockResolvedValue([edition('1990'), edition('1965'), edition('1960', 'Signed')]);
+    await expect(addClubBookToLibrary(club, member)).resolves.toBe(true);
+    expect(addToShelf).toHaveBeenCalledWith('me', expect.objectContaining({ published_date: '1965' }), 'library');
+    expect(mock.arg(mock.queries('book_club_members')[0], 'update')).toEqual({ added_round: 'r1' });
+  });
+
+  it('skips a book the member already has, but still remembers', async () => {
+    (getCopiesOfWorks as jest.Mock).mockResolvedValue([{ id: 'x' }]);
+    await expect(addClubBookToLibrary(club, member)).resolves.toBe(false);
+    expect(addToShelf).not.toHaveBeenCalled();
+    expect(mock.queries('book_club_members')).toHaveLength(1);
+  });
+
+  it('does nothing when turned off or already done', async () => {
+    await addClubBookToLibrary(club, { ...(member as object), auto_add: false } as never);
+    await addClubBookToLibrary(club, { ...(member as object), added_round: 'r1' } as never);
+    expect(getCopiesOfWorks).not.toHaveBeenCalled();
+  });
+
+  it('tries again later when no edition has complete details', async () => {
+    (getCopiesOfWorks as jest.Mock).mockResolvedValue([]);
+    (getEditions as jest.Mock).mockResolvedValue([]);
+    await expect(addClubBookToLibrary(club, member)).resolves.toBe(false);
+    expect(mock.queries('book_club_members')).toHaveLength(0);
+  });
+});
+
+describe('alerts', () => {
+  it('lists invitations and open polls closing soon that the user hasn’t voted in', async () => {
+    const sam = { id: 'u2', username: 'sam', display_name: 'Sam', avatar_url: null };
+    mock.respond('book_club_members', {
+      data: [
+        { status: 'invited', club: { id: 'c2', name: 'Poetry pals', owner: sam } },
+        { status: 'joined', club: { id: 'c1', name: 'Tuesday readers', owner: sam } },
+      ],
+    });
+    mock.respond('book_club_polls', {
+      data: [
+        { id: 'p1', club_id: 'c1', question: 'Next?', closes_at: '2026-10-18T00:00:00Z', votes: [{ user_id: 'u2' }] },
+        { id: 'p2', club_id: 'c1', question: 'Voted', closes_at: '2026-10-18T00:00:00Z', votes: [{ user_id: 'me' }] },
+      ],
+    });
+    const now = new Date('2026-10-17T00:00:00Z');
+    await expect(getClubAlerts('me', now)).resolves.toEqual([
+      { kind: 'invite', clubId: 'c2', clubName: 'Poetry pals', from: sam },
+      { kind: 'poll', clubId: 'c1', clubName: 'Tuesday readers', pollId: 'p1', question: 'Next?', closesAt: '2026-10-18T00:00:00Z' },
+    ]);
+    const polls = mock.queries('book_club_polls')[0];
+    expect(mock.arg(polls, 'in', 1)).toEqual(['c1']);
+    expect(mock.arg(polls, 'lte', 1)).toBe('2026-10-19T00:00:00.000Z');
+  });
+});
+
+describe('meetings and ratings', () => {
+  it('reads a meeting time in 24-hour or am/pm form', () => {
+    expect(parseMeeting('2026-11-21', '19:30')).toEqual(new Date(2026, 10, 21, 19, 30));
+    expect(parseMeeting('2026-11-21', '7:30 pm')).toEqual(new Date(2026, 10, 21, 19, 30));
+    expect(parseMeeting('2026-11-21', '12:15am')).toEqual(new Date(2026, 10, 21, 0, 15));
+    expect(parseMeeting('2026-11-21', '25:00')).toBeNull();
+    expect(parseMeeting('2026-11-31', '19:00')).toBeNull();
+  });
+
+  it('averages one book’s ratings', () => {
+    const ratings = [
+      { book_round: 'r1', user_id: 'a', rating: 4 },
+      { book_round: 'r1', user_id: 'b', rating: 5 },
+      { book_round: 'r1', user_id: 'c', rating: 4 },
+      { book_round: 'r0', user_id: 'a', rating: 1 },
+    ];
+    expect(averageRating(ratings, 'r1')).toEqual({ average: 4.3, count: 3 });
+    expect(averageRating(ratings, 'r2')).toBeNull();
+  });
+
+  it('opens rating on the last day of reading', () => {
+    expect(isReadingOver({ reading_ends: '2026-10-17' }, new Date(2026, 9, 17))).toBe(true);
+    expect(isReadingOver({ reading_ends: '2026-10-18' }, new Date(2026, 9, 17))).toBe(false);
+    expect(isReadingOver({ reading_ends: null })).toBe(false);
   });
 });
