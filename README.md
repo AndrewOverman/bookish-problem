@@ -21,14 +21,14 @@ The web build is an installable web app hosted on Netlify (`netlify.toml` has th
 
 1. On netlify.com, add a new site from the GitHub repository. Netlify reads `netlify.toml`, so there's nothing to fill in.
 2. Under Site configuration > Environment variables, add every `EXPO_PUBLIC_*` value from `.env.example`. Expo bakes them in at build time, so redeploy after changing one.
-3. Add your domain under Domain management. Netlify issues the HTTPS certificate, which the camera needs.
-4. In Supabase, add `https://<your domain>/**` to Authentication > URL Configuration > Redirect URLs.
+3. Rename the site (for example to `bookish-problem.netlify.app`) or add your own domain under Domain management. Either way Netlify serves it over HTTPS, which the camera needs.
+4. In Supabase, set Authentication > URL Configuration > Site URL to the site's address and add `https://<site address>/**` to Redirect URLs.
 
 Any HTTPS host that falls back to `index.html` for unknown paths works too.
 
 ## Install on a phone without the app stores
 
-Once the site is hosted:
+Once the site is hosted, nobody needs Expo Go:
 
 - **iPhone:** open the site in Safari, tap Share, then Add to Home Screen.
 - **Android:** open the site in Chrome and tap Install when it offers.
