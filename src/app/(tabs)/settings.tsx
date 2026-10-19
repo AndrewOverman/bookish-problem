@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 
 import { ShelfPreview } from '../../components/bookshelf/ShelfPreview';
 import { Button } from '../../components/Button';
-import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
@@ -25,6 +25,7 @@ export default function SettingsScreen() {
   const { display, setDisplay } = useShelfDisplay(session?.user.id);
   const [error, setError] = useState<string | null>(null);
   const wide = useIsWide();
+  const page = usePageStyle('narrow');
   const userId = session?.user.id;
   const [sharing, setSharing] = useState<boolean | null>(null);
 
@@ -59,7 +60,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={ui.screen}
-      contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
+      contentContainerStyle={wide ? [ui.content, page, styles.wideContent] : ui.content}
     >
       <PageHeader title="Settings" />
       {/* Wide screens open Profile from the sidebar instead. */}

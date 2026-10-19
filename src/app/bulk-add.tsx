@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Image, Platform, Pressable, StyleSheet, Te
 
 import { FINISHED_GREEN } from '../components/bookshelf/BookFaces';
 import { Button } from '../components/Button';
-import { pageStyle, useIsWide } from '../components/layout';
+import { DetailHeader, useDetailNav, useIsWide, usePageStyle } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
 import { colors, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
@@ -26,6 +26,10 @@ export default function BulkAddScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const wide = useIsWide();
+  const page = usePageStyle('regular');
+  // Opened from Search on computers and from Scan on phones.
+  const parent = wide ? ({ label: 'Search', href: '/search' } as const) : ({ label: 'Scan', href: '/scan' } as const);
+  useDetailNav(parent);
   const { items, adding, scan, remove, retry, addAll, clearAdded } = useBulkAdd(userId);
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
@@ -67,6 +71,7 @@ export default function BulkAddScreen() {
 
   const header = (
     <View style={styles.header}>
+      <DetailHeader title="Bulk add" parent={parent} />
       <Text style={ui.subtitle}>
         Scan books one after another with a Bluetooth or USB barcode scanner, or type their ISBNs. Each book is looked
         up and added to the list below. Nothing is saved until you add them.
@@ -152,7 +157,7 @@ export default function BulkAddScreen() {
   return (
     <FlatList
       style={ui.screen}
-      contentContainerStyle={[ui.content, wide && pageStyle('regular', true), wide && styles.wideContent]}
+      contentContainerStyle={[ui.content, wide && page, wide && styles.wideContent]}
       data={items}
       keyExtractor={(item) => item.isbn}
       ListHeaderComponent={header}
@@ -253,7 +258,7 @@ function ScannedRow({ item, onRemove, onRetry, disabled }: { item: BulkItem; onR
 }
 
 const styles = StyleSheet.create({
-  wideContent: { paddingTop: 32 },
+  wideContent: { paddingTop: 0 },
   header: { gap: 12, marginBottom: 4 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   focused: { borderColor: colors.primary },

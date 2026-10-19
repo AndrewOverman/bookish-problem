@@ -9,6 +9,7 @@ import { edition, userBook } from '../../testing/fixtures';
 jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
   router: { push: jest.fn(), back: jest.fn(), navigate: jest.fn() },
+  useNavigation: () => ({ setOptions: jest.fn(), canGoBack: () => true, goBack: jest.fn() }),
 }));
 jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
 jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));

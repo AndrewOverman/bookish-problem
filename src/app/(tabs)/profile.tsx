@@ -4,7 +4,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, V
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
-import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
@@ -31,6 +31,7 @@ export default function ProfileScreen() {
   const { session } = useAuth();
   const profile = useMyProfile(session?.user.id);
   const wide = useIsWide();
+  const page = usePageStyle('narrow');
 
   if (!session) return <SignInPrompt what="your profile" title="Profile" />;
   if (!profile) {
@@ -45,7 +46,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={ui.screen}
-      contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
+      contentContainerStyle={wide ? [ui.content, page, styles.wideContent] : ui.content}
       keyboardShouldPersistTaps="handled"
     >
       <PageHeader title="Profile" />

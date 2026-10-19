@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Bookshelf } from '../../components/bookshelf/Bookshelf';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Page, useIsWide } from '../../components/layout';
+import { DetailHeader, Page, useDetailNav, useIsWide, type ParentPage } from '../../components/layout';
 import { ShelfList } from '../../components/ShelfList';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
@@ -15,6 +15,9 @@ import type { Profile, Shelf } from '../../lib/types';
 import { useShelf } from '../../lib/useShelf';
 
 /** A friend's library and wishlist, read-only. Row Level Security only returns rows for accepted friends. */
+/** Where the back button goes after opening a friend from a link. */
+const FRIENDS: ParentPage = { label: 'Friends', href: '/friends' };
+
 export default function FriendScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -24,6 +27,7 @@ export default function FriendScreen() {
   const { session } = useAuth();
   const { display } = useShelfDisplay(session?.user.id);
   const wide = useIsWide();
+  useDetailNav(FRIENDS);
 
   useEffect(() => {
     getProfile(id).then(setProfile);
@@ -47,8 +51,18 @@ export default function FriendScreen() {
 
   return (
     <View style={ui.screen}>
-      {/* Phones keep the button in the header; wide screens put it beside the Library and Wishlist tabs. */}
+      {/* Phones keep the button in the navigation bar; wide screens put it beside the page title. */}
       <Stack.Screen options={{ title: name, headerRight: wide || !removeButton ? undefined : () => removeButton }} />
+      {wide ? (
+        <Page width="wide">
+          <DetailHeader
+            title={name}
+            subtitle={profile?.display_name ? `@${profile.username}` : null}
+            right={removeButton}
+            parent={FRIENDS}
+          />
+        </Page>
+      ) : null}
       <View style={styles.tabBar}>
         <Page width="wide" style={styles.tabs}>
           {(['library', 'wishlist'] as Shelf[]).map((s) => (
@@ -64,7 +78,6 @@ export default function FriendScreen() {
               </Text>
             </Pressable>
           ))}
-          {wide ? <View style={styles.tabsEnd}>{removeButton}</View> : null}
         </Page>
       </View>
       {error ? (
@@ -156,7 +169,6 @@ const styles = StyleSheet.create({
   shelf: { flex: 1 },
   wideShelf: { paddingTop: 24, paddingBottom: 32 },
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.primary },
-  tabsEnd: { flex: 1, alignItems: 'flex-end', justifyContent: 'center' },
   remove: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44 },
   wideRemove: { paddingHorizontal: 0 },
   removeText: { color: colors.primary, fontWeight: '600', fontSize: 15 },

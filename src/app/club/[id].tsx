@@ -17,7 +17,7 @@ import { MeetingSheet } from '../../components/club/MeetingSheet';
 import { PollCard } from '../../components/club/PollCard';
 import { PollSheet } from '../../components/club/PollSheet';
 import { AverageRating, StarRating } from '../../components/club/StarRating';
-import { pageStyle, useIsWide } from '../../components/layout';
+import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts } from '../../lib/clubAlerts';
@@ -74,11 +74,16 @@ type Confirm =
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Where the back button goes after opening a club from a link. */
+const CLUBS: ParentPage = { label: 'Book clubs', href: '/clubs' };
+
 export default function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const userId = session?.user.id;
   const wide = useIsWide();
+  const page = usePageStyle('regular');
+  useDetailNav(CLUBS);
   const [club, setClub] = useState<Club | null>(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [polls, setPolls] = useState<Poll[]>([]);
@@ -150,7 +155,8 @@ export default function ClubScreen() {
   if (!loaded) return <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />;
   if (!club) {
     return (
-      <View style={ui.screen}>
+      <View style={[ui.screen, page]}>
+        <DetailHeader parent={CLUBS} />
         <EmptyState
           icon="chatbubbles-outline"
           title="Club not found"
@@ -463,8 +469,8 @@ export default function ClubScreen() {
     <>
       <Stack.Screen options={{ title: club.name }} />
       {/* Scrolls the discussion box above the keyboard while you write. */}
-      <KeyboardScroll style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
-        {wide ? <Text style={styles.pageTitle}>{club.name}</Text> : null}
+      <KeyboardScroll style={ui.screen} contentContainerStyle={wide ? [page, styles.wideContent] : ui.content}>
+        <DetailHeader title={club.name} parent={CLUBS} />
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         {me?.status === 'invited' ? (
@@ -589,8 +595,7 @@ function ReadingDates({ club }: { club: Club }) {
 }
 
 const styles = StyleSheet.create({
-  wideContent: { paddingTop: 36, paddingBottom: 48, gap: 16 },
-  pageTitle: { fontFamily: serif, fontSize: 30, fontWeight: '600', color: colors.text },
+  wideContent: { paddingBottom: 48, gap: 16 },
   error: { color: colors.danger },
   row: { flexDirection: 'row', gap: 8 },
   inviteBanner: { gap: 10, borderColor: colors.brass, backgroundColor: colors.tint },

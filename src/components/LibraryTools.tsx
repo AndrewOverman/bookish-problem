@@ -12,10 +12,12 @@ type Props = {
   onQueryChange: (text: string) => void;
   sort: LibrarySort;
   onSortChange: (sort: LibrarySort) => void;
+  /** False on a friend's library, which isn't "your books". */
+  own?: boolean;
 };
 
 /** A search box and a sort button above a library's status chips. */
-export function LibraryTools({ query, onQueryChange, sort, onSortChange }: Props) {
+export function LibraryTools({ query, onQueryChange, sort, onSortChange, own = true }: Props) {
   const wide = useIsWide();
   const [sorting, setSorting] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -29,9 +31,9 @@ export function LibraryTools({ query, onQueryChange, sort, onSortChange }: Props
           style={styles.input}
           value={query}
           onChangeText={onQueryChange}
-          placeholder="Search your books"
+          placeholder={own ? 'Search your books' : 'Search these books'}
           placeholderTextColor={colors.muted}
-          accessibilityLabel="Search your books by title, author or tag"
+          accessibilityLabel={`Search ${own ? 'your' : 'these'} books by title, author or tag`}
           autoCorrect={false}
           returnKeyType="search"
           onFocus={() => setFocused(true)}

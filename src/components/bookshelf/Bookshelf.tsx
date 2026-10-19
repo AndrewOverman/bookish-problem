@@ -108,7 +108,14 @@ export function Bookshelf({ display, items, emptyText, showStatusFilter, ...rest
     items: showStatusFilter ? tools.items : items,
     emptyText: query && tools.items.length === 0 ? `No books match “${query}”.` : emptyText,
     toolbar: showStatusFilter ? (
-      <LibraryTools query={tools.query} onQueryChange={tools.setQuery} sort={tools.sort} onSortChange={tools.setSort} />
+      <LibraryTools
+        query={tools.query}
+        onQueryChange={tools.setQuery}
+        sort={tools.sort}
+        onSortChange={tools.setSort}
+        // A friend's shelf isn't "your books".
+        own={rest.statusOwner?.editable !== false}
+      />
     ) : null,
   };
   return display === 'list' ? <BookList {...props} /> : <Bookcase display={display} {...props} />;

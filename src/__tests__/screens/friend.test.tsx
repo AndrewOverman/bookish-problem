@@ -22,7 +22,7 @@ jest.mock('../../components/bookshelf/Bookshelf', () => ({ Bookshelf: () => null
 jest.mock('../../components/ShelfList', () => ({ ShelfList: () => null }));
 jest.mock('../../components/layout', () => {
   const { View } = jest.requireActual('react-native');
-  return { Page: View, useIsWide: () => false };
+  return { Page: View, DetailHeader: () => null, useDetailNav: jest.fn(), useIsWide: () => false };
 });
 
 const sam = { id: 'u2', username: 'sam', display_name: 'Sam Carter', avatar_url: null };

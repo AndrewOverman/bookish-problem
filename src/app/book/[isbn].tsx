@@ -4,7 +4,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View
 
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { pageStyle, useIsWide } from '../../components/layout';
+import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { Toast, type ToastMessage } from '../../components/Toast';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
@@ -16,11 +16,16 @@ import { isSupabaseConfigured } from '../../lib/supabase';
 import type { Edition, Shelf, UserBook } from '../../lib/types';
 
 
+/** Where the back button goes after opening a book from a link. */
+const SEARCH: ParentPage = { label: 'Search', href: '/search' };
+
 export default function BookScreen() {
   const { isbn, edition: editionParam, from } = useLocalSearchParams<{ isbn: string; edition?: string; from?: string }>();
   const { session } = useAuth();
   const userId = session?.user.id;
   const wide = useIsWide();
+  const page = usePageStyle('regular');
+  useDetailNav(SEARCH);
 
   const [linkedEdition] = useState(() => parseEditionParam(editionParam));
   const [edition, setEdition] = useState<Edition | null>(linkedEdition);
@@ -116,7 +121,14 @@ export default function BookScreen() {
     });
 
   if (loading) return <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />;
-  if (!edition) return <Text style={ui.empty}>{error ?? `No book found for ISBN ${isbn}.`}</Text>;
+  if (!edition) {
+    return (
+      <View style={page}>
+        <DetailHeader parent={SEARCH} />
+        <Text style={ui.empty}>{error ?? `No book found for ISBN ${isbn}.`}</Text>
+      </View>
+    );
+  }
 
   const shelve = async (shelf: Shelf) => {
     if (!(await act(() => addToShelf(userId!, edition, shelf)))) return;
@@ -241,7 +253,8 @@ export default function BookScreen() {
     // Wide screens: cover on the left, everything else in a reading column beside it.
     return (
       <View style={ui.screen}>
-        <ScrollView style={ui.screen} contentContainerStyle={[pageStyle('regular', true), styles.wideContent]}>
+        <ScrollView style={ui.screen} contentContainerStyle={[page, styles.wideContent]}>
+          <DetailHeader parent={SEARCH} />
           <View style={styles.wideLayout}>
             {cover}
             <View style={styles.wideMain}>
@@ -286,7 +299,7 @@ const styles = StyleSheet.create({
   statuses: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   status: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface },
   statusActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  wideContent: { paddingTop: 40, paddingBottom: 64 },
+  wideContent: { paddingBottom: 64 },
   wideLayout: { flexDirection: 'row', alignItems: 'flex-start', gap: 48 },
   wideMain: { flex: 1, gap: 28 },
   wideCover: {

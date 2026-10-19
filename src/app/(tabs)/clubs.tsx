@@ -7,7 +7,7 @@ import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { Cover } from '../../components/club/BookPicker';
-import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts, useClubAlerts } from '../../lib/clubAlerts';
@@ -29,6 +29,7 @@ export default function ClubsScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const wide = useIsWide();
+  const page = usePageStyle('regular');
   const [rows, setRows] = useState<MyClub[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState('');
@@ -82,7 +83,7 @@ export default function ClubsScreen() {
   const clubs = rows.filter((r) => r.status === 'joined');
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
+    <ScrollView style={ui.screen} contentContainerStyle={wide ? [page, styles.wideContent] : ui.content}>
       <PageHeader title="Book clubs" subtitle="Read a book together with friends, and vote on what's next." />
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
