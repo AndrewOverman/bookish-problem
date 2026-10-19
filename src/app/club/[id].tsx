@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { EmptyState } from '../../components/EmptyState';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { Cover } from '../../components/club/BookPicker';
@@ -461,7 +462,8 @@ export default function ClubScreen() {
   return (
     <>
       <Stack.Screen options={{ title: club.name }} />
-      <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
+      {/* Scrolls the discussion box above the keyboard while you write. */}
+      <KeyboardScroll style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
         {wide ? <Text style={styles.pageTitle}>{club.name}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -517,7 +519,7 @@ export default function ClubScreen() {
             />
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardScroll>
 
       <ClubBookSheet
         visible={bookSheet !== null}

@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { useNavLayout } from '../../components/nav/navItems';
 import { colors, ui } from '../../components/theme';
 import '../../lib/barcodeWasm';
@@ -39,7 +40,8 @@ function Scanner() {
       return;
     }
     setMessage(null);
-    router.push({ pathname: '/book/[isbn]', params: { isbn } });
+    // `from` lets the book page offer "Scan another" once the book is added.
+    router.push({ pathname: '/book/[isbn]', params: { isbn, from: 'scan' } });
   }
 
   function onScanned({ data }: BarcodeScanningResult) {
@@ -48,8 +50,16 @@ function Scanner() {
     open(data);
   }
 
+  // The iPhone number pad has no Return key, so a complete ISBN-13 is looked up as soon as it's typed.
+  // An ISBN-10 waits for Look up, because its ten digits could be the start of an ISBN-13.
+  function type(text: string) {
+    setManual(text);
+    if (/^97[89]\d{10}$/.test(text.replace(/[\s-]/g, ''))) open(text);
+  }
+
   return (
-    <View style={[ui.screen, ui.content]}>
+    // Scrolls so the ISBN box and Look up stay above the keyboard.
+    <KeyboardScroll testID="scan-page" style={ui.screen} contentContainerStyle={ui.content}>
       <View style={styles.cameraBox}>
         {!permission ? null : permission.granted ? (
           active && (
@@ -92,7 +102,7 @@ function Scanner() {
         placeholderTextColor={colors.muted}
         keyboardType="number-pad"
         value={manual}
-        onChangeText={setManual}
+        onChangeText={type}
         onSubmitEditing={() => open(manual)}
         returnKeyType="go"
       />
@@ -107,7 +117,7 @@ function Scanner() {
           <Text style={styles.bulkText}>Bulk add</Text>
         </Pressable>
       </Link>
-    </View>
+    </KeyboardScroll>
   );
 }
 

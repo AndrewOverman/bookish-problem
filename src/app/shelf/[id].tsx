@@ -6,7 +6,6 @@ import {
   BackHandler,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -27,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { CopyDetails } from '../../components/bookshelf/CopyDetails';
+import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { CoverFace } from '../../components/bookshelf/BookFaces';
 import { bookLook } from '../../components/bookshelf/bookLook';
 import { useIsWide } from '../../components/layout';
@@ -241,9 +241,9 @@ export default function OpenBookScreen() {
               </View>
             )
           ) : (
-            <ScrollView
+            // Scrolls the notes box above the keyboard.
+            <KeyboardScroll
               style={styles.page}
-              keyboardShouldPersistTaps="handled"
               contentContainerStyle={[ui.content, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 32 }]}
             >
               {item ? (
@@ -253,7 +253,7 @@ export default function OpenBookScreen() {
               ) : (
                 <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
               )}
-            </ScrollView>
+            </KeyboardScroll>
           )}
           <Pressable
             onPress={close}

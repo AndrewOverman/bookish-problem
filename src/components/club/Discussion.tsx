@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { MAX_POST_LENGTH, shortDate, type Post } from '../../lib/clubs';
 import { profileName } from '../../lib/profile';
@@ -35,6 +35,7 @@ export function Discussion({ posts, userId, isOwner, onPost, onDelete }: Props) 
     try {
       await onPost(text);
       setDraft('');
+      Keyboard.dismiss();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
