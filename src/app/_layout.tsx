@@ -51,6 +51,7 @@ export default function RootLayout() {
             <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
             <Stack.Screen name="bulk-add" options={{ title: 'Bulk add' }} />
             <Stack.Screen name="club/[id]" options={{ title: 'Book club' }} />
+            <Stack.Screen name="invite/[id]" options={{ title: 'Friend invite' }} />
             {/* Draws its own open-the-book animation over the shelf it came from. */}
             <Stack.Screen
               name="shelf/[id]"

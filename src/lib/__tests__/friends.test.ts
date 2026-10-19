@@ -46,11 +46,19 @@ describe('listFriendships', () => {
 });
 
 describe('findProfiles', () => {
-  it('matches usernames case-insensitively and leaves the user out', async () => {
+  it('matches usernames and display names case-insensitively and leaves the user out', async () => {
     mock.respond('profiles', { data: [bob] });
     await expect(findProfiles('  BoB ', 'alice')).resolves.toEqual([bob]);
     const [q] = mock.queries('profiles');
-    expect(q.calls).toEqual(expect.arrayContaining([['ilike', 'username', '%bob%'], ['neq', 'id', 'alice'], ['limit', 20]]));
+    expect(q.calls).toEqual(
+      expect.arrayContaining([['or', 'username.ilike.%bob%,display_name.ilike.%bob%'], ['neq', 'id', 'alice'], ['limit', 20]]),
+    );
+  });
+
+  it('keeps punctuation that would change the filter out of it', async () => {
+    await findProfiles('Sam, (R)*', 'alice');
+    const [q] = mock.queries('profiles');
+    expect(mock.arg(q, 'or')).toBe('username.ilike.%sam r%,display_name.ilike.%sam r%');
   });
 
   it('throws on errors', async () => {
