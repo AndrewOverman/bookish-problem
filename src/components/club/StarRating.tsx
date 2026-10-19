@@ -8,17 +8,23 @@ const GOLD = '#C9A227';
 /** Five stars, filled up to `value`. With `onRate` each star can be tapped; otherwise it's read-only. */
 export function StarRating({ value, onRate, size = 22 }: { value: number; onRate?: (n: number) => void; size?: number }) {
   return (
-    <View style={styles.row} accessibilityLabel={onRate ? undefined : `${value} out of 5 stars`}>
+    <View
+      style={[styles.row, onRate && styles.tappableRow]}
+      accessible={!onRate}
+      accessibilityRole={onRate ? 'radiogroup' : undefined}
+      accessibilityLabel={onRate ? (value ? `Your rating, ${value} of 5` : 'Your rating, not rated') : `${value} out of 5 stars`}
+    >
       {[1, 2, 3, 4, 5].map((n) => {
         const icon = value >= n ? 'star' : value >= n - 0.5 ? 'star-half' : 'star-outline';
         return onRate ? (
           <Pressable
             key={n}
             onPress={() => onRate(n)}
-            accessibilityRole="button"
+            accessibilityRole="radio"
             accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}`}
-            accessibilityState={{ selected: value === n }}
-            hitSlop={4}
+            accessibilityState={{ checked: value === n }}
+            // Padding brings each star up to a 44-point target.
+            style={{ padding: Math.max(4, (44 - size) / 2) }}
           >
             <Ionicons name={icon} size={size} color={GOLD} />
           </Pressable>
@@ -45,6 +51,7 @@ export function AverageRating({ rating }: { rating: { average: number; count: nu
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 4 },
+  tappableRow: { gap: 0, marginLeft: -11 },
   average: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   averageText: { fontSize: 13, color: colors.muted },
 });

@@ -22,6 +22,20 @@ beforeEach(() => {
 const onChanged = () => Promise.resolve();
 
 describe('CopyDetails', () => {
+  it('tells screen readers which status and rating are chosen', async () => {
+    await render(<CopyDetails item={userBook({ reading_status: 'reading', rating: 4 })} ownerName={null} editable onChanged={onChanged} />);
+    expect(screen.getByRole('radio', { name: 'Reading' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Want to read' })).not.toBeChecked();
+    expect(screen.getByLabelText('Rated 4 of 5')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: '4 stars' })).toBeChecked();
+  });
+
+  it("reads a friend's rating out as one label", async () => {
+    await render(<CopyDetails item={userBook({ rating: 3 })} ownerName="Bea" editable={false} onChanged={onChanged} />);
+    expect(screen.getByLabelText('Rated 3 of 5')).toBeOnTheScreen();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
   it('stacks everything in one column on phones', async () => {
     await render(<CopyDetails item={userBook({ notes: 'Signed copy' })} ownerName={null} editable onChanged={onChanged} />);
     expect(screen.queryByTestId('book-spread')).toBeNull();

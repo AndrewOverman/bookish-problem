@@ -149,9 +149,9 @@ export default function SignInScreen() {
       )}
 
       {signIn && (
-        <Text style={styles.forgot} accessibilityRole="button" onPress={forgotPassword}>
-          Forgot password?
-        </Text>
+        <Pressable style={styles.forgot} accessibilityRole="button" onPress={forgotPassword}>
+          <Text style={styles.forgotText}>Forgot password?</Text>
+        </Pressable>
       )}
 
       {info && (
@@ -327,5 +327,6 @@ const styles = StyleSheet.create({
   noticeText: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   switch: { textAlign: 'center', fontSize: 14, color: colors.muted },
   switchLink: { color: colors.primary, fontWeight: '600' },
-  forgot: { alignSelf: 'flex-end', marginTop: -8, fontSize: 13, fontWeight: '600', color: colors.primary },
+  forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, marginTop: -16, marginRight: -8 },
+  forgotText: { fontSize: 14, fontWeight: '600', color: colors.primary },
 });

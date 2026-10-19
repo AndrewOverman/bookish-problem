@@ -130,6 +130,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={`${label}, ${count} ${count === 1 ? 'book' : 'books'}`}
+                hitSlop={{ top: 4, bottom: 4 }}
                 style={styles.chipPress}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{`${label} (${count})`}</Text>
@@ -266,12 +267,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface,
   },
-  chipPress: { paddingHorizontal: 12, paddingVertical: 6 },
+  // About 40 points tall, with hitSlop making up the rest of the 44-point target.
+  chipPress: { paddingHorizontal: 12, paddingVertical: 10 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.text, fontSize: 14 },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
-  remove: { marginLeft: -6, paddingRight: 10, paddingVertical: 6 },
-  add: { paddingHorizontal: 10, paddingVertical: 5, borderStyle: 'dashed', borderColor: colors.brass },
+  remove: { marginLeft: -6, paddingRight: 10, paddingVertical: 10 },
+  add: { paddingHorizontal: 12, paddingVertical: 9, borderStyle: 'dashed', borderColor: colors.brass },
   addFull: { borderColor: colors.border, opacity: 0.6 },
   pressed: { backgroundColor: colors.tint },
   composer: { paddingLeft: 12, paddingRight: 8, gap: 6, borderColor: colors.primary },

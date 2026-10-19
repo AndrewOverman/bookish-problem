@@ -445,7 +445,7 @@ export default function ClubScreen() {
               onPress={() => setConfirm({ kind: 'remove', member: m })}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${profileName(m.profile)}`}
-              hitSlop={8}
+              style={styles.removeMember}
             >
               <Ionicons name="close-circle-outline" size={20} color={colors.muted} />
             </Pressable>
@@ -597,6 +597,8 @@ function ReadingDates({ club }: { club: Club }) {
 
 const styles = StyleSheet.create({
   wideContent: { paddingBottom: 48, gap: 16 },
+  // A 44-point target that doesn't push the row apart.
+  removeMember: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', margin: -12 },
   error: { color: colors.danger },
   row: { flexDirection: 'row', gap: 8 },
   inviteBanner: { gap: 10, borderColor: colors.brass, backgroundColor: colors.tint },

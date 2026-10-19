@@ -72,6 +72,9 @@ type Props = {
   layout?: 'page' | 'spread';
 };
 
+/** What a screen reader says about a rating. */
+export const ratingLabel = (rating: number | null | undefined) => (rating ? `Rated ${rating} of 5` : 'Not rated');
+
 /** What one collector has recorded about their copy of a book. */
 export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'page' }: Props) {
   const book = item.books;
@@ -164,12 +167,14 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
             </Pressable>
           ) : null}
           {editable ? (
-            <View style={styles.chips}>
+            <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Reading status">
               {statusOptions(customStatuses).map((s) => (
                 <Pressable
                   key={s.key}
                   disabled={busy}
                   onPress={() => act(() => pickStatus(item, s))}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: statusKey(item) === s.key, disabled: busy }}
                   style={[styles.chip, statusKey(item) === s.key && styles.chipActive]}
                 >
                   <Text style={[ui.body, statusKey(item) === s.key && styles.chipTextActive]}>{s.label}</Text>
@@ -184,24 +189,35 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
 
       <View style={styles.section}>
         <Text style={styles.label}>Rating</Text>
-        <View style={styles.stars}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable
-              key={n}
-              disabled={!editable || busy}
-              accessibilityRole={editable ? 'button' : undefined}
-              accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`}
-              // Tapping the current rating again clears it.
-              onPress={() => act(() => updateUserBook(item.id, { rating: item.rating === n ? null : n }))}
-            >
-              <Ionicons
-                name={item.rating && n <= item.rating ? 'star' : 'star-outline'}
-                size={28}
-                color={colors.primary}
-              />
-            </Pressable>
-          ))}
-        </View>
+        {editable ? (
+          <View style={styles.stars} accessibilityRole="radiogroup" accessibilityLabel={ratingLabel(item.rating)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Pressable
+                key={n}
+                disabled={busy}
+                accessibilityRole="radio"
+                accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`}
+                accessibilityState={{ checked: item.rating === n, disabled: busy }}
+                accessibilityHint={item.rating === n ? 'Tap again to clear the rating' : undefined}
+                // Tapping the current rating again clears it.
+                onPress={() => act(() => updateUserBook(item.id, { rating: item.rating === n ? null : n }))}
+                style={styles.star}
+              >
+                <Ionicons
+                  name={item.rating && n <= item.rating ? 'star' : 'star-outline'}
+                  size={28}
+                  color={colors.primary}
+                />
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.readOnlyStars} accessible accessibilityLabel={ratingLabel(item.rating)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Ionicons key={n} name={item.rating && n <= item.rating ? 'star' : 'star-outline'} size={24} color={colors.primary} />
+            ))}
+          </View>
+        )}
       </View>
 
       <TagEditor
@@ -328,7 +344,15 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
   finishButton: {
@@ -342,7 +366,10 @@ const styles = StyleSheet.create({
     backgroundColor: FINISHED_GREEN,
   },
   finishText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  stars: { flexDirection: 'row', gap: 6 },
+  // Each star's padding makes a 44-point target; it also spaces them out.
+  stars: { flexDirection: 'row', marginLeft: -8 },
+  star: { padding: 8 },
+  readOnlyStars: { flexDirection: 'row', gap: 4 },
   dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
   finished: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   dateInput: { width: 140, paddingVertical: 6 },
