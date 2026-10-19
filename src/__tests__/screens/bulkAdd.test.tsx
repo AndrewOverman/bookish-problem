@@ -8,7 +8,7 @@ import { edition, userBook } from '../../testing/fixtures';
 
 jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
 jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useNavigation: () => ({ setOptions: jest.fn(), canGoBack: () => true, goBack: jest.fn() }) }));
 jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), lookupIsbn: jest.fn() }));
 jest.mock('../../lib/collection', () => ({
   addToShelf: jest.fn().mockResolvedValue(undefined),

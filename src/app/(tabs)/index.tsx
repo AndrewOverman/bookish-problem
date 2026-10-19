@@ -1,9 +1,10 @@
-import { StyleSheet, Text } from 'react-native';
+import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { Bookshelf } from '../../components/bookshelf/Bookshelf';
+import { ErrorState } from '../../components/EmptyState';
 import { Page, PageHeader, useIsWide } from '../../components/layout';
 import { SignInPrompt } from '../../components/SignInPrompt';
-import { ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { useShelfDisplay } from '../../lib/preferences';
 import { useShelf } from '../../lib/useShelf';
@@ -15,7 +16,7 @@ export default function LibraryScreen() {
   const wide = useIsWide();
 
   if (!session) return <SignInPrompt what="your library" title="Library" />;
-  if (error) return <Text style={ui.empty}>{error}</Text>;
+  if (error) return <ErrorState title="Couldn't load your library" error={error} onRetry={reload} />;
   return (
     // On wide screens the bookcase stands centered under the page title instead of filling the window.
     <Page width="wide" style={[styles.page, wide && styles.widePage]}>
@@ -32,6 +33,12 @@ export default function LibraryScreen() {
         statusOwner={{ id: session.user.id, editable: true }}
         fitContent={wide}
         emptyText="Your library is empty. Scan a barcode or search to add your first book."
+        // Computers have no camera to scan with, so they search instead.
+        emptyAction={
+          wide
+            ? { label: 'Search for a book', onPress: () => router.navigate('/search') }
+            : { label: 'Scan a book', onPress: () => router.navigate('/scan') }
+        }
       />
     </Page>
   );

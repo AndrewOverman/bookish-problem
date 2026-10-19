@@ -48,7 +48,6 @@ export type UserBook = {
   started_at: string | null;
   finished_at: string | null;
   notes: string | null;
-  added_at?: string;
   /** The collector's own labels. Missing until migration 0004 has run. */
   tags?: string[];
   /** A status of the collector's own, shown instead of reading_status when set. */
@@ -56,6 +55,9 @@ export type UserBook = {
   custom_status?: Pick<CustomStatus, 'id' | 'label'> | null;
   /** Lent to someone (who to is private: see lib/loans). Missing until migration 0009 has run. */
   on_loan?: boolean;
+  /** When the copy was added and last changed (loaded with every copy). */
+  added_at?: string;
+  updated_at?: string;
   books: Book;
 };
 

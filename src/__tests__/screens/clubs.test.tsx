@@ -34,7 +34,7 @@ jest.mock('expo-router', () => {
     router: { push: jest.fn(), navigate: jest.fn() },
     Stack: { Screen: () => null },
     useLocalSearchParams: () => ({ id: 'c1' }),
-    useNavigation: () => ({ setOptions: jest.fn() }),
+    useNavigation: () => ({ setOptions: jest.fn(), canGoBack: () => true, goBack: jest.fn() }),
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
@@ -121,10 +121,18 @@ describe('book clubs page', () => {
     (createClub as jest.Mock).mockResolvedValue({ ...club, id: 'new' });
     await render(<ClubsScreen />);
     expect(await screen.findByText('No book clubs yet')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Start a book club'));
     await fireEvent.changeText(screen.getByLabelText('Club name'), ' Sci-fi night ');
     await fireEvent.press(screen.getByText('Create club'));
     expect(createClub).toHaveBeenCalledWith('Sci-fi night');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/club/[id]', params: { id: 'new' } });
+  });
+
+  it('points someone with no friends to Friends first', async () => {
+    (listFriendships as jest.Mock).mockResolvedValue([]);
+    await render(<ClubsScreen />);
+    await fireEvent.press(await screen.findByText('Find friends'));
+    expect(router.navigate).toHaveBeenCalledWith('/friends');
   });
 
   it('lists clubs with their book, and lets an invited friend join', async () => {

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isPollOpen, pollClosingLabel, tallyPoll, type ClubBook, type Poll } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { colors, ui } from '../theme';
 import { Cover } from './BookPicker';
 
@@ -32,7 +33,7 @@ export function PollCard({ poll, userId, isOwner, onVote, onUseWinner, onEnd, on
     try {
       await onVote(optionId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(null);
     }

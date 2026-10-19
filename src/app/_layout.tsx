@@ -6,8 +6,9 @@ import { InstallHint } from '../components/InstallHint';
 import { useNavLayout } from '../components/nav/navItems';
 import { PageFade } from '../components/nav/PageFade';
 import { WebSidebar } from '../components/nav/WebSidebar';
-import { colors } from '../components/theme';
+import { colors, serif } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
+import { useSlashToSearch } from '../lib/searchShortcut';
 import { SpineThemeProvider } from '../lib/spineTheme';
 
 /** Pages that draw their own full-window layout, without the sidebar. */
@@ -18,6 +19,7 @@ export default function RootLayout() {
   const pathname = usePathname();
   // On wide web screens the sidebar sits beside every page, so it stays when a friend or a book opens.
   const sidebar = layout !== 'phone' && !NO_SIDEBAR.some((p) => pathname.startsWith(p));
+  useSlashToSearch(sidebar);
   return (
     <AuthProvider>
       <SpineThemeProvider>
@@ -32,6 +34,8 @@ export default function RootLayout() {
               screenOptions={{
                 headerTintColor: colors.primary,
                 headerStyle: { backgroundColor: colors.background },
+                // The same dark serif titles as the tab pages; the arrow keeps the brown tint.
+                headerTitleStyle: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.text },
                 contentStyle: { backgroundColor: colors.background },
                 // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
                 // screens pushed from the tabs is the "(tabs)" group.
@@ -49,6 +53,7 @@ export default function RootLayout() {
               <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
               <Stack.Screen name="bulk-add" options={{ title: 'Bulk add' }} />
               <Stack.Screen name="club/[id]" options={{ title: 'Book club' }} />
+              <Stack.Screen name="invite/[id]" options={{ title: 'Friend invite' }} />
               <Stack.Screen name="add-book" options={{ title: 'Add a book' }} />
               <Stack.Screen name="plus" options={{ title: 'Plus' }} />
               <Stack.Screen name="import" options={{ title: 'Import' }} />

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   FlatList,
   Pressable,
@@ -9,11 +9,14 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
+import { useLibraryTools } from '../../lib/librarySearch';
 import { openShelfBook } from '../../lib/openBook';
 import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import type { ShelfDisplay, UserBook } from '../../lib/types';
+import type { EmptyAction } from '../EmptyState';
+import { LibraryTools } from '../LibraryTools';
 import { StatusFilter } from '../StatusFilter';
-import { ui } from '../theme';
+import { colors, ui } from '../theme';
 import { BookList } from './BookList';
 import { CoverFace, SpineFace } from './BookFaces';
 import { bookLook, SHELF_COVER_RATIO } from './bookLook';
@@ -30,6 +33,10 @@ type Props = {
   statusOwner?: { id: string; editable: boolean };
   /** Shrink the bookcase to its shelves instead of filling the screen (wide screens). */
   fitContent?: boolean;
+  /** Drawn above the status chips: the search box and sort button. */
+  toolbar?: ReactNode;
+  /** A button on the empty message when the library has no books at all, such as "Scan a book". */
+  emptyAction?: EmptyAction | null;
 };
 
 const SIDE = 10;
@@ -94,12 +101,44 @@ function packSpines(items: UserBook[], inner: number): Placed[][] {
 }
 
 /** A library drawn in the collector's chosen style: shelves of spines or covers, or a list. */
-export function Bookshelf({ display, ...rest }: Props) {
-  return display === 'list' ? <BookList {...rest} /> : <Bookcase display={display} {...rest} />;
+export function Bookshelf({ display, items, emptyText, showStatusFilter, ...rest }: Props) {
+  // Libraries with status chips can also be searched and sorted.
+  const tools = useLibraryTools(items);
+  const query = tools.query.trim();
+  const props = {
+    ...rest,
+    showStatusFilter,
+    items: showStatusFilter ? tools.items : items,
+    emptyText: query && tools.items.length === 0 ? `No books match “${query}”.` : emptyText,
+    // Only a truly empty library gets the button, not one filtered down to nothing.
+    emptyAction: items.length === 0 ? rest.emptyAction : null,
+    toolbar: showStatusFilter ? (
+      <LibraryTools
+        query={tools.query}
+        onQueryChange={tools.setQuery}
+        sort={tools.sort}
+        onSortChange={tools.setSort}
+        // A friend's shelf isn't "your books".
+        own={rest.statusOwner?.editable !== false}
+      />
+    ) : null,
+  };
+  return display === 'list' ? <BookList {...props} /> : <Bookcase display={display} {...props} />;
 }
 
 /** A library drawn as wooden shelves of books, as spines or covers. Tapping a book opens it. */
-function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFilter, statusOwner, fitContent }: Props) {
+function Bookcase({
+  items,
+  loading,
+  onRefresh,
+  emptyText,
+  emptyAction,
+  display,
+  showStatusFilter,
+  statusOwner,
+  fitContent,
+  toolbar,
+}: Props) {
   const [width, setWidth] = useState(0);
   const switcher = useShelfSwitch();
   const { shown } = switcher;
@@ -120,6 +159,7 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
         <>
+          {toolbar}
           {showStatusFilter ? (
             <StatusFilter
               value={switcher.filter}
@@ -138,11 +178,20 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
           // Pulled up over the empty shelves so the message floats in the middle of the bookcase.
           <View
             testID="bookcase-empty"
-            pointerEvents="none"
+            pointerEvents="box-none"
             style={[styles.emptyOverlay, { height: emptyBoxHeight, marginTop: -emptyBoxHeight }]}
           >
             <ShelfSwitchView switcher={switcher} style={styles.emptyCard} fadeOnly>
               <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
+              {emptyAction ? (
+                <Pressable
+                  onPress={emptyAction.onPress}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.emptyButton, pressed && styles.emptyButtonPressed]}
+                >
+                  <Text style={styles.emptyButtonText}>{emptyAction.label}</Text>
+                </Pressable>
+              ) : null}
             </ShelfSwitchView>
           </View>
         ) : null
@@ -249,6 +298,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(234, 219, 198, 0.25)',
   },
   emptyText: { color: '#F3E6D3', marginTop: 0, lineHeight: 22 },
+  emptyButton: {
+    alignSelf: 'center',
+    marginTop: 14,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: colors.brass,
+  },
+  emptyButtonPressed: { opacity: 0.8 },
+  emptyButtonText: { color: colors.ink, fontWeight: '700', fontSize: 15 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',

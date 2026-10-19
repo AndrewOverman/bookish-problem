@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 
 import Search from '../../app/(tabs)/search';
 import { getSeriesWorks, searchWorks } from '../../lib/bookApi';
-import { getCopiesOfWorks } from '../../lib/collection';
+import { getCopiesOfWorks, getOwnedEditions } from '../../lib/collection';
 import { book, userBook } from '../../testing/fixtures';
 import type { Work } from '../../lib/types';
 
@@ -37,7 +37,10 @@ jest.mock('../../lib/bookApi', () => ({
 }));
 const mockAuth = { session: { user: { id: 'user-alice' } } as unknown };
 jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));
-jest.mock('../../lib/collection', () => ({ getCopiesOfWorks: jest.fn() }));
+jest.mock('../../lib/collection', () => ({
+  getCopiesOfWorks: jest.fn(),
+  getOwnedEditions: jest.fn().mockResolvedValue({ works: new Map(), isbns: new Map() }),
+}));
 
 const dune: Work = { key: 'OL1W', title: 'Dune', authors: ['Frank Herbert'], firstPublishYear: 1965, editionCount: 3, coverUrl: null };
 const search = searchWorks as jest.Mock;
@@ -90,6 +93,15 @@ describe('search screen', () => {
     await type('oneedition');
     await wait(400);
     expect(screen.getByText('1965 · 1 edition')).toBeOnTheScreen();
+  });
+
+  it('marks works you already have', async () => {
+    (getOwnedEditions as jest.Mock).mockResolvedValue({ works: new Map([['OL1W', 'library']]), isbns: new Map() });
+    await render(<Search />);
+    await type('ownedwork');
+    await wait(400);
+    expect(screen.getByTestId('owned-mark')).toHaveTextContent('In your library');
+    (getOwnedEditions as jest.Mock).mockResolvedValue({ works: new Map(), isbns: new Map() });
   });
 
   it('does not search live on an empty box', async () => {

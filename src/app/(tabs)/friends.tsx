@@ -8,6 +8,7 @@ import { SignInPrompt } from '../../components/SignInPrompt';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import { friendlyError } from '../../lib/errors';
 import {
   acceptFriendRequest,
   findProfiles,
@@ -16,6 +17,8 @@ import {
   sendFriendRequest,
   type FriendRow,
 } from '../../lib/friends';
+import { shareInvite } from '../../lib/invite';
+import { profileName, useMyProfile } from '../../lib/profile';
 import type { Profile } from '../../lib/types';
 
 const displayName = (p: Profile) => p.display_name || `@${p.username}`;
@@ -30,14 +33,16 @@ export default function FriendsScreen() {
   const [searchedFor, setSearchedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [inviteNote, setInviteNote] = useState<string | null>(null);
   const wide = useIsWide();
+  const me = useMyProfile(userId);
 
   const load = useCallback(async () => {
     if (!userId) return;
     try {
       setRows(await listFriendships(userId));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setLoaded(true);
     }
@@ -57,7 +62,7 @@ export default function FriendsScreen() {
         setError(null);
         return load();
       })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setError(friendlyError(e)));
 
   const find = () => {
     const q = query.trim();
@@ -67,6 +72,13 @@ export default function FriendsScreen() {
       setFound(await findProfiles(q, userId));
       setSearchedFor(q);
     })();
+  };
+
+  const invite = () => {
+    setInviteNote(null);
+    shareInvite(userId, me ? profileName(me) : 'A friend')
+      .then((how) => setInviteNote(how === 'copied' ? 'Invite link copied. Paste it in a message to a friend.' : null))
+      .catch(() => setInviteNote("Couldn't share the link. Please try again."));
   };
 
   const friends = rows.filter((r) => r.status === 'accepted');
@@ -88,7 +100,10 @@ export default function FriendsScreen() {
 
       <Text style={styles.section}>Friends</Text>
       {loaded && friends.length === 0 && (
-        <Text style={ui.subtitle}>No friends yet. Find people by username {wide ? 'on the right' : 'below'}.</Text>
+        <Text style={ui.subtitle}>
+          No friends yet. Find people by name {wide ? 'on the right' : 'below'}, or invite someone who isn’t on Bookish
+          Problem yet.
+        </Text>
       )}
       {friends.map((r) => (
         <Pressable
@@ -118,14 +133,14 @@ export default function FriendsScreen() {
       <Text style={[styles.section, wide && { marginTop: 0 }]}>Find friends</Text>
       <TextInput
         style={ui.input}
-        placeholder="Search by username"
+        placeholder="Search by name or username"
         placeholderTextColor={colors.muted}
         autoCapitalize="none"
         value={query}
         onChangeText={setQuery}
         onSubmitEditing={find}
         returnKeyType="search"
-        accessibilityLabel="Search by username"
+        accessibilityLabel="Search by name or username"
       />
       <Button title="Search" variant="secondary" onPress={find} disabled={!query.trim()} />
       {searchedFor && found.length === 0 ? <Text style={ui.subtitle}>No one found for “{searchedFor}”.</Text> : null}
@@ -142,6 +157,15 @@ export default function FriendsScreen() {
           )}
         </View>
       ))}
+      <View style={styles.inviteBox}>
+        <Text style={ui.subtitle}>Not on Bookish Problem yet? Send them a link that adds you as a friend.</Text>
+        <Button title="Invite a friend" onPress={invite} />
+        {inviteNote ? (
+          <Text style={ui.subtitle} accessibilityLiveRegion="polite">
+            {inviteNote}
+          </Text>
+        ) : null}
+      </View>
     </>
   );
 
@@ -184,4 +208,5 @@ const styles = StyleSheet.create({
   main: { flex: 3, gap: 12 },
   aside: { flex: 2, gap: 12, padding: 20 },
   foundRow: { paddingVertical: 6 },
+  inviteBox: { gap: 8, marginTop: 12 },
 });

@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { friendlyError } from '../../lib/errors';
 import { PlusUpsell } from '../PlusUpsell';
 import { addTag, findTag, MAX_TAG_LENGTH, MAX_TAGS, normalizeTag, suggestTags, tagTone } from '../../lib/tags';
 import { colors } from '../theme';
@@ -82,7 +83,7 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave,
       .catch((e) => {
         setTags(confirmed.current);
         setRemoved(null);
-        setMessage({ text: `Couldn’t save tags. ${e instanceof Error ? e.message : String(e)}`, error: true });
+        setMessage({ text: `Couldn’t save tags. ${friendlyError(e)}`, error: true });
       })
       .finally(() => {
         pending.current -= 1;
@@ -102,7 +103,7 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave,
       try {
         next = addTag(next, text, maxTags);
       } catch (e) {
-        setMessage({ text: e instanceof Error ? e.message : String(e), error: true });
+        setMessage({ text: friendlyError(e), error: true });
         if (next !== tags) save(next);
         return false;
       }

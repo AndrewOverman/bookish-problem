@@ -6,7 +6,6 @@ import {
   BackHandler,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -27,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { CopyDetails } from '../../components/bookshelf/CopyDetails';
+import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { CoverFace } from '../../components/bookshelf/BookFaces';
 import { bookLook } from '../../components/bookshelf/bookLook';
 import { useIsWide } from '../../components/layout';
@@ -35,6 +35,7 @@ import { RAIL_WIDTH, SIDEBAR_WIDTH } from '../../components/nav/WebSidebar';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
+import { friendlyError } from '../../lib/errors';
 import { getProfile } from '../../lib/friends';
 import { openedRect, peekUserBook, type Rect } from '../../lib/openBook';
 import { useSpineTheme } from '../../lib/spineTheme';
@@ -55,7 +56,10 @@ const HOLD_MS = 180;
 const SPREAD_MS = 210;
 const SWING_MS = 720;
 const GROW_MS = 330;
-const CLOSE_MS = 900;
+// Closing is quicker than opening: by then you've seen the animation and just want the shelf back.
+const CLOSE_MS = 350;
+/** How fast a tap during the opening jumps to the open book. */
+const SKIP_MS = 120;
 const clamp = Extrapolation.CLAMP;
 
 function parseOrigin(p: { x?: string; y?: string; w?: string; h?: string }): Rect | null {
@@ -93,7 +97,7 @@ export default function OpenBookScreen() {
     () =>
       getUserBook(id).then(
         (fresh) => (fresh ? setItem(fresh) : setError('This book is no longer on the shelf.')),
-        (e) => setError(e instanceof Error ? e.message : String(e)),
+        (e) => setError(friendlyError(e)),
       ),
     [id],
   );
@@ -112,21 +116,34 @@ export default function OpenBookScreen() {
     getProfile(ownerId).then((p) => setOwnerName(p ? p.display_name || `@${p.username}` : null));
   }, [ownerId, isOwner]);
 
+  // True while the book is still opening; a tap then skips to the open book.
+  const [opening, setOpening] = useState(animated);
   useEffect(() => {
     if (!animated) return;
     progress.set(
       withSequence(
         withTiming(LIFTED, { duration: LIFT_MS, easing: Easing.out(Easing.cubic) }),
         withDelay(HOLD_MS, withTiming(OPENED, { duration: SWING_MS, easing: Easing.inOut(Easing.quad) })),
-        withDelay(SPREAD_MS, withTiming(1, { duration: GROW_MS, easing: Easing.inOut(Easing.cubic) })),
+        withDelay(
+          SPREAD_MS,
+          withTiming(1, { duration: GROW_MS, easing: Easing.inOut(Easing.cubic) }, (finished) => {
+            if (finished) scheduleOnRN(setOpening, false);
+          }),
+        ),
       ),
     );
   }, [animated, progress]);
 
+  const skipOpening = () => {
+    setOpening(false);
+    progress.set(withTiming(1, { duration: SKIP_MS, easing: Easing.out(Easing.cubic) }));
+  };
+
+  const leave = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/')), []);
+
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
-    const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
     if (!animated) return leave();
     // Play the opening in reverse so the book goes back onto the shelf.
     progress.set(
@@ -134,7 +151,7 @@ export default function OpenBookScreen() {
         if (finished) scheduleOnRN(leave);
       }),
     );
-  }, [animated, progress]);
+  }, [animated, progress, leave]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -232,7 +249,7 @@ export default function OpenBookScreen() {
         <Animated.View style={[StyleSheet.absoluteFill, contentStyle]}>
           {wide ? (
             item ? (
-              <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} layout="spread" />
+              <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} onRemoved={leave} layout="spread" />
             ) : (
               <View style={styles.spreadStatus}>
                 {error ? (
@@ -243,19 +260,19 @@ export default function OpenBookScreen() {
               </View>
             )
           ) : (
-            <ScrollView
+            // Scrolls the notes box above the keyboard.
+            <KeyboardScroll
               style={styles.page}
-              keyboardShouldPersistTaps="handled"
               contentContainerStyle={[ui.content, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 32 }]}
             >
               {item ? (
-                <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} />
+                <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} onRemoved={leave} />
               ) : error ? (
                 <Text style={ui.empty}>{error}</Text>
               ) : (
                 <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
               )}
-            </ScrollView>
+            </KeyboardScroll>
           )}
           <Pressable
             onPress={close}
@@ -287,6 +304,15 @@ export default function OpenBookScreen() {
               />
             </Animated.View>
           </Animated.View>
+        ) : null}
+        {opening ? (
+          <Pressable
+            testID="skip-opening"
+            style={StyleSheet.absoluteFill}
+            onPress={skipOpening}
+            accessibilityRole="button"
+            accessibilityLabel="Skip to the open book"
+          />
         ) : null}
       </Animated.View>
     </View>

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { friendlyError } from '../../lib/errors';
 import { listFriendships } from '../../lib/friends';
 import { getLoan, lendBook, MAX_BORROWER_LENGTH, returnBook, type Loan } from '../../lib/loans';
 import { parseFinishDate } from '../../lib/stats';
@@ -84,7 +85,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
       await fn();
       await onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -216,7 +217,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
           onPress={open}
           style={({ pressed }) => [styles.outline, pressed && styles.disabled]}
         >
-          <Ionicons name="arrow-redo-outline" size={18} color={LOAN_BLUE} />
+          <Ionicons name="arrow-redo-outline" size={18} color={colors.primary} />
           <Text style={styles.outlineText}>Lend this book</Text>
         </Pressable>
       )}
@@ -253,7 +254,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    backgroundColor: LOAN_BLUE,
+    // The warm brown of every other button; blue stays for the on-loan badge and note.
+    backgroundColor: colors.primary,
   },
   buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   disabled: { opacity: 0.6 },
@@ -264,11 +266,11 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: LOAN_BLUE,
-    paddingVertical: 8,
+    borderColor: colors.primary,
+    paddingVertical: 10,
     paddingHorizontal: 14,
   },
-  outlineText: { color: LOAN_BLUE, fontWeight: '700', fontSize: 15 },
+  outlineText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
   link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
   error: { color: colors.danger, fontSize: 13 },
 });

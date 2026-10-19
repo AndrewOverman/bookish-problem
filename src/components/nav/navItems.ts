@@ -43,6 +43,10 @@ export function phoneTabFor(name: string | undefined): string | undefined {
   return (LIBRARY_EXTRAS as readonly string[]).includes(name ?? '') ? 'index' : name;
 }
 
+/** Widths of the full sidebar and the icon rail, for anything laid out beside them. */
+export const SIDEBAR_WIDTH = 248;
+export const RAIL_WIDTH = 76;
+
 /** Width at which the web app swaps the bottom bar for a sidebar. */
 export const WIDE_MIN = 768;
 /** Below this, the sidebar collapses to an icon rail. */

@@ -11,6 +11,7 @@ const mock = createSupabaseMock();
 jest.mock('../../lib/supabase', () => ({ get supabase() { return mock.client; }, isSupabaseConfigured: true }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../lib/bookApi', () => ({ getBookSeries: jest.fn() }));
+jest.mock('../../lib/auth', () => ({ useAuth: () => ({ session: { user: { id: 'me' } } }) }));
 const seriesOf = getBookSeries as jest.Mock;
 
 beforeEach(() => {
@@ -22,6 +23,20 @@ beforeEach(() => {
 const onChanged = () => Promise.resolve();
 
 describe('CopyDetails', () => {
+  it('tells screen readers which status and rating are chosen', async () => {
+    await render(<CopyDetails item={userBook({ reading_status: 'reading', rating: 4 })} ownerName={null} editable onChanged={onChanged} />);
+    expect(screen.getByRole('radio', { name: 'Reading' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Want to read' })).not.toBeChecked();
+    expect(screen.getByLabelText('Rated 4 of 5')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: '4 stars' })).toBeChecked();
+  });
+
+  it("reads a friend's rating out as one label", async () => {
+    await render(<CopyDetails item={userBook({ rating: 3 })} ownerName="Bea" editable={false} onChanged={onChanged} />);
+    expect(screen.getByLabelText('Rated 3 of 5')).toBeOnTheScreen();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
   it('stacks everything in one column on phones', async () => {
     await render(<CopyDetails item={userBook({ notes: 'Signed copy' })} ownerName={null} editable onChanged={onChanged} />);
     expect(screen.queryByTestId('book-spread')).toBeNull();
@@ -77,6 +92,52 @@ describe('CopyDetails', () => {
     await render(<CopyDetails item={item} ownerName={null} editable onChanged={onChanged} />);
     await screen.findByText('Reading status');
     expect(seriesOf).toHaveBeenCalled();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', { name: /series/ })).toBeNull();
+  });
+
+  it('moves the stars at once, before the save comes back', async () => {
+    let finish: () => void = () => {};
+    const onSlowChange = () => new Promise<void>((resolve) => (finish = resolve));
+    await render(<CopyDetails item={userBook({ rating: null })} ownerName={null} editable onChanged={onSlowChange} />);
+    await fireEvent.press(screen.getByRole('radio', { name: '3 stars' }));
+    expect(screen.getByLabelText('Rated 3 of 5')).toBeOnTheScreen();
+    finish();
+  });
+
+  it('puts the rating back and says so when the save fails', async () => {
+    // The first read is the tag suggestions; the save after it fails.
+    mock.respond('user_books', { data: [] });
+    mock.respond('user_books', { data: null, error: { code: '42501', message: 'row-level security' } });
+    await render(<CopyDetails item={userBook({ rating: 2 })} ownerName={null} editable onChanged={onChanged} />);
+    await fireEvent.press(screen.getByRole('radio', { name: '5 stars' }));
+    expect(await screen.findByText('Couldn’t save. You’re not allowed to do that.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Rated 2 of 5')).toBeOnTheScreen();
+  });
+
+  it('removes the book from the bottom of the details, after asking', async () => {
+    const onRemoved = jest.fn();
+    await render(<CopyDetails item={userBook({ id: 'copy-3' })} ownerName={null} editable onChanged={onChanged} onRemoved={onRemoved} />);
+    expect(screen.getByText('See this edition')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Remove from library'));
+    await fireEvent.press(await screen.findByText('Remove'));
+    const del = mock.queries('user_books').find((q) => q.calls.some((c) => c[0] === 'delete'));
+    expect(mock.arg(del, 'eq', 1)).toBe('copy-3');
+    expect(onRemoved).toHaveBeenCalled();
+  });
+
+  it("lets you add a friend's book to your own wishlist", async () => {
+    mock.respond('user_books', { data: null });
+    await render(<CopyDetails item={userBook({ user_id: 'bea' })} ownerName="Bea" editable={false} onChanged={onChanged} />);
+    await fireEvent.press(await screen.findByText('Add to my wishlist'));
+    expect(await screen.findByText('On your wishlist')).toBeOnTheScreen();
+    const upsert = mock.queries('user_books').find((q) => q.calls.some((c) => c[0] === 'upsert'));
+    expect(mock.arg(upsert, 'upsert')).toMatchObject({ user_id: 'me', shelf: 'wishlist' });
+  });
+
+  it("says when a friend's book is already in your library", async () => {
+    mock.respond('user_books', { data: userBook({ user_id: 'me', shelf: 'library' }) });
+    await render(<CopyDetails item={userBook({ user_id: 'bea' })} ownerName="Bea" editable={false} onChanged={onChanged} />);
+    expect(await screen.findByText('In your library')).toBeOnTheScreen();
+    expect(screen.queryByText('Add to my wishlist')).toBeNull();
   });
 });

@@ -1,13 +1,18 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { Link, Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { useNavLayout } from '../../components/nav/navItems';
 import { colors, ui } from '../../components/theme';
 import '../../lib/barcodeWasm';
 import { normalizeIsbn } from '../../lib/bookApi';
+
+/** How long the guide box shows green after a good read, before the book opens. */
+export const READ_FLASH_MS = 250;
 
 export default function ScanScreen() {
   // Scanning is a phone feature; on wide web screens Search takes an ISBN instead.
@@ -20,16 +25,27 @@ function Scanner() {
   const [active, setActive] = useState(false);
   const [manual, setManual] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [torch, setTorch] = useState(false);
+  // Briefly true after a barcode reads, so the guide box turns green.
+  const [read, setRead] = useState(false);
   const handled = useRef(false);
+  const readTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Only run the camera while this tab is visible.
+  // Only run the camera while this tab is visible. The torch goes off with it.
   useFocusEffect(
     useCallback(() => {
       handled.current = false;
+      setRead(false);
       setActive(true);
-      return () => setActive(false);
+      return () => {
+        setActive(false);
+        setTorch(false);
+      };
     }, []),
   );
+  useEffect(() => () => {
+    if (readTimer.current) clearTimeout(readTimer.current);
+  }, []);
 
   function open(raw: string) {
     const isbn = normalizeIsbn(raw);
@@ -39,27 +55,63 @@ function Scanner() {
       return;
     }
     setMessage(null);
+    // `from` lets the book page offer "Scan another" once the book is added.
     router.push({ pathname: '/book/[isbn]', params: { isbn, from: 'scan' } });
   }
 
   function onScanned({ data }: BarcodeScanningResult) {
     if (handled.current) return;
     handled.current = true;
-    open(data);
+    if (!normalizeIsbn(data)) return open(data);
+    // A short buzz where it's short: iPhones only offer a long one, so they rely on the green box.
+    if (Platform.OS !== 'ios') Vibration.vibrate(40);
+    setRead(true);
+    readTimer.current = setTimeout(() => open(data), READ_FLASH_MS);
+  }
+
+  // The iPhone number pad has no Return key, so a complete ISBN-13 is looked up as soon as it's typed.
+  // An ISBN-10 waits for Look up, because its ten digits could be the start of an ISBN-13.
+  function type(text: string) {
+    setManual(text);
+    if (/^97[89]\d{10}$/.test(text.replace(/[\s-]/g, ''))) open(text);
   }
 
   return (
-    <View style={[ui.screen, ui.content]}>
+    // Scrolls so the ISBN box and Look up stay above the keyboard.
+    <KeyboardScroll testID="scan-page" style={ui.screen} contentContainerStyle={ui.content}>
       <View style={styles.cameraBox}>
         {!permission ? null : permission.granted ? (
-          active && (
-            <CameraView
-              style={StyleSheet.absoluteFill}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ['ean13', 'upc_a', 'ean8'] }}
-              onBarcodeScanned={onScanned}
-            />
-          )
+          <>
+            {active && (
+              <CameraView
+                testID="camera"
+                style={StyleSheet.absoluteFill}
+                facing="back"
+                enableTorch={torch}
+                barcodeScannerSettings={{ barcodeTypes: ['ean13', 'upc_a', 'ean8'] }}
+                onBarcodeScanned={onScanned}
+              />
+            )}
+            {/* Where to hold the barcode; it turns green when one reads. */}
+            <View pointerEvents="none" style={styles.guideWrap}>
+              <View testID="scan-guide" style={[styles.guide, read && styles.guideRead]} />
+              <Text style={styles.guideText} accessibilityLiveRegion="polite">
+                {read ? 'Got it' : 'Line up the barcode inside the box'}
+              </Text>
+            </View>
+            {/* Browsers can't switch the light on. */}
+            {Platform.OS !== 'web' ? (
+              <Pressable
+                onPress={() => setTorch((on) => !on)}
+                accessibilityRole="switch"
+                accessibilityLabel="Torch"
+                accessibilityState={{ checked: torch }}
+                style={[styles.torch, torch && styles.torchOn]}
+              >
+                <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={22} color={torch ? colors.ink : '#FFFFFF'} />
+              </Pressable>
+            ) : null}
+          </>
         ) : (
           <View style={styles.permission}>
             {permission.canAskAgain ? (
@@ -92,7 +144,7 @@ function Scanner() {
         placeholderTextColor={colors.muted}
         keyboardType="number-pad"
         value={manual}
-        onChangeText={setManual}
+        onChangeText={type}
         onSubmitEditing={() => open(manual)}
         returnKeyType="go"
       />
@@ -107,7 +159,7 @@ function Scanner() {
           <Text style={styles.bulkText}>Bulk add</Text>
         </Pressable>
       </Link>
-    </View>
+    </KeyboardScroll>
   );
 }
 
@@ -119,6 +171,29 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
     justifyContent: 'center',
   },
+  guideWrap: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  // Book barcodes are wide and short.
+  guide: { width: '78%', height: 120, borderRadius: 12, borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)' },
+  guideRead: { borderColor: '#4CAF50', backgroundColor: 'rgba(76,175,80,0.18)' },
+  guideText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowRadius: 4,
+  },
+  torch: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  torchOn: { backgroundColor: colors.brass },
   bulk: { alignItems: 'center', gap: 2, paddingVertical: 8 },
   bulkText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
   permission: { padding: 24, gap: 16, backgroundColor: colors.surface, flex: 1, justifyContent: 'center' },

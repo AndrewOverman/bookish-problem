@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import FriendsScreen from '../../app/(tabs)/friends';
 import { findProfiles, listFriendships } from '../../lib/friends';
+import { shareInvite } from '../../lib/invite';
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
@@ -20,6 +21,11 @@ jest.mock('../../lib/friends', () => ({
   removeFriendship: jest.fn(),
   sendFriendRequest: jest.fn(),
 }));
+jest.mock('../../lib/profile', () => ({
+  ...jest.requireActual('../../lib/profile'),
+  useMyProfile: () => ({ id: 'me', username: 'andrew', display_name: 'Andrew', avatar_url: null }),
+}));
+jest.mock('../../lib/invite', () => ({ shareInvite: jest.fn() }));
 
 const sam = { id: 'u2', username: 'sam', display_name: 'Sam Carter', avatar_url: 'https://example.com/sam.jpg' };
 
@@ -38,7 +44,7 @@ describe('friends screen', () => {
 
   it('says when nobody matches a search, and ignores a blank one', async () => {
     await render(<FriendsScreen />);
-    const box = screen.getByLabelText('Search by username');
+    const box = screen.getByLabelText('Search by name or username');
     await fireEvent.changeText(box, '   ');
     await fireEvent(box, 'submitEditing');
     expect(findProfiles).not.toHaveBeenCalled();
@@ -52,12 +58,20 @@ describe('friends screen', () => {
   it('clears an old error once something works', async () => {
     (findProfiles as jest.Mock).mockRejectedValueOnce(new Error('Network down'));
     await render(<FriendsScreen />);
-    const box = screen.getByLabelText('Search by username');
+    const box = screen.getByLabelText('Search by name or username');
     await fireEvent.changeText(box, 'sam');
     await fireEvent(box, 'submitEditing');
     expect(await screen.findByText('Network down')).toBeOnTheScreen();
     await fireEvent(box, 'submitEditing');
     expect(await screen.findByText('No one found for “sam”.')).toBeOnTheScreen();
     expect(screen.queryByText('Network down')).toBeNull();
+  });
+
+  it('invites someone who is not on the app with a link', async () => {
+    (shareInvite as jest.Mock).mockResolvedValue('copied');
+    await render(<FriendsScreen />);
+    await fireEvent.press(await screen.findByText('Invite a friend'));
+    expect(shareInvite).toHaveBeenCalledWith('me', 'Andrew');
+    expect(await screen.findByText('Invite link copied. Paste it in a message to a friend.')).toBeOnTheScreen();
   });
 });

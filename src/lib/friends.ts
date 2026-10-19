@@ -29,11 +29,14 @@ export async function listFriendships(userId: string): Promise<FriendRow[]> {
   });
 }
 
+/** People whose username or display name contains what was typed, leaving the user out. */
 export async function findProfiles(query: string, userId: string): Promise<Profile[]> {
+  // Commas, brackets and wildcards would change the filter itself, so they're dropped.
+  const q = query.trim().toLowerCase().replace(/[,()*%\\]/g, ' ').replace(/\s+/g, ' ').trim();
   const { data, error } = await supabase
     .from('profiles')
     .select('*')
-    .ilike('username', `%${query.trim().toLowerCase()}%`)
+    .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
     .neq('id', userId)
     .limit(20);
   if (error) throw error;

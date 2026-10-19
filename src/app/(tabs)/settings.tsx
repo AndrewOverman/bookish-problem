@@ -1,19 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { SPINE_THEMES, type SpineTheme } from '../../components/bookshelf/bookLook';
 import { ShelfPreview } from '../../components/bookshelf/ShelfPreview';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { PlusMark } from '../../components/PlusUpsell';
 import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { deleteMyAccount } from '../../lib/account';
 import { useAuth } from '../../lib/auth';
+import { friendlyError } from '../../lib/errors';
 import { STORE_NAMES, useBuyStore, type BuyChoice } from '../../lib/buyLinks';
 import { getActivitySharing, setActivitySharing } from '../../lib/friendActivity';
 import { exportFileName, exportLibrary, saveTextFile } from '../../lib/libraryExport';
@@ -34,8 +35,10 @@ export default function SettingsScreen() {
   const { display, setDisplay } = useShelfDisplay(session?.user.id);
   const [error, setError] = useState<string | null>(null);
   const wide = useIsWide();
+  const page = usePageStyle('narrow');
   const userId = session?.user.id;
-  const [sharing, setSharing] = useState<boolean | null>(null);
+  // Undefined while loading; null when the setting couldn't be read.
+  const [sharing, setSharing] = useState<boolean | null | undefined>(undefined);
   const { plan, unlocked } = usePlan(userId);
   const spine = useSpineTheme();
   const buy = useBuyStore();
@@ -59,7 +62,7 @@ export default function SettingsScreen() {
 
   const choose = (value: ShelfDisplay) => {
     setError(null);
-    setDisplay(value).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    setDisplay(value).catch((e) => setError(friendlyError(e)));
   };
 
   const toggleSharing = (share: boolean) => {
@@ -68,7 +71,7 @@ export default function SettingsScreen() {
     setSharing(share);
     setActivitySharing(session.user.id, share).catch((e) => {
       setSharing(previous);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     });
   };
 
@@ -78,7 +81,7 @@ export default function SettingsScreen() {
       return;
     }
     setError(null);
-    spine.setTheme(theme).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    spine.setTheme(theme).catch((e) => setError(friendlyError(e)));
   };
 
   const exportCsv = async () => {
@@ -87,7 +90,7 @@ export default function SettingsScreen() {
     try {
       await saveTextFile(exportFileName(), await exportLibrary(session.user.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setExporting(false);
     }
@@ -121,7 +124,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={ui.screen}
-      contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
+      contentContainerStyle={wide ? [ui.content, page, styles.wideContent] : ui.content}
     >
       <PageHeader title="Settings" />
       {/* Wide screens open Profile from the sidebar instead. */}
@@ -192,14 +195,21 @@ export default function SettingsScreen() {
           <Text style={[ui.body, { fontWeight: '700' }]}>Share my reading activity</Text>
           <Text style={ui.subtitle}>Friends see a short note when you start or finish a book.</Text>
         </View>
-        <Switch
-          value={sharing ?? true}
-          disabled={sharing === null}
-          onValueChange={toggleSharing}
-          accessibilityLabel="Share my reading activity"
-          trackColor={{ true: colors.primary, false: colors.border }}
-        />
+        {/* Hidden until the real value loads, so it never shows on before it's known. */}
+        {typeof sharing === 'boolean' ? (
+          <Switch
+            value={sharing}
+            onValueChange={toggleSharing}
+            accessibilityLabel="Share my reading activity"
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor={colors.surface}
+          />
+        ) : sharing === undefined ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : null}
       </View>
+      {sharing === null ? <Text style={ui.subtitle}>This setting isn’t available right now. Please try again later.</Text> : null}
+      {error ? <Text style={{ color: colors.danger }}>Couldn’t save. {error}</Text> : null}
       {buy.stores.length ? (
         <>
           <Text style={[styles.heading, styles.section]}>Buy links</Text>
@@ -238,7 +248,6 @@ export default function SettingsScreen() {
         right={!unlocked ? <PlusMark /> : undefined}
       />
 
-      {error ? <Text style={{ color: colors.danger }}>Couldn’t save: {error}</Text> : null}
 
       <Text style={[styles.heading, styles.section]}>About</Text>
       <View style={styles.legal}>
