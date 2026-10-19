@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ShelfPreview } from '../../components/bookshelf/ShelfPreview';
 import { Button } from '../../components/Button';
@@ -9,6 +9,7 @@ import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import { friendlyError } from '../../lib/errors';
 import { getActivitySharing, setActivitySharing } from '../../lib/friendActivity';
 import { useShelfDisplay } from '../../lib/preferences';
 import { supabase } from '../../lib/supabase';
@@ -27,7 +28,8 @@ export default function SettingsScreen() {
   const wide = useIsWide();
   const page = usePageStyle('narrow');
   const userId = session?.user.id;
-  const [sharing, setSharing] = useState<boolean | null>(null);
+  // Undefined while loading; null when the setting couldn't be read.
+  const [sharing, setSharing] = useState<boolean | null | undefined>(undefined);
 
   useEffect(() => {
     if (!userId) return;
@@ -44,7 +46,7 @@ export default function SettingsScreen() {
 
   const choose = (value: ShelfDisplay) => {
     setError(null);
-    setDisplay(value).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    setDisplay(value).catch((e) => setError(friendlyError(e)));
   };
 
   const toggleSharing = (share: boolean) => {
@@ -53,7 +55,7 @@ export default function SettingsScreen() {
     setSharing(share);
     setActivitySharing(session.user.id, share).catch((e) => {
       setSharing(previous);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     });
   };
 
@@ -91,15 +93,21 @@ export default function SettingsScreen() {
           <Text style={[ui.body, { fontWeight: '700' }]}>Share my reading activity</Text>
           <Text style={ui.subtitle}>Friends see a short note when you start or finish a book.</Text>
         </View>
-        <Switch
-          value={sharing ?? true}
-          disabled={sharing === null}
-          onValueChange={toggleSharing}
-          accessibilityLabel="Share my reading activity"
-          trackColor={{ true: colors.primary, false: colors.border }}
-        />
+        {/* Hidden until the real value loads, so it never shows on before it's known. */}
+        {typeof sharing === 'boolean' ? (
+          <Switch
+            value={sharing}
+            onValueChange={toggleSharing}
+            accessibilityLabel="Share my reading activity"
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor={colors.surface}
+          />
+        ) : sharing === undefined ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : null}
       </View>
-      {error ? <Text style={{ color: colors.danger }}>Couldn’t save: {error}</Text> : null}
+      {sharing === null ? <Text style={ui.subtitle}>This setting isn’t available right now. Please try again later.</Text> : null}
+      {error ? <Text style={{ color: colors.danger }}>Couldn’t save. {error}</Text> : null}
       {/* Wide screens sign out from the sidebar. */}
       {!wide && (
         <View style={styles.signOut}>

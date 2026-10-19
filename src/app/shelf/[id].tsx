@@ -35,6 +35,7 @@ import { RAIL_WIDTH, SIDEBAR_WIDTH } from '../../components/nav/WebSidebar';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
+import { friendlyError } from '../../lib/errors';
 import { getProfile } from '../../lib/friends';
 import { openedRect, peekUserBook, type Rect } from '../../lib/openBook';
 import { isFinished } from '../../lib/statuses';
@@ -91,7 +92,7 @@ export default function OpenBookScreen() {
     () =>
       getUserBook(id).then(
         (fresh) => (fresh ? setItem(fresh) : setError('This book is no longer on the shelf.')),
-        (e) => setError(e instanceof Error ? e.message : String(e)),
+        (e) => setError(friendlyError(e)),
       ),
     [id],
   );

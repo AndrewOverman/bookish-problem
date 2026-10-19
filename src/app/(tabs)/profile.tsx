@@ -8,6 +8,7 @@ import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import { friendlyError } from '../../lib/errors';
 import {
   changeEmail,
   changePassword,
@@ -24,7 +25,7 @@ import {
 
 type Status = { text: string; error: boolean } | null;
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errorText = (e: unknown) => friendlyError(e);
 
 /** Opened from the name and email at the bottom of the web sidebar, or the top of Settings on phones. */
 export default function ProfileScreen() {

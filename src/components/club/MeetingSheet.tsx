@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { isoDate, MAX_MEETING_PLACE, parseMeeting } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
 import { colors, ui } from '../theme';
@@ -41,7 +42,7 @@ function MeetingForm({ meetingAt, place: savedPlace, onClose, onSave }: Omit<Pro
       await onSave(clear ? null : when, clear ? null : place);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
       setSaving(false);
     }
   };

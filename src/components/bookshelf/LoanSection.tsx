@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { friendlyError } from '../../lib/errors';
 import { listFriendships } from '../../lib/friends';
 import { getLoan, lendBook, MAX_BORROWER_LENGTH, returnBook, type Loan } from '../../lib/loans';
 import { parseFinishDate } from '../../lib/stats';
@@ -84,7 +85,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
       await fn();
       await onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

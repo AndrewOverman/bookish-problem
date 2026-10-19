@@ -2,13 +2,14 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { Page, PageHeader, useColumns } from '../../components/layout';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { PeriodChart } from '../../components/stats/PeriodChart';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getReadBooks } from '../../lib/collection';
+import { friendlyError } from '../../lib/errors';
 import { byMonth, byYear, formatCount, summarize, yearsRead, type StatsScope } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
 
@@ -27,7 +28,7 @@ function useReadBooks(userId: string | undefined) {
       setItems(await getReadBooks(userId));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setLoading(false);
     }
@@ -54,7 +55,7 @@ export default function StatsScreen() {
   const periods = useMemo(() => (scope === 'all' ? byYear(items) : byMonth(items, scope)), [items, scope]);
 
   if (!session) return <SignInPrompt what="your reading statistics" title="Statistics" />;
-  if (error) return <Text style={ui.empty}>{error}</Text>;
+  if (error) return <ErrorState title="Couldn't load your statistics" error={error} onRetry={reload} />;
 
   const describe = scope === 'all' ? (l: string) => l : (l: string) => `${MONTH_NAMES[monthIndex(l)]} ${scope}`;
   const per = scope === 'all' ? 'year' : 'month';

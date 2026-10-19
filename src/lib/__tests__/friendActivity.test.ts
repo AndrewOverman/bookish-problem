@@ -89,6 +89,11 @@ describe('activity sharing', () => {
     await expect(getActivitySharing('alice')).resolves.toBe(false);
   });
 
+  it('is unknown, not on, when the setting can’t be read', async () => {
+    mock.respond('activity_settings', { data: null, error: { code: 'PGRST205', message: 'missing table' } });
+    await expect(getActivitySharing('alice')).resolves.toBeNull();
+  });
+
   it('saves the switch on the user’s own settings row', async () => {
     await setActivitySharing('alice', false);
     const [query] = mock.queries('activity_settings');

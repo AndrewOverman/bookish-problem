@@ -11,6 +11,7 @@ import { useAuth } from '../../lib/auth';
 import { lookupIsbn } from '../../lib/bookApi';
 import { addToShelf, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
 import { parseEditionParam } from '../../lib/edition';
+import { friendlyError } from '../../lib/errors';
 import { pickStatus, statusKey, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { Edition, Shelf, UserBook } from '../../lib/types';
@@ -90,7 +91,7 @@ export default function BookScreen() {
       await refreshOwned();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
       return false;
     } finally {
       setBusy(false);

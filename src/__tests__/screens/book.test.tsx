@@ -137,7 +137,7 @@ describe('book screen', () => {
     (addToShelf as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
     await render(<BookScreen />);
     await fireEvent.press(await screen.findByText('Add to library'));
-    expect(await screen.findByText('Network request failed')).toBeOnTheScreen();
+    expect(await screen.findByText('You seem to be offline. Check your connection and try again.')).toBeOnTheScreen();
     expect(screen.getByText('Add to library')).toBeOnTheScreen();
   });
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { MAX_POST_LENGTH, shortDate, type Post } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { profileName } from '../../lib/profile';
 import { Avatar } from '../Avatar';
 import { colors, ui } from '../theme';
@@ -37,7 +38,7 @@ export function Discussion({ posts, userId, isOwner, onPost, onDelete }: Props) 
       setDraft('');
       Keyboard.dismiss();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setSending(false);
     }

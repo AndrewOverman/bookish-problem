@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { getShelf } from './collection';
+import { friendlyError } from './errors';
 import type { Shelf, UserBook } from './types';
 
 /** Loads a user's shelf and reloads it whenever the screen comes back into focus. */
@@ -18,7 +19,7 @@ export function useShelf(userId: string | undefined, shelf: Shelf) {
       setItems(await getShelf(userId, shelf));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setLoading(false);
     }

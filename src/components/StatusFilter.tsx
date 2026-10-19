@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { createCustomStatus, deleteCustomStatus } from '../lib/collection';
+import { friendlyError } from '../lib/errors';
 import {
   checkStatusName,
   countByStatus,
@@ -77,7 +78,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
     try {
       label = checkStatusName(draft, statuses);
     } catch (e) {
-      return setError(e instanceof Error ? e.message : String(e));
+      return setError(friendlyError(e));
     }
     setBusy(true);
     try {
@@ -86,7 +87,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
       closeComposer();
       onStatusesChanged?.();
     } catch (e) {
-      setError(`Couldn’t add the status. ${e instanceof Error ? e.message : String(e)}`);
+      setError(`Couldn’t add the status. ${friendlyError(e)}`);
     } finally {
       setBusy(false);
     }
@@ -102,7 +103,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
       if (value === id) onChange('all');
       onStatusesChanged?.();
     } catch (e) {
-      setDeleteError(`Couldn’t delete the status. ${e instanceof Error ? e.message : String(e)}`);
+      setDeleteError(`Couldn’t delete the status. ${friendlyError(e)}`);
     } finally {
       setBusy(false);
     }

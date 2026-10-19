@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '../../components/Button';
@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { Cover } from '../../components/club/BookPicker';
 import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
+import { Sheet } from '../../components/Sheet';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts, useClubAlerts } from '../../lib/clubAlerts';
@@ -21,6 +22,8 @@ import {
   removeFromClub,
   type MyClub,
 } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
+import { listFriendships } from '../../lib/friends';
 import { profileName } from '../../lib/profile';
 
 const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
@@ -35,16 +38,42 @@ export default function ClubsScreen() {
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  // Clubs are read with friends, so someone with none is pointed to Friends first. Null until known.
+  const [hasFriends, setHasFriends] = useState<boolean | null>(null);
   const pollAlerts = useClubAlerts(userId).filter((a) => a.kind === 'poll');
+  const navigation = useNavigation();
+
+  // Phones put "New club" in the navigation bar; wide screens put it beside the page title.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight:
+        wide || !userId
+          ? undefined
+          : () => (
+              <Pressable
+                onPress={() => setStarting(true)}
+                accessibilityRole="button"
+                accessibilityLabel="New club"
+                hitSlop={8}
+                style={styles.headerButton}
+              >
+                <Ionicons name="add" size={26} color={colors.primary} />
+              </Pressable>
+            ),
+    });
+  }, [navigation, wide, userId]);
 
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      setRows(await listMyClubs(userId));
+      const [clubRows, friendships] = await Promise.all([listMyClubs(userId), listFriendships(userId).catch(() => null)]);
+      setRows(clubRows);
+      setHasFriends(friendships ? friendships.some((f) => f.status === 'accepted') : null);
       setError(null);
       refreshClubAlerts(userId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setLoaded(true);
     }
@@ -66,9 +95,10 @@ export default function ClubsScreen() {
       const club = await createClub(trimmed);
       setName('');
       setError(null);
+      setStarting(false);
       openClub(club.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setCreating(false);
     }
@@ -77,14 +107,18 @@ export default function ClubsScreen() {
   const run = (fn: () => Promise<void>) => () =>
     fn()
       .then(load)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setError(friendlyError(e)));
 
   const invites = rows.filter((r) => r.status === 'invited');
   const clubs = rows.filter((r) => r.status === 'joined');
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={wide ? [page, styles.wideContent] : ui.content}>
-      <PageHeader title="Book clubs" subtitle="Read a book together with friends, and vote on what's next." />
+      <PageHeader
+        title="Book clubs"
+        subtitle="Read a book together with friends, and vote on what's next."
+        right={<Button title="New club" onPress={() => setStarting(true)} />}
+      />
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {pollAlerts.length > 0 && <Text style={styles.section}>Waiting for your vote</Text>}
@@ -128,11 +162,21 @@ export default function ClubsScreen() {
 
       <Text style={styles.section}>Your clubs</Text>
       {loaded && clubs.length === 0 ? (
-        <EmptyState
-          icon="chatbubbles-outline"
-          title="No book clubs yet"
-          text="Start one below, then invite friends and choose a book to read together."
-        />
+        hasFriends === false ? (
+          <EmptyState
+            icon="chatbubbles-outline"
+            title="No book clubs yet"
+            text="Clubs are for reading with friends. Add a friend first, then start a club and choose a book together."
+            action={{ label: 'Find friends', onPress: () => router.navigate('/friends') }}
+          />
+        ) : (
+          <EmptyState
+            icon="chatbubbles-outline"
+            title="No book clubs yet"
+            text="Start one, then invite friends and choose a book to read together."
+            action={{ label: 'Start a book club', onPress: () => setStarting(true) }}
+          />
+        )
       ) : null}
       <View style={wide ? styles.grid : styles.list}>
         {clubs.map(({ club }) => {
@@ -167,8 +211,12 @@ export default function ClubsScreen() {
         })}
       </View>
 
-      <View style={[ui.card, styles.create]}>
-        <Text style={[styles.section, { marginTop: 0 }]}>Start a book club</Text>
+      <Sheet
+        visible={starting}
+        title="Start a book club"
+        onClose={() => setStarting(false)}
+        footer={<Button title="Create club" onPress={create} disabled={!name.trim()} loading={creating} />}
+      >
         <TextInput
           style={ui.input}
           value={name}
@@ -179,9 +227,10 @@ export default function ClubsScreen() {
           maxLength={MAX_CLUB_NAME}
           returnKeyType="done"
           accessibilityLabel="Club name"
+          autoFocus
         />
-        <Button title="Create club" onPress={create} disabled={!name.trim()} loading={creating} />
-      </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </Sheet>
     </ScrollView>
   );
 }
@@ -210,5 +259,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  create: { gap: 10, marginTop: 8 },
+  headerButton: { paddingHorizontal: 12 },
 });

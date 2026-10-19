@@ -8,6 +8,7 @@ import { SignInPrompt } from '../../components/SignInPrompt';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import { friendlyError } from '../../lib/errors';
 import {
   acceptFriendRequest,
   findProfiles,
@@ -37,7 +38,7 @@ export default function FriendsScreen() {
     try {
       setRows(await listFriendships(userId));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setLoaded(true);
     }
@@ -57,7 +58,7 @@ export default function FriendsScreen() {
         setError(null);
         return load();
       })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setError(friendlyError(e)));
 
   const find = () => {
     const q = query.trim();

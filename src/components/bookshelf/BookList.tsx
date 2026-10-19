@@ -6,6 +6,8 @@ import { openShelfBook } from '../../lib/openBook';
 import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import { tagTone } from '../../lib/tags';
 import type { Book, UserBook } from '../../lib/types';
+import { Button } from '../Button';
+import type { EmptyAction } from '../EmptyState';
 import { StatusFilter } from '../StatusFilter';
 import { colors, ui } from '../theme';
 import { CoverFace } from './BookFaces';
@@ -22,6 +24,8 @@ type Props = {
   fitContent?: boolean;
   /** Drawn above the status chips: the search box and sort button. */
   toolbar?: ReactNode;
+  /** A button under the empty message, such as "Scan a book". */
+  emptyAction?: EmptyAction | null;
 };
 
 export const THUMB_WIDTH = 48;
@@ -30,7 +34,17 @@ export const THUMB_HEIGHT = 72;
 export const MAX_LIST_TAGS = 3;
 
 /** A library drawn as a list: cover thumbnail, title, author, rating and tags. Tapping a row opens the book. */
-export function BookList({ items, loading, onRefresh, emptyText, showStatusFilter, statusOwner, fitContent, toolbar }: Props) {
+export function BookList({
+  items,
+  loading,
+  onRefresh,
+  emptyText,
+  emptyAction,
+  showStatusFilter,
+  statusOwner,
+  fitContent,
+  toolbar,
+}: Props) {
   const switcher = useShelfSwitch();
   const { shown } = switcher;
   const visible = useMemo(() => (shown === 'all' ? items : items.filter((i) => matchesStatus(i, shown))), [items, shown]);
@@ -60,6 +74,11 @@ export function BookList({ items, loading, onRefresh, emptyText, showStatusFilte
         loading ? null : (
           <ShelfSwitchView switcher={switcher}>
             <Text style={[ui.empty, styles.emptyText]}>{emptyText}</Text>
+            {emptyAction ? (
+              <View style={styles.emptyAction}>
+                <Button title={emptyAction.label} onPress={emptyAction.onPress} />
+              </View>
+            ) : null}
           </ShelfSwitchView>
         )
       }
@@ -169,6 +188,7 @@ const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: colors.background },
   fit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   emptyText: { paddingHorizontal: 24, marginTop: 24 },
+  emptyAction: { alignSelf: 'center', minWidth: 200, marginTop: 16 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',

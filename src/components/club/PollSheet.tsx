@@ -11,6 +11,7 @@ import {
   MIN_POLL_BOOKS,
   type ClubBook,
 } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
 import { colors, ui } from '../theme';
@@ -59,7 +60,7 @@ function PollForm({ onClose, onCreate }: Omit<Props, 'visible'>) {
       await onCreate(question.trim() || DEFAULT_POLL_QUESTION, endOfDay(closes), books);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
       setSaving(false);
     }
   };

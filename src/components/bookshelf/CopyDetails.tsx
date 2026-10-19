@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { friendlyError } from '../../lib/errors';
 import { parseFinishDate } from '../../lib/stats';
 import { isFinished, pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
@@ -114,7 +115,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
       await fn();
       await onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

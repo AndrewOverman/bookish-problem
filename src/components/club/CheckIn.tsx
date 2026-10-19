@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { friendlyError } from '../../lib/errors';
 import { colors, ui } from '../theme';
 
 const STEPS = [25, 50, 75];
@@ -27,7 +28,7 @@ export function CheckIn({ percent, onSave }: Props) {
       await onSave(value);
       setTyped('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setSaving(null);
     }

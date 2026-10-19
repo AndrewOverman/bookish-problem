@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { addDays, isoDate, type ClubBook } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
 import { colors } from '../theme';
@@ -45,7 +46,7 @@ function ClubBookForm({ initialBook = null, onClose, onSave }: Omit<Props, 'visi
       await onSave(book, isoDate(today), isoDate(ends));
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
       setSaving(false);
     }
   };

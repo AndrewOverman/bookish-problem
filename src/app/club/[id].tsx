@@ -61,6 +61,7 @@ import {
   type Progress,
   type Rating,
 } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { listFriendships } from '../../lib/friends';
 import { profileName } from '../../lib/profile';
 import type { Profile } from '../../lib/types';
@@ -72,7 +73,7 @@ type Confirm =
   | { kind: 'deletePoll'; poll: Poll }
   | { kind: 'deletePost'; post: Post };
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => friendlyError(e);
 
 /** Where the back button goes after opening a club from a link. */
 const CLUBS: ParentPage = { label: 'Book clubs', href: '/clubs' };

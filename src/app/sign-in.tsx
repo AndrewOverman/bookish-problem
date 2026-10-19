@@ -18,6 +18,7 @@ import { ResendConfirmation } from '../components/ResendConfirmation';
 import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
+import { friendlyError } from '../lib/errors';
 import { sendPasswordReset, usernameProblem } from '../lib/profile';
 import { supabase } from '../lib/supabase';
 
@@ -73,7 +74,7 @@ export default function SignInScreen() {
       await sendPasswordReset(email);
       setInfo(`Sent a reset link to ${email.trim()}. Open it on this device to pick a new password.`);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
+      setMessage(friendlyError(e));
     }
   }
 
