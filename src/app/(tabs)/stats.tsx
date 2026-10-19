@@ -5,10 +5,12 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { EmptyState } from '../../components/EmptyState';
 import { Page, PageHeader, useColumns } from '../../components/layout';
 import { SignInPrompt } from '../../components/SignInPrompt';
+import { PlusUpsell } from '../../components/PlusUpsell';
 import { PeriodChart } from '../../components/stats/PeriodChart';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getReadBooks } from '../../lib/collection';
+import { usePlan } from '../../lib/plus';
 import { byMonth, byYear, formatCount, summarize, yearsRead, type StatsScope } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
 
@@ -46,6 +48,7 @@ function useReadBooks(userId: string | undefined) {
 export default function StatsScreen() {
   const { session } = useAuth();
   const { items, loading, error, reload } = useReadBooks(session?.user.id);
+  const { unlocked } = usePlan(session?.user.id);
   const [scope, setScope] = useState<StatsScope>('all');
   const { columns, onLayout } = useColumns(400, 2);
 
@@ -125,6 +128,11 @@ export default function StatsScreen() {
 
             {summary.books === 0 && scope !== 'all' ? (
               <Text style={ui.empty}>Nothing finished in {scope}.</Text>
+            ) : periods.length && !unlocked ? (
+              <PlusUpsell
+                title="See your reading charts with Plus"
+                text={`Books and pages per ${per}, with your totals above. Your summary stays free.`}
+              />
             ) : periods.length ? (
               <View style={[styles.charts, columns > 1 && styles.chartsRow]}>
                 <View style={columns > 1 && styles.chartCell}>

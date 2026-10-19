@@ -4,10 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Bookshelf } from '../../components/bookshelf/Bookshelf';
 import { Page, useIsWide } from '../../components/layout';
+import { SupporterBadge } from '../../components/PlusUpsell';
 import { ShelfList } from '../../components/ShelfList';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getProfile } from '../../lib/friends';
+import { useSupporterBadge } from '../../lib/plus';
 import { useShelfDisplay } from '../../lib/preferences';
 import type { Profile, Shelf } from '../../lib/types';
 import { useShelf } from '../../lib/useShelf';
@@ -22,6 +24,7 @@ export default function FriendScreen() {
   const { session } = useAuth();
   const { display } = useShelfDisplay(session?.user.id);
   const wide = useIsWide();
+  const badge = useSupporterBadge(id);
 
   useEffect(() => {
     getProfile(id).then(setProfile);
@@ -47,6 +50,11 @@ export default function FriendScreen() {
               </Text>
             </Pressable>
           ))}
+          {badge ? (
+            <View style={styles.badge}>
+              <SupporterBadge badge={badge} />
+            </View>
+          ) : null}
         </Page>
       </View>
       {error ? (
@@ -80,4 +88,5 @@ const styles = StyleSheet.create({
   shelf: { flex: 1 },
   wideShelf: { paddingTop: 24, paddingBottom: 32 },
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.primary },
+  badge: { justifyContent: 'center', paddingHorizontal: 12 },
 });

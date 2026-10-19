@@ -1,4 +1,4 @@
-import { getBookSeries, getEditions, getSeriesWorks, lookupIsbn, normalizeIsbn, searchWorks } from '../bookApi';
+import { clearBookApiCache, getBookSeries, getEditions, getSeriesWorks, lookupIsbn, normalizeIsbn, searchWorks } from '../bookApi';
 
 type Route = [match: string | RegExp, body: unknown, status?: number];
 
@@ -15,7 +15,10 @@ function mockFetch(routes: Route[]) {
 
 const urls = (fetchMock: jest.Mock) => fetchMock.mock.calls.map((c) => c[0] as string);
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  clearBookApiCache();
+});
 
 describe('normalizeIsbn', () => {
   it.each([
@@ -112,44 +115,25 @@ describe('lookupIsbn', () => {
     expect(result?.isbn13).toBe('9780306406157');
   });
 
-  it('falls back to Google Books and upgrades the cover to https', async () => {
-    const fetchMock = mockFetch([
-      [
-        'googleapis.com/books/v1/volumes?q=isbn:9780141439518',
-        {
-          items: [
-            {
-              id: 'abc123',
-              volumeInfo: {
-                title: 'Pride and Prejudice',
-                authors: ['Jane Austen'],
-                pageCount: 432,
-                imageLinks: { thumbnail: 'http://books.google.com/cover.jpg' },
-                industryIdentifiers: [
-                  { type: 'ISBN_10', identifier: '0141439513' },
-                  { type: 'ISBN_13', identifier: '9780141439518' },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    ]);
-    const result = await lookupIsbn('9780141439518');
-    expect(result).toMatchObject({
-      title: 'Pride and Prejudice',
-      authors: ['Jane Austen'],
-      page_count: 432,
-      cover_url: 'https://books.google.com/cover.jpg',
-      google_books_id: 'abc123',
-      isbn10: '0141439513',
-    });
-    expect(urls(fetchMock)[0]).toContain('openlibrary.org/isbn/9780141439518.json');
+  it('returns null when Open Library doesn\'t know the book, without asking Google Books', async () => {
+    const fetchMock = mockFetch([]);
+    await expect(lookupIsbn('9780141439518')).resolves.toBeNull();
+    expect(urls(fetchMock)).toEqual(['https://openlibrary.org/isbn/9780141439518.json']);
   });
 
-  it('returns null when neither source knows the book', async () => {
-    mockFetch([['googleapis', { totalItems: 0 }]]);
-    await expect(lookupIsbn('9780141439518')).resolves.toBeNull();
+  it('remembers a found book, so looking it up again makes no request', async () => {
+    const fetchMock = mockFetch([['/isbn/', { ...olEdition, authors: [] }]]);
+    const first = await lookupIsbn('9780141439518');
+    const second = await lookupIsbn('978-0-14-143951-8');
+    expect(second).toEqual(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again after a miss, in case Open Library was briefly down', async () => {
+    const fetchMock = mockFetch([]);
+    await lookupIsbn('9780141439518');
+    await lookupIsbn('9780141439518');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('returns null instead of throwing when the network fails', async () => {

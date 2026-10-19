@@ -98,4 +98,17 @@ describe('TagEditor', () => {
     expect(screen.getByLabelText('Tag signed')).toBeOnTheScreen();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('shows the free plan’s limit with a way to Plus', async () => {
+    await render(<TagEditor tags={['a', 'b', 'c']} editable maxTags={3} onSave={jest.fn()} />);
+    expect(screen.getByLabelText('3 of 3 tags used')).toBeOnTheScreen();
+    expect(screen.getByText(/The free plan allows 3 tags per book; Plus allows 10\./)).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'See Plus' })).toBeOnTheScreen();
+  });
+
+  it('keeps tags from Plus on a book after Plus ends', async () => {
+    await render(<TagEditor tags={['a', 'b', 'c', 'd', 'e']} editable maxTags={3} onSave={jest.fn()} />);
+    expect(screen.getByLabelText('5 of 5 tags used')).toBeOnTheScreen();
+    expect(screen.getByText('e')).toBeOnTheScreen();
+  });
 });

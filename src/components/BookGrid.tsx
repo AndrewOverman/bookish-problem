@@ -19,6 +19,8 @@ type Props<T> = {
   /** `card` is true on wide screens, where each item sits in a grid cell instead of a full-width row. */
   renderItem: (item: T, card: boolean) => ReactElement;
   header?: ReactElement | null;
+  /** Shown under the items (only when there are some). */
+  footer?: ReactElement | null;
   empty?: ReactElement | null;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -52,12 +54,14 @@ function sectionRows<T>(sections: BookSection<T>[], columns: number, expanded: S
 }
 
 /** A list of books: full-width rows on phones, a centered grid of cards on wide screens. */
-export function BookGrid<T>({ data = [], sections, keyExtractor, renderItem, header, empty, refreshing, onRefresh }: Props<T>) {
+export function BookGrid<T>({ data = [], sections, keyExtractor, renderItem, header, footer, empty, refreshing, onRefresh }: Props<T>) {
   const { wide, columns, onLayout } = useColumns(MIN_CARD);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const refreshControl = onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} /> : undefined;
   const contentContainerStyle = wide ? [pageStyle('wide', true), styles.wideContent, !header && styles.headless] : undefined;
   const listHeader = header && wide ? <View style={styles.inset}>{header}</View> : header;
+  const hasItems = sections ? sections.some((s) => s.data.length > 0) : data.length > 0;
+  const listFooter = footer && hasItems ? <View style={wide ? styles.inset : undefined}>{footer}</View> : null;
 
   if (sections) {
     return (
@@ -72,6 +76,7 @@ export function BookGrid<T>({ data = [], sections, keyExtractor, renderItem, hea
         contentContainerStyle={contentContainerStyle}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={empty}
+        ListFooterComponent={listFooter}
         renderItem={({ item: row }) =>
           row.kind === 'header' ? (
             <Text style={[styles.sectionTitle, wide && styles.inset]} accessibilityRole="header">
@@ -114,6 +119,7 @@ export function BookGrid<T>({ data = [], sections, keyExtractor, renderItem, hea
       contentContainerStyle={contentContainerStyle}
       ListHeaderComponent={listHeader}
       ListEmptyComponent={empty}
+      ListFooterComponent={listFooter}
       renderItem={({ item }) =>
         wide ? <View style={[styles.cell, { width: `${100 / columns}%` }]}>{renderItem(item, true)}</View> : renderItem(item, false)
       }

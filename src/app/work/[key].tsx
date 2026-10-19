@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
+import { AddYourselfLink } from '../../components/AddYourselfLink';
 import { BookGrid } from '../../components/BookGrid';
 import { BookRow } from '../../components/BookRow';
 import { EmptyState } from '../../components/EmptyState';
@@ -40,6 +41,7 @@ export default function EditionsScreen() {
             { title: 'Special Editions', data: special, limit: SPECIAL_LIMIT },
           ]}
           keyExtractor={(e, i) => e.open_library_key ?? String(i)}
+          footer={<AddYourselfLink />}
           header={
             <Text style={[ui.subtitle, wide ? { paddingTop: 24, paddingBottom: 12 } : { padding: 12 }]}>
               Pick the edition you own or want.
@@ -49,7 +51,12 @@ export default function EditionsScreen() {
             error ? (
               <EmptyState icon="cloud-offline-outline" title="Editions are unavailable" text={error} />
             ) : (
-              <EmptyState icon="albums-outline" title="No editions found" />
+              <View>
+                <EmptyState icon="albums-outline" title="No editions found" />
+                <View style={{ alignItems: 'center' }}>
+                  <AddYourselfLink />
+                </View>
+              </View>
             )
           }
           renderItem={(item, card) => (

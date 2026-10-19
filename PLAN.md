@@ -8,7 +8,7 @@ An app for tracking a personal book collection on iOS, Android and the web, from
 | --- | --- | --- |
 | App framework | **Expo (SDK 57) + TypeScript + Expo Router** | One codebase for iOS, Android and web; file-based routing; EAS builds without Xcode/Android Studio. |
 | Backend | **Supabase** (Postgres, Auth, Row Level Security) | Accounts, data and the friends system with privacy enforced in the database, no server to run. A Laravel API would also work if you'd rather reuse that stack. |
-| Book data | **Open Library** (primary) + **Google Books** (fallback) | Both free. Open Library groups every edition of a work, which is what makes finding special editions possible. Google Books fills gaps on ISBN lookups. |
+| Book data | **Open Library**, plus books people type in themselves | Free and openly licensed. Open Library groups every edition of a work, which is what makes finding special editions possible. Google Books was a fallback until Plus: its terms don't allow charging for an app that uses it. |
 | Barcode scanning | **expo-camera** `CameraView` with EAN-13 / UPC-A | Built into Expo; book barcodes are EAN-13 ISBNs. Manual ISBN entry as a fallback (and for web without a camera). |
 
 ## Features
@@ -49,7 +49,7 @@ src/
   lib/
     supabase.ts           client (AsyncStorage session on native, localStorage on web)
     auth.tsx              session context
-    bookApi.ts            Open Library + Google Books lookups
+    bookApi.ts            Open Library lookups
     collection.ts         library / wishlist / status queries
     friends.ts            friend requests and friend data
 supabase/migrations/      database schema + RLS policies

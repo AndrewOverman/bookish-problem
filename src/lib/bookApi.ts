@@ -1,9 +1,50 @@
+import { Platform } from 'react-native';
+
 import type { SeriesInfo, SeriesWork } from './series';
 import type { Edition, Work } from './types';
 
+// Book data comes from Open Library alone. Google Books was a fallback, but its terms don't
+// allow charging for an app that uses it, which Plus does.
 const OL = 'https://openlibrary.org';
 const OL_COVERS = 'https://covers.openlibrary.org/b';
-const GOOGLE = 'https://www.googleapis.com/books/v1/volumes';
+
+/**
+ * Open Library asks apps to say who they are, so it can get in touch rather than block heavy
+ * use. Browsers don't let pages set User-Agent, so only the phone apps send it.
+ */
+const HEADERS: Record<string, string> = {
+  Accept: 'application/json',
+  ...(Platform.OS === 'web' ? {} : { 'User-Agent': 'BookishProblem/1.0 (https://github.com/AndrewOverman/bookish-problem)' }),
+};
+
+/**
+ * Answers already fetched this session, so going back and forth between a search, a book and
+ * its editions doesn't ask Open Library again. Small and short-lived: data can change upstream.
+ */
+const CACHE_LIMIT = 200;
+const CACHE_MS = 10 * 60 * 1000;
+const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+
+/** For tests: forget cached answers. */
+export function clearBookApiCache() {
+  cache.clear();
+}
+
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as Promise<T>;
+  const value = load();
+  cache.set(key, { at: Date.now(), value });
+  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+  // Failures and misses aren't kept, so the next try asks again.
+  value.then(
+    (v) => {
+      if (v == null || (Array.isArray(v) && v.length === 0)) cache.delete(key);
+    },
+    () => cache.delete(key),
+  );
+  return value;
+}
 
 /** Strips hyphens/spaces and converts a valid ISBN-10 to ISBN-13. Returns null for anything else. */
 export function normalizeIsbn(raw: string): string | null {
@@ -17,8 +58,17 @@ export function normalizeIsbn(raw: string): string | null {
   return null;
 }
 
+/** The ISBN-10 for a 978 ISBN-13, which shops like Amazon still use. Null for 979s. */
+export function isbn10From13(isbn13: string): string | null {
+  if (!/^978\d{10}$/.test(isbn13)) return null;
+  const core = isbn13.slice(3, 12);
+  const sum = [...core].reduce((acc, d, i) => acc + Number(d) * (10 - i), 0);
+  const check = (11 - (sum % 11)) % 11;
+  return core + (check === 10 ? 'X' : String(check));
+}
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T | null> {
-  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal });
+  const res = await fetch(url, { headers: HEADERS, signal });
   if (!res.ok) return null;
   return (await res.json()) as T;
 }
@@ -68,57 +118,22 @@ async function authorNames(keys: { key: string }[] = []): Promise<string[]> {
   return names.filter((n): n is string => Boolean(n));
 }
 
-type GoogleVolume = {
-  id: string;
-  volumeInfo: {
-    title: string;
-    subtitle?: string;
-    authors?: string[];
-    publisher?: string;
-    publishedDate?: string;
-    pageCount?: number;
-    printType?: string;
-    imageLinks?: { thumbnail?: string };
-    industryIdentifiers?: { type: string; identifier: string }[];
-  };
-};
-
-async function lookupGoogle(isbn13: string): Promise<Edition | null> {
-  const data = await getJson<{ items?: GoogleVolume[] }>(`${GOOGLE}?q=isbn:${isbn13}`);
-  const v = data?.items?.[0];
-  if (!v) return null;
-  const ids = v.volumeInfo.industryIdentifiers ?? [];
-  return {
-    isbn13: ids.find((i) => i.type === 'ISBN_13')?.identifier ?? isbn13,
-    isbn10: ids.find((i) => i.type === 'ISBN_10')?.identifier ?? null,
-    title: v.volumeInfo.title,
-    subtitle: v.volumeInfo.subtitle ?? null,
-    authors: v.volumeInfo.authors ?? [],
-    publisher: v.volumeInfo.publisher ?? null,
-    published_date: v.volumeInfo.publishedDate ?? null,
-    edition_name: null,
-    format: null,
-    page_count: v.volumeInfo.pageCount ?? null,
-    cover_url: v.volumeInfo.imageLinks?.thumbnail?.replace('http://', 'https://') ?? null,
-    work_key: null,
-    open_library_key: null,
-    google_books_id: v.id,
-  };
-}
-
-/** Looks up one exact edition by ISBN: Open Library first, Google Books as a fallback. */
+/** Looks up one exact edition by ISBN on Open Library. Null when it doesn't know it or can't be reached. */
 export async function lookupIsbn(raw: string): Promise<Edition | null> {
   const isbn = normalizeIsbn(raw);
   if (!isbn) return null;
-  const ol = await getJson<OLEdition>(`${OL}/isbn/${isbn}.json`).catch(() => null);
-  if (ol) {
+  return cached(`isbn:${isbn}`, async () => {
+    const ol = await getJson<OLEdition>(`${OL}/isbn/${isbn}.json`).catch(() => null);
+    if (!ol) return null;
     const edition = fromOLEdition(ol, await authorNames(ol.authors));
     if (!edition.isbn13) edition.isbn13 = isbn;
-    if (!edition.cover_url) edition.cover_url = `${OL_COVERS}/isbn/${isbn}-L.jpg?default=false`;
+    if (!edition.cover_url) edition.cover_url = isbnCoverUrl(isbn);
     return edition;
-  }
-  return lookupGoogle(isbn).catch(() => null);
+  }).then((e) => (e ? { ...e, authors: [...e.authors] } : null));
 }
+
+/** Open Library's cover for an ISBN, which shows nothing (rather than a blank image) when it has none. */
+export const isbnCoverUrl = (isbn13: string) => `${OL_COVERS}/isbn/${isbn13}-L.jpg?default=false`;
 
 type OLSearchDoc = {
   key: string;
@@ -213,8 +228,12 @@ export async function searchWorks(query: string, { limit = 30, prefix = false, s
  * where special, collector's and signed editions show up.
  */
 export async function getEditions(workKey: string, authors: string[] = []): Promise<Edition[]> {
-  const data = await getJson<{ entries: OLEdition[] }>(`${OL}/works/${encodeURIComponent(workKey)}/editions.json?limit=100`);
-  return (data?.entries ?? []).map((e) => fromOLEdition(e, authors)).filter(hasCompleteDetails);
+  const entries = await cached(`editions:${workKey}`, () =>
+    getJson<{ entries: OLEdition[] }>(`${OL}/works/${encodeURIComponent(workKey)}/editions.json?limit=100`).then(
+      (data) => data?.entries ?? [],
+    ),
+  );
+  return entries.map((e) => fromOLEdition(e, authors)).filter(hasCompleteDetails);
 }
 
 type OLSeriesDoc = OLSearchDoc & { series_key?: string[]; series_name?: string[]; series_position?: string[] };

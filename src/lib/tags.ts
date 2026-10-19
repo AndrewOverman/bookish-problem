@@ -18,13 +18,16 @@ export function findTag(tags: string[], input: string): string | undefined {
 
 /**
  * Adds a typed tag to a copy's tags. Returns the new list, or the same list when the
- * tag is blank or already there (ignoring case). Throws when it won't fit.
+ * tag is blank or already there (ignoring case). Throws when it won't fit: `max` is 10, or the
+ * free plan's 3.
  */
-export function addTag(tags: string[], input: string): string[] {
+export function addTag(tags: string[], input: string, max: number = MAX_TAGS): string[] {
   const tag = normalizeTag(input);
   if (!tag || findTag(tags, tag)) return tags;
   if (tag.length > MAX_TAG_LENGTH) throw new Error(`Tags can be up to ${MAX_TAG_LENGTH} characters.`);
-  if (tags.length >= MAX_TAGS) throw new Error(`A book can have up to ${MAX_TAGS} tags.`);
+  if (tags.length >= max) {
+    throw new Error(max < MAX_TAGS ? `The free plan allows ${max} tags per book.` : `A book can have up to ${max} tags.`);
+  }
   return [...tags, tag];
 }
 

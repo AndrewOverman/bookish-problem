@@ -26,6 +26,6 @@ describe('scan screen, typed ISBN', () => {
     await fireEvent.press(screen.getByText('Add X to the end'));
     expect(screen.queryByText('Add X to the end')).toBeNull();
     await fireEvent.press(screen.getByText('Look up'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/book/[isbn]', params: { isbn: '9780439420891' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/book/[isbn]', params: { isbn: '9780439420891', from: 'scan' } });
   });
 });

@@ -1,16 +1,25 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { SPINE_THEMES, type SpineTheme } from '../../components/bookshelf/bookLook';
 import { ShelfPreview } from '../../components/bookshelf/ShelfPreview';
 import { Button } from '../../components/Button';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { PlusMark } from '../../components/PlusUpsell';
 import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
+import { deleteMyAccount } from '../../lib/account';
 import { useAuth } from '../../lib/auth';
+import { STORE_NAMES, useBuyStore, type BuyChoice } from '../../lib/buyLinks';
 import { getActivitySharing, setActivitySharing } from '../../lib/friendActivity';
+import { exportFileName, exportLibrary, saveTextFile } from '../../lib/libraryExport';
+import { formatPlanDate, usePlan } from '../../lib/plus';
 import { useShelfDisplay } from '../../lib/preferences';
+import { useSpineTheme } from '../../lib/spineTheme';
 import { supabase } from '../../lib/supabase';
 import type { ShelfDisplay } from '../../lib/types';
 
@@ -27,6 +36,13 @@ export default function SettingsScreen() {
   const wide = useIsWide();
   const userId = session?.user.id;
   const [sharing, setSharing] = useState<boolean | null>(null);
+  const { plan, unlocked } = usePlan(userId);
+  const spine = useSpineTheme();
+  const buy = useBuyStore();
+  const [exporting, setExporting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -56,6 +72,52 @@ export default function SettingsScreen() {
     });
   };
 
+  const chooseTheme = (theme: SpineTheme) => {
+    if (!unlocked && theme !== 'classic') {
+      router.push('/plus');
+      return;
+    }
+    setError(null);
+    spine.setTheme(theme).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  };
+
+  const exportCsv = async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      await saveTextFile(exportFileName(), await exportLibrary(session.user.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteMyAccount(session.user.id);
+      setConfirmDelete(false);
+      router.navigate('/');
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const plusLine =
+    plan.source === 'trial' && plan.trialEndsAt
+      ? `Free trial until ${formatPlanDate(plan.trialEndsAt)}`
+      : plan.subscription?.status === 'cancelled' && plan.subscription.ends_at
+        ? `Cancelled. On until ${formatPlanDate(plan.subscription.ends_at)}`
+        : plan.plus && plan.subscription?.renews_at
+          ? `Renews ${formatPlanDate(plan.subscription.renews_at)}`
+          : plan.plus
+            ? 'Thank you for supporting Bookish Problem'
+            : 'Charts, more tags and clubs, import and spine colors';
+
   return (
     <ScrollView
       style={ui.screen}
@@ -64,6 +126,20 @@ export default function SettingsScreen() {
       <PageHeader title="Settings" />
       {/* Wide screens open Profile from the sidebar instead. */}
       {!wide && <ProfileLink onPress={() => router.push('/profile')} />}
+      {plan.available ? (
+        <Pressable
+          onPress={() => router.push('/plus')}
+          accessibilityRole="link"
+          style={({ pressed }) => [ui.card, styles.linkRow, !wide && styles.section, pressed && { opacity: 0.7 }]}
+        >
+          <PlusMark />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[ui.body, { fontWeight: '700' }]}>{plan.plus ? 'Bookish Problem Plus' : 'Get Bookish Problem Plus'}</Text>
+            <Text style={ui.subtitle}>{plusLine}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+      ) : null}
       <Text style={[styles.heading, !wide && styles.section]}>Bookshelf</Text>
       <Text style={ui.subtitle}>How books look in your library and your friends’ libraries.</Text>
       {OPTIONS.map((o) => {
@@ -84,6 +160,32 @@ export default function SettingsScreen() {
           </Pressable>
         );
       })}
+      {plan.available ? (
+        <>
+          <View style={[styles.headingRow, styles.section]}>
+            <Text style={styles.heading}>Spine colors</Text>
+            {!unlocked ? <PlusMark /> : null}
+          </View>
+          <View style={styles.themes}>
+            {(Object.keys(SPINE_THEMES) as SpineTheme[]).map((t) => {
+              const selected = (unlocked ? spine.saved : 'classic') === t;
+              return (
+                <Pressable
+                  key={t}
+                  onPress={() => chooseTheme(t)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={`${SPINE_THEMES[t].name} spine colors`}
+                  style={[ui.card, styles.theme, selected && styles.selected]}
+                >
+                  <ShelfPreview display="spines" theme={t} />
+                  <Text style={[ui.body, { fontWeight: '600' }]}>{SPINE_THEMES[t].name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
       <Text style={[styles.heading, styles.section]}>Friends</Text>
       <View style={[ui.card, styles.switchRow]}>
         <View style={{ flex: 1, gap: 2 }}>
@@ -98,20 +200,139 @@ export default function SettingsScreen() {
           trackColor={{ true: colors.primary, false: colors.border }}
         />
       </View>
+      {buy.stores.length ? (
+        <>
+          <Text style={[styles.heading, styles.section]}>Buy links</Text>
+          <Text style={ui.subtitle}>Wishlist books show a button to buy them. We may earn a commission at no cost to you.</Text>
+          <View style={styles.choices}>
+            {([...buy.stores, 'off'] as BuyChoice[]).map((c) => (
+              <Pressable
+                key={c}
+                onPress={() => buy.setChoice(c)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: buy.choice === c }}
+                style={[styles.choice, buy.choice === c && styles.choiceOn]}
+              >
+                <Text style={[styles.choiceText, buy.choice === c && styles.choiceTextOn]}>
+                  {c === 'off' ? 'Don’t show' : STORE_NAMES[c]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      <Text style={[styles.heading, styles.section]}>Your books</Text>
+      <SettingsRow
+        icon="download-outline"
+        title="Export my library"
+        detail="Every book on your shelves as a CSV file, for spreadsheets or other apps."
+        onPress={exportCsv}
+        busy={exporting}
+      />
+      <SettingsRow
+        icon="cloud-upload-outline"
+        title="Import from Goodreads or StoryGraph"
+        detail="Bring your library across from a CSV export."
+        onPress={() => router.push('/import')}
+        right={!unlocked ? <PlusMark /> : undefined}
+      />
+
       {error ? <Text style={{ color: colors.danger }}>Couldn’t save: {error}</Text> : null}
+
+      <Text style={[styles.heading, styles.section]}>About</Text>
+      <View style={styles.legal}>
+        <Text style={styles.legalLink} accessibilityRole="link" onPress={() => router.push('/legal/terms')}>
+          Terms of Service
+        </Text>
+        <Text style={styles.legalLink} accessibilityRole="link" onPress={() => router.push('/legal/privacy')}>
+          Privacy Policy
+        </Text>
+        <Text style={styles.legalLink} accessibilityRole="link" onPress={() => router.push('/legal/refunds')}>
+          Refund Policy
+        </Text>
+      </View>
       {/* Wide screens sign out from the sidebar. */}
       {!wide && (
         <View style={styles.signOut}>
           <Button title="Sign out" variant="secondary" onPress={() => void supabase.auth.signOut().then(() => router.navigate('/'))} />
         </View>
       )}
+      <View style={styles.deleteAccount}>
+        <Button title="Delete my account" variant="danger" onPress={() => setConfirmDelete(true)} />
+      </View>
+      <ConfirmDialog
+        visible={confirmDelete}
+        title="Delete your account?"
+        message="Your library, wishlist, ratings, notes, friends, clubs you run and everything else on your account will be deleted for good. Export your library first if you want a copy."
+        confirmLabel="Delete account"
+        busy={deleting}
+        error={deleteError}
+        onCancel={() => {
+          setConfirmDelete(false);
+          setDeleteError(null);
+        }}
+        onConfirm={deleteAccount}
+      />
     </ScrollView>
+  );
+}
+
+function SettingsRow({
+  icon,
+  title,
+  detail,
+  onPress,
+  busy,
+  right,
+}: {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  detail: string;
+  onPress: () => void;
+  busy?: boolean;
+  right?: ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityState={{ busy }}
+      style={({ pressed }) => [ui.card, styles.linkRow, (pressed || busy) && { opacity: 0.6 }]}
+    >
+      <Ionicons name={icon} size={22} color={colors.primary} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[ui.body, { fontWeight: '700' }]}>{title}</Text>
+        <Text style={ui.subtitle}>{detail}</Text>
+      </View>
+      {right ?? <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   wideContent: { paddingTop: 0, paddingBottom: 48 },
   signOut: { marginTop: 24 },
+  deleteAccount: { marginTop: 12 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  themes: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  theme: { flexGrow: 1, flexBasis: 200, gap: 8 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
+  },
+  choiceOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  choiceText: { fontSize: 15, color: colors.text },
+  choiceTextOn: { color: colors.primaryText, fontWeight: '600' },
+  legal: { gap: 10 },
+  legalLink: { fontSize: 15, color: colors.primary, fontWeight: '600' },
   heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   section: { marginTop: 12 },
   option: { gap: 12 },
