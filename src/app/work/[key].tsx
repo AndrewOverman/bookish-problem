@@ -6,21 +6,29 @@ import { AddYourselfLink } from '../../components/AddYourselfLink';
 import { BookGrid } from '../../components/BookGrid';
 import { BookRow } from '../../components/BookRow';
 import { EmptyState } from '../../components/EmptyState';
-import { useIsWide } from '../../components/layout';
+import { DetailHeader, useDetailNav, useIsWide, type ParentPage } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
 import { getEditions } from '../../lib/bookApi';
 import { groupEditions } from '../../lib/edition';
 import type { Edition } from '../../lib/types';
+import { ownedLabel, useOwnedEditions } from '../../lib/useOwnedEditions';
 
 /** How many editions of each kind show before "Show more". */
 const STANDARD_LIMIT = 6;
 const SPECIAL_LIMIT = 12;
+
+/** Where the back button goes after opening the editions from a link. */
+const SEARCH: ParentPage = { label: 'Search', href: '/search' };
 
 export default function EditionsScreen() {
   const { key, title, authors } = useLocalSearchParams<{ key: string; title?: string; authors?: string }>();
   const [editions, setEditions] = useState<Edition[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const wide = useIsWide();
+  useDetailNav(SEARCH);
+  // Marks the exact edition you have, so a second copy isn't added by mistake.
+  const { owned } = useOwnedEditions(useAuth().session?.user.id);
   const { standard, special } = groupEditions(editions ?? []);
 
   useEffect(() => {
@@ -43,9 +51,10 @@ export default function EditionsScreen() {
           keyExtractor={(e, i) => e.open_library_key ?? String(i)}
           footer={<AddYourselfLink />}
           header={
-            <Text style={[ui.subtitle, wide ? { paddingTop: 24, paddingBottom: 12 } : { padding: 12 }]}>
-              Pick the edition you own or want.
-            </Text>
+            <View>
+              <DetailHeader title={title ?? 'Editions'} subtitle={authors?.split('|').join(', ')} parent={SEARCH} />
+              <Text style={[ui.subtitle, wide ? { paddingBottom: 12 } : { padding: 12 }]}>Pick the edition you own or want.</Text>
+            </View>
           }
           empty={
             error ? (
@@ -67,6 +76,7 @@ export default function EditionsScreen() {
               coverUrl={item.cover_url}
               meta={[item.publisher, item.published_date, item.format, item.isbn13 ?? 'No ISBN'].filter(Boolean).join(' · ')}
               badge={item.edition_name}
+              owned={item.isbn13 ? ownedLabel(owned.isbns.get(item.isbn13)) : null}
               onPress={() =>
                 router.push({
                   pathname: '/book/[isbn]',

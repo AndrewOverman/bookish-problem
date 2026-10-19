@@ -1,6 +1,7 @@
 import { createSupabaseMock } from '../../testing/supabaseMock';
 
-import { errorText, reportError, setErrorReportingEnabled, setErrorScreen, shownError } from '../errorLog';
+import { friendlyError } from '../errors';
+import { errorText, reportError, setErrorReportingEnabled, setErrorScreen } from '../errorLog';
 
 const mock = createSupabaseMock();
 // A getter, because jest.mock is hoisted above `mock`'s definition.
@@ -61,16 +62,16 @@ describe('error log', () => {
     expect(() => reportError(new Error('boom'))).not.toThrow();
   });
 
-  it('reports and returns the text for errors shown on screen', () => {
+  it('reports every error the app shows, with its original wording', () => {
     setErrorScreen('/settings');
-    expect(shownError(new Error('Couldn’t save'))).toBe('Couldn’t save');
-    expect(reported()[0]).toMatchObject({ kind: 'shown', message: 'Couldn’t save', screen: '/settings' });
+    expect(friendlyError({ message: 'new row violates row-level security policy', code: '42501' })).toBe('You’re not allowed to do that.');
+    expect(reported()[0]).toMatchObject({ kind: 'shown', message: 'new row violates row-level security policy', screen: '/settings' });
   });
 
   it('stays quiet when turned off', () => {
     setErrorReportingEnabled(false);
     setErrorScreen('/quiet');
-    expect(shownError(new Error('Not sent'))).toBe('Not sent');
+    expect(friendlyError(new Error('Not sent'))).toBe('Not sent');
     expect(reported()).toEqual([]);
   });
 

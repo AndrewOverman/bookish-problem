@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { lookupIsbn, normalizeIsbn } from './bookApi';
 import { addToShelf, getUserBookByIsbn } from './collection';
+import { friendlyError } from './errors';
 import type { Edition, Shelf } from './types';
-import { shownError } from './errorLog';
 
 /** How long the scan box waits after a complete ISBN-13 before taking it, for scanners that don't press Enter. */
 export const SCAN_SETTLE_MS = 300;
@@ -202,7 +202,7 @@ export function createPool(size: number) {
   };
 }
 
-const errorText = (e: unknown) => shownError(e);
+const errorText = (e: unknown) => friendlyError(e);
 
 /** Counts by state, for the summary line and the Add button. */
 export function countStates(items: BulkItem[]): Record<BulkState, number> {

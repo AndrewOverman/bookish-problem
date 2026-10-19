@@ -10,8 +10,11 @@ import { EmptyState } from '../../components/EmptyState';
 import { SeriesResults } from '../../components/SeriesResults';
 import { Page, PageHeader, useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
 import { normalizeIsbn, searchWorks } from '../../lib/bookApi';
+import { onSearchFocusRequest } from '../../lib/searchShortcut';
 import type { Work } from '../../lib/types';
+import { ownedLabel, useOwnedEditions } from '../../lib/useOwnedEditions';
 
 /**
  * Wait for a pause in typing before searching, so fast typing sends one request.
@@ -40,8 +43,11 @@ export default function SearchScreen() {
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inflight = useRef<AbortController | null>(null);
+  const input = useRef<TextInput>(null);
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wide = useIsWide();
+  // Marks works you already have; refreshed whenever Search comes back into view.
+  const { owned, reload: reloadOwned } = useOwnedEditions(useAuth().session?.user.id);
   const [focused, setFocused] = useState(false);
 
   async function search(q: string, live: boolean) {
@@ -103,6 +109,9 @@ export default function SearchScreen() {
   useFocusEffect(
     useCallback(() => {
       openingResult.current = false;
+      reloadOwned();
+      // Computers have a keyboard ready, so the cursor goes straight into the box.
+      if (wide) input.current?.focus();
       return () => {
         if (openingResult.current) return;
         if (liveTimer.current) clearTimeout(liveTimer.current);
@@ -115,8 +124,10 @@ export default function SearchScreen() {
         setError(null);
         clearSeries();
       };
-    }, [clearSeries]),
+    }, [clearSeries, reloadOwned, wide]),
   );
+
+  useEffect(() => onSearchFocusRequest(() => input.current?.focus()), []);
 
   function submit() {
     // Enter wins over a live search that hasn't fired yet.
@@ -150,6 +161,7 @@ export default function SearchScreen() {
           <View style={[ui.input, styles.field, focused && styles.focused]}>
             <Ionicons name="search" size={18} color={colors.muted} />
             <TextInput
+              ref={input}
               style={styles.input}
               placeholder="Title, author or ISBN"
               placeholderTextColor={colors.muted}
@@ -215,6 +227,7 @@ export default function SearchScreen() {
               title={item.title}
               authors={item.authors}
               coverUrl={item.coverUrl}
+              owned={ownedLabel(owned.works.get(item.key))}
               meta={[item.firstPublishYear, `${item.editionCount} ${item.editionCount === 1 ? 'edition' : 'editions'}`].filter(Boolean).join(' · ')}
               onPress={() =>
                 open({

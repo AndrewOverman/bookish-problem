@@ -3,15 +3,34 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { BuyButton } from '../BuyButton';
-import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collection';
 import { useAuth } from '../../lib/auth';
+import { isoDate, parseIsoDate } from '../../lib/clubs';
+import {
+  addBookToShelf,
+  getMyCopyOfBook,
+  getMyTags,
+  removeUserBook,
+  setReadingStatus,
+  updateUserBook,
+} from '../../lib/collection';
+import { friendlyError } from '../../lib/errors';
 import { FREE_LIMITS, usePlan } from '../../lib/plus';
 import { useSpineTheme } from '../../lib/spineTheme';
+import {
+  isFinished,
+  pickStatus,
+  statusKey,
+  statusLabel,
+  statusOptions,
+  useCustomStatuses,
+  type StatusOption,
+} from '../../lib/statuses';
 import { MAX_TAGS } from '../../lib/tags';
-import { parseFinishDate } from '../../lib/stats';
-import { isFinished, pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
-import type { UserBook } from '../../lib/types';
+import type { Book, ReadingStatus, Shelf, UserBook } from '../../lib/types';
+import { Button } from '../Button';
+import { BuyButton } from '../BuyButton';
+import { DateChoice, type DatePreset } from '../club/DateChoice';
+import { ConfirmDialog } from '../ConfirmDialog';
 import { colors, serif, ui } from '../theme';
 import { CoverFace, FINISHED_GREEN } from './BookFaces';
 import { BookSpread } from './BookSpread';
@@ -19,47 +38,111 @@ import { SeriesLink } from './SeriesLink';
 import { bookLook } from './bookLook';
 import { LoanSection } from './LoanSection';
 import { TagEditor } from './TagEditor';
-import { shownError } from '../../lib/errorLog';
+
+const FINISH_PRESETS: DatePreset[] = [
+  { label: 'Today', days: 0 },
+  { label: 'Yesterday', days: -1 },
+  { label: 'A week ago', days: -7 },
+];
+const EARLIEST = new Date(1900, 0, 1);
 
 /**
  * The finish date, editable so books read before they were added land in the right year on the
- * Statistics screen. Typed as YYYY-MM-DD (or YYYY-MM), saved when the field loses focus.
+ * Statistics screen: quick picks for recent days, or any past date typed in. Saves as soon as it's valid.
  */
-function FinishedDate({
-  value,
-  disabled,
-  onSave,
-}: {
-  value: string | null;
-  disabled: boolean;
-  onSave: (date: string | null) => void;
-}) {
-  const [text, setText] = useState(value ?? '');
-  const [invalid, setInvalid] = useState(false);
+function FinishedDate({ value, onSave }: { value: string | null; onSave: (date: string) => void }) {
+  const today = new Date();
+  const [chosen, setChosen] = useState<Date | null>(value ? parseIsoDate(value) : null);
+  return (
+    <View style={styles.finished}>
+      <DateChoice
+        label="Finished on"
+        labelStyle={styles.label}
+        presets={FINISH_PRESETS}
+        from={today}
+        value={chosen}
+        min={EARLIEST}
+        max={today}
+        onChange={(date) => {
+          setChosen(date);
+          if (date && isoDate(date) !== value) onSave(isoDate(date));
+        }}
+      />
+    </View>
+  );
+}
 
-  const save = () => {
-    const parsed = parseFinishDate(text);
-    setInvalid(parsed === undefined);
-    if (parsed !== undefined && parsed !== value) onSave(parsed);
+/** The fields a status change sets, so the chips can move before the save finishes. */
+function statusChanges(item: UserBook, option: StatusOption): Partial<UserBook> {
+  if (option.custom) return { custom_status_id: option.key, custom_status: { id: option.key, label: option.label } };
+  return readingChanges(item, option.key as ReadingStatus);
+}
+
+/** The same fields setReadingStatus saves. */
+function readingChanges(item: UserBook, status: ReadingStatus): Partial<UserBook> {
+  const today = isoDate(new Date());
+  return {
+    reading_status: status,
+    custom_status_id: null,
+    custom_status: null,
+    started_at: status === 'reading' && !item.started_at ? today : item.started_at,
+    finished_at: status === 'read' && !item.finished_at ? today : item.finished_at,
+  };
+}
+
+/**
+ * For a friend's copy: add the same edition to your own wishlist or library, or see that it's
+ * already there.
+ */
+function FriendCopyActions({ book }: { book: Book }) {
+  const userId = useAuth().session?.user.id;
+  // Undefined while checking; null when you don't have it.
+  const [mine, setMine] = useState<Shelf | null | undefined>(undefined);
+  const [busy, setBusy] = useState<Shelf | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    getMyCopyOfBook(userId, book.id)
+      .then((copy) => live && setMine(copy?.shelf ?? null))
+      .catch(() => live && setMine(null));
+    return () => {
+      live = false;
+    };
+  }, [userId, book.id]);
+
+  if (!userId || mine === undefined) return null;
+  if (mine) {
+    return (
+      <View style={styles.mine}>
+        <Ionicons name={mine === 'library' ? 'checkmark-circle' : 'heart'} size={18} color={colors.primary} />
+        <Text style={styles.mineText}>{mine === 'library' ? 'In your library' : 'On your wishlist'}</Text>
+      </View>
+    );
+  }
+
+  const add = async (shelf: Shelf) => {
+    setBusy(shelf);
+    setError(null);
+    try {
+      await addBookToShelf(userId, book.id, shelf);
+      setMine(shelf);
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
-    <View style={styles.finished}>
-      <Text style={styles.muted}>Finished</Text>
-      <TextInput
-        style={[ui.input, styles.dateInput, invalid && { borderColor: colors.danger }]}
-        value={text}
-        onChangeText={setText}
-        onBlur={save}
-        onSubmitEditing={save}
-        editable={!disabled}
-        placeholder="YYYY-MM-DD"
-        placeholderTextColor={colors.muted}
-        accessibilityLabel="Finished date"
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
-      />
-      {invalid ? <Text style={{ color: colors.danger, fontSize: 13 }}>Use a past date like 2024-06-30</Text> : null}
+    <View style={styles.section}>
+      <Text style={styles.label}>Your copy</Text>
+      <View style={styles.friendButtons}>
+        <Button title="Add to my wishlist" onPress={() => add('wishlist')} loading={busy === 'wishlist'} disabled={busy !== null} />
+        <Button title="I have this too" variant="secondary" onPress={() => add('library')} loading={busy === 'library'} disabled={busy !== null} />
+      </View>
+      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
     </View>
   );
 }
@@ -75,10 +158,19 @@ type Props = {
    * the title page on the left, the collector's own notes on the right (wide screens).
    */
   layout?: 'page' | 'spread';
+  /** Closes the book after "Remove from library"; goes back by default. */
+  onRemoved?: () => void;
 };
 
+/** What a screen reader says about a rating. */
+export const ratingLabel = (rating: number | null | undefined) => (rating ? `Rated ${rating} of 5` : 'Not rated');
+
 /** What one collector has recorded about their copy of a book. */
-export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'page' }: Props) {
+export function CopyDetails({ item: saved, ownerName, editable, onChanged, layout = 'page', onRemoved }: Props) {
+  // Changes show at once and are saved in the background; a failed save puts them back.
+  const [pending, setPending] = useState<Partial<UserBook>>({});
+  const inFlight = useRef(0);
+  const item: UserBook = { ...saved, ...pending };
   const spineTheme = useSpineTheme().theme;
   const { session } = useAuth();
   const { unlocked } = usePlan(editable ? session?.user.id : undefined);
@@ -115,24 +207,45 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
     };
   }, [userId]);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
-  async function act(fn: () => Promise<void>) {
-    setBusy(true);
+  async function act(changes: Partial<UserBook>, fn: () => Promise<void>) {
     setError(null);
+    setPending((p) => ({ ...p, ...changes }));
+    inFlight.current += 1;
     try {
       await fn();
       await onChanged();
     } catch (e) {
-      setError(shownError(e));
+      setError(`Couldn’t save. ${friendlyError(e)}`);
     } finally {
-      setBusy(false);
+      inFlight.current -= 1;
+      // Once every save is back, the reloaded copy has the real values (or the old ones, after a failure).
+      if (inFlight.current === 0) setPending({});
     }
   }
 
   const saveNotes = () => {
     if (notes === (item.notes ?? '')) return;
-    act(() => updateUserBook(item.id, { notes: notes.trim() || null }));
+    const next = notes.trim() || null;
+    act({ notes: next }, () => updateUserBook(item.id, { notes: next }));
+  };
+
+  const remove = async () => {
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      await removeUserBook(item.id);
+      setConfirmRemove(false);
+      if (onRemoved) onRemoved();
+      else router.back();
+    } catch (e) {
+      setRemoveError(friendlyError(e));
+    } finally {
+      setRemoving(false);
+    }
   };
 
   const facts = [
@@ -166,21 +279,21 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
             // One obvious tap to finish a book; it also saves today as the finish date.
             <Pressable
               accessibilityRole="button"
-              disabled={busy}
-              onPress={() => act(() => setReadingStatus(item, 'read'))}
-              style={({ pressed }) => [styles.finishButton, (pressed || busy) && { opacity: 0.6 }]}
+              onPress={() => act(readingChanges(item, 'read'), () => setReadingStatus(item, 'read'))}
+              style={({ pressed }) => [styles.finishButton, pressed && { opacity: 0.6 }]}
             >
               <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
               <Text style={styles.finishText}>Mark as finished</Text>
             </Pressable>
           ) : null}
           {editable ? (
-            <View style={styles.chips}>
+            <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Reading status">
               {statusOptions(customStatuses).map((s) => (
                 <Pressable
                   key={s.key}
-                  disabled={busy}
-                  onPress={() => act(() => pickStatus(item, s))}
+                  onPress={() => act(statusChanges(item, s), () => pickStatus(item, s))}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: statusKey(item) === s.key }}
                   style={[styles.chip, statusKey(item) === s.key && styles.chipActive]}
                 >
                   <Text style={[ui.body, statusKey(item) === s.key && styles.chipTextActive]}>{s.label}</Text>
@@ -195,24 +308,37 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
 
       <View style={styles.section}>
         <Text style={styles.label}>Rating</Text>
-        <View style={styles.stars}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable
-              key={n}
-              disabled={!editable || busy}
-              accessibilityRole={editable ? 'button' : undefined}
-              accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`}
-              // Tapping the current rating again clears it.
-              onPress={() => act(() => updateUserBook(item.id, { rating: item.rating === n ? null : n }))}
-            >
-              <Ionicons
-                name={item.rating && n <= item.rating ? 'star' : 'star-outline'}
-                size={28}
-                color={colors.primary}
-              />
-            </Pressable>
-          ))}
-        </View>
+        {editable ? (
+          <View style={styles.stars} accessibilityRole="radiogroup" accessibilityLabel={ratingLabel(item.rating)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Pressable
+                key={n}
+                accessibilityRole="radio"
+                accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`}
+                accessibilityState={{ checked: item.rating === n }}
+                accessibilityHint={item.rating === n ? 'Tap again to clear the rating' : undefined}
+                // Tapping the current rating again clears it.
+                onPress={() => {
+                  const rating = item.rating === n ? null : n;
+                  act({ rating }, () => updateUserBook(item.id, { rating }));
+                }}
+                style={styles.star}
+              >
+                <Ionicons
+                  name={item.rating && n <= item.rating ? 'star' : 'star-outline'}
+                  size={28}
+                  color={colors.primary}
+                />
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.readOnlyStars} accessible accessibilityLabel={ratingLabel(item.rating)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Ionicons key={n} name={item.rating && n <= item.rating ? 'star' : 'star-outline'} size={24} color={colors.primary} />
+            ))}
+          </View>
+        )}
       </View>
 
       <TagEditor
@@ -236,11 +362,8 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
           ) : null}
           {editable && item.reading_status === 'read' ? (
             <FinishedDate
-              // Remount when the saved date changes, so the field shows what was stored.
-              key={item.finished_at ?? ''}
               value={item.finished_at}
-              disabled={busy}
-              onSave={(finished_at) => act(() => updateUserBook(item.id, { finished_at }))}
+              onSave={(finished_at) => act({ finished_at }, () => updateUserBook(item.id, { finished_at }))}
             />
           ) : item.finished_at ? (
             <Text style={ui.body}>
@@ -276,10 +399,39 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
     <>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
 
+      {editable ? null : <FriendCopyActions book={book} />}
+
       {editable && book.isbn13 ? (
-        <Pressable onPress={() => router.push({ pathname: '/book/[isbn]', params: { isbn: book.isbn13! } })}>
-          <Text style={styles.link}>Edition page and shelf options</Text>
+        <Pressable
+          onPress={() => router.push({ pathname: '/book/[isbn]', params: { isbn: book.isbn13! } })}
+          accessibilityRole="link"
+          style={styles.linkPress}
+        >
+          <Text style={styles.link}>See this edition</Text>
         </Pressable>
+      ) : null}
+
+      {editable ? (
+        <View style={styles.removeRow}>
+          <Button
+            title={item.shelf === 'library' ? 'Remove from library' : 'Remove from wishlist'}
+            variant="danger"
+            onPress={() => setConfirmRemove(true)}
+          />
+          <ConfirmDialog
+            visible={confirmRemove}
+            title="Remove this book?"
+            message={`“${book.title}” will leave your ${item.shelf === 'library' ? 'library' : 'wishlist'}, along with your rating, tags, notes, dates and any loan.`}
+            confirmLabel="Remove"
+            onConfirm={remove}
+            onCancel={() => {
+              setConfirmRemove(false);
+              setRemoveError(null);
+            }}
+            busy={removing}
+            error={removeError}
+          />
+        </View>
       ) : null}
     </>
   );
@@ -340,7 +492,15 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
   finishButton: {
@@ -354,10 +514,17 @@ const styles = StyleSheet.create({
     backgroundColor: FINISHED_GREEN,
   },
   finishText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  stars: { flexDirection: 'row', gap: 6 },
+  // Each star's padding makes a 44-point target; it also spaces them out.
+  stars: { flexDirection: 'row', marginLeft: -8 },
+  star: { padding: 8 },
+  readOnlyStars: { flexDirection: 'row', gap: 4 },
   dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
-  finished: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  dateInput: { width: 140, paddingVertical: 6 },
+  finished: { flexBasis: '100%' },
+  mine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  mineText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  friendButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  linkPress: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  removeRow: { alignSelf: 'flex-start', marginTop: 8 },
   muted: { color: colors.muted },
   notes: { minHeight: 96, textAlignVertical: 'top' },
   link: { color: colors.primary, fontWeight: '600', fontSize: 15 },

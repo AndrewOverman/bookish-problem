@@ -85,7 +85,7 @@ export default function AdminUserScreen() {
 
           <SectionTitle>Friends and clubs</SectionTitle>
           <Tiles>
-            <StatTile label="Friends" value={formatCount(user.friends_count)} detail={`${formatCount(data.pending_requests)} requests pending`} />
+            <StatTile label="Friends" value={formatCount(user.friends_count)} detail={`${formatCount(data.pending_requests)} ${data.pending_requests === 1 ? 'request' : 'requests'} pending`} />
             <StatTile label="Clubs" value={formatCount(user.clubs_count)} />
             <StatTile label="Club posts" value={formatCount(data.posts)} />
             <StatTile

@@ -10,6 +10,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 export type ErrorKind = 'crash' | 'uncaught' | 'shown';
 
 // Unit tests check what screens do, not what they report; errorLog's own tests turn it back on.
+// friendlyError() (lib/errors) reports every error the app shows, so screens don't call this themselves.
 let enabled = process.env.NODE_ENV !== 'test';
 export function setErrorReportingEnabled(on: boolean) {
   enabled = on;
@@ -61,12 +62,6 @@ export function reportError(e: unknown, kind: ErrorKind = 'shown', context?: Rec
   } catch {
     // Reporting must never be the thing that breaks.
   }
-}
-
-/** For catch blocks that show an error on screen: reports it, and returns the text to show. */
-export function shownError(e: unknown, context?: Record<string, unknown>): string {
-  reportError(e, 'shown', context);
-  return errorText(e);
 }
 
 let installed = false;

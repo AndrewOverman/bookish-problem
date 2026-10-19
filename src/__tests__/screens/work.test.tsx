@@ -5,7 +5,7 @@ import EditionsScreen from '../../app/work/[key]';
 import { getEditions } from '../../lib/bookApi';
 import { edition } from '../../testing/fixtures';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: () => null }, useLocalSearchParams: jest.fn() }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: () => null }, useLocalSearchParams: jest.fn(), useNavigation: () => ({ setOptions: jest.fn(), canGoBack: () => true, goBack: jest.fn() }) }));
 jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), getEditions: jest.fn() }));
 
 // The icon font needs expo-asset, which isn't installed for tests; the icons don't matter here.

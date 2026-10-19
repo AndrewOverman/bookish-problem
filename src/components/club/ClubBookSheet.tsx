@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { addDays, isoDate, type ClubBook } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
 import { colors } from '../theme';
 import { BookPicker, Cover } from './BookPicker';
 import { DateChoice, type DatePreset } from './DateChoice';
-import { shownError } from '../../lib/errorLog';
 
 const READING_PRESETS: DatePreset[] = [
   { label: '1 week', days: 7 },
@@ -46,7 +46,7 @@ function ClubBookForm({ initialBook = null, onClose, onSave }: Omit<Props, 'visi
       await onSave(book, isoDate(today), isoDate(ends));
       onClose();
     } catch (e) {
-      setError(shownError(e));
+      setError(friendlyError(e));
       setSaving(false);
     }
   };

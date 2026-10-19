@@ -9,6 +9,7 @@ import { edition, userBook } from '../../testing/fixtures';
 jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
   router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
+  useNavigation: () => ({ setOptions: jest.fn(), canGoBack: () => true, goBack: jest.fn() }),
   Stack: { Screen: () => null },
 }));
 jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
@@ -137,12 +138,43 @@ describe('book screen', () => {
     expect(getUserBookByIsbn).toHaveBeenLastCalledWith('alice', '9780141439518');
   });
 
+  it('says the book was added, and Undo takes it off again', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    (getUserBookByIsbn as jest.Mock).mockResolvedValueOnce(null).mockResolvedValue(userBook({ id: 'new-1', shelf: 'library' }));
+    await render(<BookScreen />);
+    await fireEvent.press(await screen.findByText('Add to library'));
+    expect(await screen.findByText('Added to your library')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(removeUserBook).toHaveBeenCalledWith('new-1');
+    expect(screen.queryByText('Added to your library')).toBeNull();
+  });
+
+  it('opens the new copy from View', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
+    (getUserBookByIsbn as jest.Mock).mockResolvedValueOnce(null).mockResolvedValue(userBook({ id: 'new-1', shelf: 'library' }));
+    await render(<BookScreen />);
+    await fireEvent.press(await screen.findByText('Add to library'));
+    await fireEvent.press(await screen.findByText('View'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/shelf/[id]', params: { id: 'new-1' } });
+  });
+
+  it('offers Scan another once a scanned book is added', async () => {
+    params({ isbn: '9780141439518', edition: JSON.stringify(edition()), from: 'scan' });
+    (getUserBookByIsbn as jest.Mock).mockResolvedValueOnce(null).mockResolvedValue(userBook({ id: 'new-1', shelf: 'wishlist' }));
+    await render(<BookScreen />);
+    expect(screen.queryByText('Scan another')).toBeNull();
+    await fireEvent.press(await screen.findByText('Add to wishlist'));
+    expect(await screen.findByText('Added to your wishlist')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Scan another'));
+    expect(router.back).toHaveBeenCalled();
+  });
+
   it('shows the save error and keeps the buttons', async () => {
     params({ isbn: '9780141439518', edition: JSON.stringify(edition()) });
     (addToShelf as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
     await render(<BookScreen />);
     await fireEvent.press(await screen.findByText('Add to library'));
-    expect(await screen.findByText('Network request failed')).toBeOnTheScreen();
+    expect(await screen.findByText('You seem to be offline. Check your connection and try again.')).toBeOnTheScreen();
     expect(screen.getByText('Add to library')).toBeOnTheScreen();
   });
 
@@ -153,6 +185,7 @@ describe('book screen', () => {
     expect(await screen.findByText('On your wishlist')).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('I got it: move to library'));
     expect(updateUserBook).toHaveBeenCalledWith('wish-1', { shelf: 'library' });
+    expect(await screen.findByText('Moved to your library')).toBeOnTheScreen();
     await fireEvent.press(await screen.findByText('Remove from wishlist'));
     expect(removeUserBook).toHaveBeenCalledWith('wish-1');
   });

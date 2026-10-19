@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { MAX_POST_LENGTH, shortDate, type Post } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { profileName } from '../../lib/profile';
 import { Avatar } from '../Avatar';
 import { colors, ui } from '../theme';
-import { shownError } from '../../lib/errorLog';
 
 type Props = {
   posts: Post[];
@@ -15,6 +15,8 @@ type Props = {
   isOwner: boolean;
   onPost: (body: string) => Promise<void>;
   onDelete: (post: Post) => void;
+  /** Shows only the latest few posts until "See all" is tapped, so the rest of the page stays near (phones). */
+  previewCount?: number;
 };
 
 function postTime(iso: string, now = new Date()) {
@@ -23,8 +25,11 @@ function postTime(iso: string, now = new Date()) {
 }
 
 /** The club's conversation about the book it's reading, oldest first, with a box to add to it. */
-export function Discussion({ posts, userId, isOwner, onPost, onDelete }: Props) {
+export function Discussion({ posts, userId, isOwner, onPost, onDelete, previewCount }: Props) {
   const [draft, setDraft] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const hidden = previewCount && !expanded ? Math.max(0, posts.length - previewCount) : 0;
+  const shown = hidden ? posts.slice(hidden) : posts;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const text = draft.trim();
@@ -36,8 +41,9 @@ export function Discussion({ posts, userId, isOwner, onPost, onDelete }: Props) 
     try {
       await onPost(text);
       setDraft('');
+      Keyboard.dismiss();
     } catch (e) {
-      setError(shownError(e));
+      setError(friendlyError(e));
     } finally {
       setSending(false);
     }
@@ -46,7 +52,14 @@ export function Discussion({ posts, userId, isOwner, onPost, onDelete }: Props) 
   return (
     <View style={[ui.card, styles.card]}>
       {posts.length === 0 ? <Text style={ui.subtitle}>No posts yet. Share a first thought, or a favourite line.</Text> : null}
-      {posts.map((post) => (
+      {hidden ? (
+        <Pressable onPress={() => setExpanded(true)} accessibilityRole="button" style={styles.seeAll}>
+          <Text style={styles.seeAllText}>
+            See all {posts.length} posts
+          </Text>
+        </Pressable>
+      ) : null}
+      {shown.map((post) => (
         <View key={post.id} style={styles.post}>
           <Avatar url={post.profile.avatar_url} name={profileName(post.profile)} size={30} />
           <View style={styles.postText}>
@@ -62,7 +75,7 @@ export function Discussion({ posts, userId, isOwner, onPost, onDelete }: Props) 
               onPress={() => onDelete(post)}
               accessibilityRole="button"
               accessibilityLabel="Delete post"
-              hitSlop={8}
+              style={styles.delete}
             >
               <Ionicons name="trash-outline" size={16} color={colors.muted} />
             </Pressable>
@@ -114,4 +127,8 @@ const styles = StyleSheet.create({
   },
   sendOff: { opacity: 0.4 },
   error: { color: colors.danger, fontSize: 14 },
+  // A 44-point target that doesn't push the post apart.
+  delete: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', margin: -14 },
+  seeAll: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  seeAllText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
 });

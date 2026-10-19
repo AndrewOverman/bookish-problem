@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
-import { shownError } from '../../lib/errorLog';
+import { friendlyError } from '../../lib/errors';
 
 /**
  * Loads a dashboard page's data on every visit, with a reload for pull-to-refresh and after changes.
@@ -23,7 +23,7 @@ export function useAdminData<T>(load: () => Promise<T>) {
       setData(result);
       setError(null);
     } catch (e) {
-      if (id === latest.current) setError(shownError(e));
+      if (id === latest.current) setError(friendlyError(e));
     } finally {
       if (id === latest.current) setLoading(false);
     }

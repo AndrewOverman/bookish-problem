@@ -33,4 +33,21 @@ describe('empty bookcase', () => {
     );
     expect(screen.queryByText('Nothing here yet')).toBeNull();
   });
+
+  it.each(['spines', 'list'] as const)('offers the first step on an empty %s library', async (display) => {
+    const onPress = jest.fn();
+    await render(
+      <Bookshelf
+        items={[]}
+        loading={false}
+        onRefresh={noop}
+        emptyText="Nothing here yet"
+        emptyAction={{ label: 'Scan a book', onPress }}
+        display={display}
+      />,
+    );
+    if (display !== 'list') await fireEvent(screen.getByTestId('bookcase'), 'layout', layout);
+    await fireEvent.press(screen.getByText('Scan a book'));
+    expect(onPress).toHaveBeenCalled();
+  });
 });

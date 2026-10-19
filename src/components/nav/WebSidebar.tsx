@@ -11,13 +11,11 @@ import { profileName, useMyProfile } from '../../lib/profile';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Avatar } from '../Avatar';
 import { colors, serif } from '../theme';
-import { NAV_ITEMS } from './navItems';
+import { NAV_ITEMS, RAIL_WIDTH, SIDEBAR_WIDTH } from './navItems';
 
 type Props = { compact: boolean };
 
-/** Widths of the full sidebar and the icon rail, for anything laid out beside them. */
-export const SIDEBAR_WIDTH = 248;
-export const RAIL_WIDTH = 76;
+export { RAIL_WIDTH, SIDEBAR_WIDTH } from './navItems';
 
 /** Where each sidebar entry lives. */
 const HREFS: Record<string, string> = { index: '/' };

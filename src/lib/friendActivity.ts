@@ -73,10 +73,12 @@ export function describeCard(card: ActivityCard): string {
 }
 
 /** Whether friends see when the user starts or finishes a book. On unless they turned it off. */
-export async function getActivitySharing(userId: string): Promise<boolean> {
+export async function getActivitySharing(userId: string): Promise<boolean | null> {
   const { data, error } = await supabase.from('activity_settings').select('share').eq('user_id', userId).maybeSingle();
-  if (error || !data) return true;
-  return data.share !== false;
+  // Null when the setting can't be read (offline, or the database update isn't applied yet), so the
+  // switch isn't shown as on when it may not be.
+  if (error) return null;
+  return data?.share !== false;
 }
 
 /** Turning sharing off also takes back news friends haven't seen yet. */

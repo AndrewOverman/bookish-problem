@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { createCustomStatus, deleteCustomStatus } from '../lib/collection';
+import { friendlyError } from '../lib/errors';
 import {
   checkStatusName,
   countByStatus,
@@ -15,8 +16,8 @@ import {
 } from '../lib/statuses';
 import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../lib/types';
 import { ConfirmDialog } from './ConfirmDialog';
+import { useIsWide } from './layout';
 import { colors } from './theme';
-import { shownError } from '../lib/errorLog';
 
 export type { StatusFilterValue } from '../lib/statuses';
 
@@ -77,7 +78,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
     try {
       label = checkStatusName(draft, statuses);
     } catch (e) {
-      return setError(shownError(e));
+      return setError(friendlyError(e));
     }
     setBusy(true);
     try {
@@ -86,7 +87,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
       closeComposer();
       onStatusesChanged?.();
     } catch (e) {
-      setError(`Couldn’t add the status. ${shownError(e)}`);
+      setError(`Couldn’t add the status. ${friendlyError(e)}`);
     } finally {
       setBusy(false);
     }
@@ -102,7 +103,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
       if (value === id) onChange('all');
       onStatusesChanged?.();
     } catch (e) {
-      setDeleteError(`Couldn’t delete the status. ${shownError(e)}`);
+      setDeleteError(`Couldn’t delete the status. ${friendlyError(e)}`);
     } finally {
       setBusy(false);
     }
@@ -118,7 +119,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
 
   return (
     <View style={[styles.wrap, style]}>
-      <View style={styles.filters}>
+      <ChipRow>
         {chips.map(({ key, label, custom }) => {
           const active = value === key;
           const count = counts[key] ?? 0;
@@ -129,6 +130,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={`${label}, ${count} ${count === 1 ? 'book' : 'books'}`}
+                hitSlop={{ top: 4, bottom: 4 }}
                 style={styles.chipPress}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{`${label} (${count})`}</Text>
@@ -205,7 +207,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
             </Pressable>
           )
         ) : null}
-      </View>
+      </ChipRow>
 
       {adding && composerMessage ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
@@ -234,9 +236,29 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
   );
 }
 
+/** The chips: one row that scrolls sideways on phones, so the shelves stay near the top; wrapped rows on wide screens. */
+function ChipRow({ children }: { children: ReactNode }) {
+  const wide = useIsWide();
+  if (wide) return <View style={styles.filters}>{children}</View>;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={styles.chipScroll}
+      contentContainerStyle={styles.chipRow}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { padding: 12, gap: 8 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Runs to the screen edges, so chips scroll out of view rather than being clipped at the padding.
+  chipScroll: { marginHorizontal: -12 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,12 +267,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface,
   },
-  chipPress: { paddingHorizontal: 12, paddingVertical: 6 },
+  // About 40 points tall, with hitSlop making up the rest of the 44-point target.
+  chipPress: { paddingHorizontal: 12, paddingVertical: 10 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.text, fontSize: 14 },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
-  remove: { marginLeft: -6, paddingRight: 10, paddingVertical: 6 },
-  add: { paddingHorizontal: 10, paddingVertical: 5, borderStyle: 'dashed', borderColor: colors.brass },
+  remove: { marginLeft: -6, paddingRight: 10, paddingVertical: 10 },
+  add: { paddingHorizontal: 12, paddingVertical: 9, borderStyle: 'dashed', borderColor: colors.brass },
   addFull: { borderColor: colors.border, opacity: 0.6 },
   pressed: { backgroundColor: colors.tint },
   composer: { paddingLeft: 12, paddingRight: 8, gap: 6, borderColor: colors.primary },

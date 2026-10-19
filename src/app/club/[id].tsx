@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { EmptyState } from '../../components/EmptyState';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { Cover } from '../../components/club/BookPicker';
@@ -16,7 +17,7 @@ import { MeetingSheet } from '../../components/club/MeetingSheet';
 import { PollCard } from '../../components/club/PollCard';
 import { PollSheet } from '../../components/club/PollSheet';
 import { AverageRating, StarRating } from '../../components/club/StarRating';
-import { pageStyle, useIsWide } from '../../components/layout';
+import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts } from '../../lib/clubAlerts';
@@ -60,10 +61,10 @@ import {
   type Progress,
   type Rating,
 } from '../../lib/clubs';
+import { friendlyError } from '../../lib/errors';
 import { listFriendships } from '../../lib/friends';
 import { profileName } from '../../lib/profile';
 import type { Profile } from '../../lib/types';
-import { shownError } from '../../lib/errorLog';
 
 type Confirm =
   | { kind: 'remove'; member: ClubMember }
@@ -72,13 +73,18 @@ type Confirm =
   | { kind: 'deletePoll'; poll: Poll }
   | { kind: 'deletePost'; post: Post };
 
-const message = (e: unknown) => shownError(e);
+const message = (e: unknown) => friendlyError(e);
+
+/** Where the back button goes after opening a club from a link. */
+const CLUBS: ParentPage = { label: 'Book clubs', href: '/clubs' };
 
 export default function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const userId = session?.user.id;
   const wide = useIsWide();
+  const page = usePageStyle('regular');
+  useDetailNav(CLUBS);
   const [club, setClub] = useState<Club | null>(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [polls, setPolls] = useState<Poll[]>([]);
@@ -150,7 +156,8 @@ export default function ClubScreen() {
   if (!loaded) return <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />;
   if (!club) {
     return (
-      <View style={ui.screen}>
+      <View style={[ui.screen, page]}>
+        <DetailHeader parent={CLUBS} />
         <EmptyState
           icon="chatbubbles-outline"
           title="Club not found"
@@ -322,6 +329,7 @@ export default function ClubScreen() {
           posts={posts}
           userId={userId}
           isOwner={isOwner}
+          previewCount={wide ? undefined : 3}
           onPost={async (body) => {
             await addPost(club.id, club.book_round!, body);
             setPosts(await listPosts(club.id, club.book_round!));
@@ -438,7 +446,7 @@ export default function ClubScreen() {
               onPress={() => setConfirm({ kind: 'remove', member: m })}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${profileName(m.profile)}`}
-              hitSlop={8}
+              style={styles.removeMember}
             >
               <Ionicons name="close-circle-outline" size={20} color={colors.muted} />
             </Pressable>
@@ -452,6 +460,8 @@ export default function ClubScreen() {
             value={me.auto_add}
             onValueChange={(on) => run(() => setAutoAdd(club.id, userId, on))}
             trackColor={{ true: colors.primary, false: colors.border }}
+            // Android otherwise tints the knob with its own teal accent.
+            thumbColor={colors.surface}
             accessibilityLabel="Add club books to my library as Want to read"
           />
         </View>
@@ -462,8 +472,9 @@ export default function ClubScreen() {
   return (
     <>
       <Stack.Screen options={{ title: club.name }} />
-      <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
-        {wide ? <Text style={styles.pageTitle}>{club.name}</Text> : null}
+      {/* Scrolls the discussion box above the keyboard while you write. */}
+      <KeyboardScroll style={ui.screen} contentContainerStyle={wide ? [page, styles.wideContent] : ui.content}>
+        <DetailHeader title={club.name} parent={CLUBS} />
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         {me?.status === 'invited' ? (
@@ -491,8 +502,8 @@ export default function ClubScreen() {
           <View style={styles.columns}>
             <View style={styles.main}>
               {bookCard}
-              {discussionSection}
               {pollSection}
+              {discussionSection}
             </View>
             <View style={styles.aside}>
               {memberSection}
@@ -501,9 +512,10 @@ export default function ClubScreen() {
           </View>
         ) : (
           <>
+            {/* Polls come first: one closing soon matters more than scrolling through the talk. */}
             {bookCard}
-            {discussionSection}
             {pollSection}
+            {discussionSection}
             {memberSection}
             {pastSection}
           </>
@@ -518,7 +530,7 @@ export default function ClubScreen() {
             />
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardScroll>
 
       <ClubBookSheet
         visible={bookSheet !== null}
@@ -588,8 +600,9 @@ function ReadingDates({ club }: { club: Club }) {
 }
 
 const styles = StyleSheet.create({
-  wideContent: { paddingTop: 36, paddingBottom: 48, gap: 16 },
-  pageTitle: { fontFamily: serif, fontSize: 30, fontWeight: '600', color: colors.text },
+  wideContent: { paddingBottom: 48, gap: 16 },
+  // A 44-point target that doesn't push the row apart.
+  removeMember: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', margin: -12 },
   error: { color: colors.danger },
   row: { flexDirection: 'row', gap: 8 },
   inviteBanner: { gap: 10, borderColor: colors.brass, backgroundColor: colors.tint },

@@ -18,9 +18,9 @@ import { ResendConfirmation } from '../components/ResendConfirmation';
 import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
+import { friendlyError } from '../lib/errors';
 import { sendPasswordReset, usernameProblem } from '../lib/profile';
 import { supabase } from '../lib/supabase';
-import { shownError } from '../lib/errorLog';
 
 const WIDE = 900;
 
@@ -74,7 +74,7 @@ export default function SignInScreen() {
       await sendPasswordReset(email);
       setInfo(`Sent a reset link to ${email.trim()}. Open it on this device to pick a new password.`);
     } catch (e) {
-      setMessage(shownError(e));
+      setMessage(friendlyError(e));
     }
   }
 
@@ -149,9 +149,9 @@ export default function SignInScreen() {
       )}
 
       {signIn && (
-        <Text style={styles.forgot} accessibilityRole="button" onPress={forgotPassword}>
-          Forgot password?
-        </Text>
+        <Pressable style={styles.forgot} accessibilityRole="button" onPress={forgotPassword}>
+          <Text style={styles.forgotText}>Forgot password?</Text>
+        </Pressable>
       )}
 
       {info && (
@@ -166,6 +166,7 @@ export default function SignInScreen() {
         </View>
       )}
 
+      {/* The Sign in and Create account tabs above are the one way to switch. */}
       <Button title={signIn ? 'Sign in' : 'Create account'} onPress={submit} loading={loading} />
 
       {!signIn && (
@@ -181,13 +182,6 @@ export default function SignInScreen() {
           .
         </Text>
       )}
-
-      <Text style={styles.switch}>
-        {signIn ? 'New to Bookish Problem? ' : 'Already have an account? '}
-        <Text style={styles.switchLink} onPress={() => setMode(signIn ? 'sign-up' : 'sign-in')}>
-          {signIn ? 'Create an account' : 'Sign in'}
-        </Text>
-      </Text>
     </View>
   );
 
@@ -342,5 +336,6 @@ const styles = StyleSheet.create({
   noticeText: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   switch: { textAlign: 'center', fontSize: 14, color: colors.muted },
   switchLink: { color: colors.primary, fontWeight: '600' },
-  forgot: { alignSelf: 'flex-end', marginTop: -8, fontSize: 13, fontWeight: '600', color: colors.primary },
+  forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, marginTop: -16, marginRight: -8 },
+  forgotText: { fontSize: 14, fontWeight: '600', color: colors.primary },
 });

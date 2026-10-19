@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { addDays, isoDate, parseIsoDate } from '../../lib/clubs';
 import { colors, ui } from '../theme';
@@ -16,14 +16,20 @@ type Props = {
   onChange: (date: Date | null) => void;
   /** The earliest date allowed (inclusive). */
   min: Date;
+  /** The latest date allowed (inclusive), such as today for a finish date. */
+  max?: Date;
+  /** Matches the label to the surrounding form, such as the book details' small capitals. */
+  labelStyle?: StyleProp<TextStyle>;
 };
 
 /** A date as quick picks ("2 weeks") plus a box to type any date, as YYYY-MM-DD. */
-export function DateChoice({ label, presets, from, value, onChange, min }: Props) {
+export function DateChoice({ label, presets, from, value, onChange, min, max, labelStyle }: Props) {
   const [text, setText] = useState(value ? isoDate(value) : '');
   const typed = parseIsoDate(text);
   const tooEarly = typed !== null && isoDate(typed) < isoDate(min);
-  const invalid = text.trim() !== '' && (typed === null || tooEarly);
+  const tooLate = typed !== null && max !== undefined && isoDate(typed) > isoDate(max);
+  const invalid = text.trim() !== '' && (typed === null || tooEarly || tooLate);
+  const allowed = (date: Date) => isoDate(date) >= isoDate(min) && (max === undefined || isoDate(date) <= isoDate(max));
 
   const choose = (date: Date) => {
     setText(isoDate(date));
@@ -33,12 +39,12 @@ export function DateChoice({ label, presets, from, value, onChange, min }: Props
   const type = (next: string) => {
     setText(next);
     const date = parseIsoDate(next);
-    onChange(date && isoDate(date) >= isoDate(min) ? date : null);
+    onChange(date && allowed(date) ? date : null);
   };
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, labelStyle]}>{label}</Text>
       <View style={styles.chips}>
         {presets.map((p) => {
           const date = addDays(from, p.days);
@@ -68,7 +74,9 @@ export function DateChoice({ label, presets, from, value, onChange, min }: Props
         accessibilityLabel={label}
       />
       {invalid ? (
-        <Text style={styles.error}>{tooEarly ? `Pick ${isoDate(min)} or later` : 'Use a date like 2026-11-30'}</Text>
+        <Text style={styles.error}>
+          {tooEarly ? `Pick ${isoDate(min)} or later` : tooLate && max ? `Pick ${isoDate(max)} or earlier` : 'Use a date like 2026-11-30'}
+        </Text>
       ) : null}
     </View>
   );

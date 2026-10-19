@@ -4,11 +4,12 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, V
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
-import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { SupporterBadge } from '../../components/PlusUpsell';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import { friendlyError } from '../../lib/errors';
 import { useSupporterBadge } from '../../lib/plus';
 import {
   changeEmail,
@@ -23,17 +24,17 @@ import {
   useMyProfile,
   usernameProblem,
 } from '../../lib/profile';
-import { shownError } from '../../lib/errorLog';
 
 type Status = { text: string; error: boolean } | null;
 
-const errorText = (e: unknown) => shownError(e);
+const errorText = (e: unknown) => friendlyError(e);
 
 /** Opened from the name and email at the bottom of the web sidebar, or the top of Settings on phones. */
 export default function ProfileScreen() {
   const { session } = useAuth();
   const profile = useMyProfile(session?.user.id);
   const wide = useIsWide();
+  const page = usePageStyle('narrow');
 
   if (!session) return <SignInPrompt what="your profile" title="Profile" />;
   if (!profile) {
@@ -48,7 +49,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={ui.screen}
-      contentContainerStyle={wide ? [ui.content, pageStyle('narrow', true), styles.wideContent] : ui.content}
+      contentContainerStyle={wide ? [ui.content, page, styles.wideContent] : ui.content}
       keyboardShouldPersistTaps="handled"
     >
       <PageHeader title="Profile" />
