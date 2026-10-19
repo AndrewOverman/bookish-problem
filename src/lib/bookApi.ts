@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { SUPPORT_EMAIL } from './legal';
+import { createRateLimiter, sleep } from './rateLimit';
 import type { SeriesInfo, SeriesWork } from './series';
 import type { Edition, Work } from './types';
 
@@ -9,13 +11,39 @@ const OL = 'https://openlibrary.org';
 const OL_COVERS = 'https://covers.openlibrary.org/b';
 
 /**
- * Open Library asks apps to say who they are, so it can get in touch rather than block heavy
- * use. Browsers don't let pages set User-Agent, so only the phone apps send it.
+ * Open Library asks apps to say who they are, with a contact email, so it can get in touch rather
+ * than block heavy use; identified apps also get 3 requests a second instead of 1. Browsers don't
+ * let pages set User-Agent, so only the phone apps send it.
  */
+const USER_AGENT = `BookishProblem/1.0 (${SUPPORT_EMAIL ?? 'https://github.com/AndrewOverman/bookish-problem'})`;
 const HEADERS: Record<string, string> = {
   Accept: 'application/json',
-  ...(Platform.OS === 'web' ? {} : { 'User-Agent': 'BookishProblem/1.0 (https://github.com/AndrewOverman/bookish-problem)' }),
+  ...(Platform.OS === 'web' ? {} : { 'User-Agent': USER_AGENT }),
 };
+
+/** Open Library's limit for an identified app. Every call shares it, so a bulk-add scan can't go over. */
+const OL_PER_SECOND = 3;
+let olTurn = createRateLimiter(OL_PER_SECOND);
+
+/** When Open Library says to slow down (429): tries again this many times, waiting longer each time. */
+const BUSY_RETRIES = 2;
+const BUSY_WAIT_MS = 2000;
+const BUSY_MAX_WAIT_MS = 10_000;
+
+/** Open Library kept saying to slow down. Unlike "not found", trying again later can work. */
+export class OpenLibraryBusyError extends Error {
+  constructor() {
+    super('Open Library is busy. Try again in a moment.');
+    this.name = 'OpenLibraryBusyError';
+  }
+}
+
+/** How long to wait before retrying: Open Library's Retry-After when it sends one, within reason. */
+function busyWait(res: Response, attempt: number): number {
+  const seconds = Number(res.headers?.get('Retry-After'));
+  const ms = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : BUSY_WAIT_MS * 2 ** attempt;
+  return Math.min(ms, BUSY_MAX_WAIT_MS);
+}
 
 /**
  * Answers already fetched this session, so going back and forth between a search, a book and
@@ -25,9 +53,10 @@ const CACHE_LIMIT = 200;
 const CACHE_MS = 10 * 60 * 1000;
 const cache = new Map<string, { at: number; value: Promise<unknown> }>();
 
-/** For tests: forget cached answers. */
+/** For tests: forget cached answers and start with a fresh request allowance. */
 export function clearBookApiCache() {
   cache.clear();
+  olTurn = createRateLimiter(OL_PER_SECOND);
 }
 
 function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
@@ -68,9 +97,17 @@ export function isbn10From13(isbn13: string): string | null {
 }
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T | null> {
-  const res = await fetch(url, { headers: HEADERS, signal });
-  if (!res.ok) return null;
-  return (await res.json()) as T;
+  for (let attempt = 0; ; attempt++) {
+    await olTurn(signal);
+    const res = await fetch(url, { headers: HEADERS, signal });
+    if (res.status === 429) {
+      if (attempt >= BUSY_RETRIES) throw new OpenLibraryBusyError();
+      await sleep(busyWait(res, attempt), signal);
+      continue;
+    }
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  }
 }
 
 const lastKeyPart = (key?: string) => (key ? key.split('/').pop()! : null);
@@ -123,7 +160,11 @@ export async function lookupIsbn(raw: string): Promise<Edition | null> {
   const isbn = normalizeIsbn(raw);
   if (!isbn) return null;
   return cached(`isbn:${isbn}`, async () => {
-    const ol = await getJson<OLEdition>(`${OL}/isbn/${isbn}.json`).catch(() => null);
+    // A busy Open Library isn't "not found": callers show it as a failure that can be retried.
+    const ol = await getJson<OLEdition>(`${OL}/isbn/${isbn}.json`).catch((e) => {
+      if (e instanceof OpenLibraryBusyError) throw e;
+      return null;
+    });
     if (!ol) return null;
     const edition = fromOLEdition(ol, await authorNames(ol.authors));
     if (!edition.isbn13) edition.isbn13 = isbn;
