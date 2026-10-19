@@ -1,13 +1,15 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Bookshelf } from '../../components/bookshelf/Bookshelf';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Page, useIsWide } from '../../components/layout';
 import { ShelfList } from '../../components/ShelfList';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
-import { getProfile } from '../../lib/friends';
+import { getProfile, listFriendships, removeFriendship } from '../../lib/friends';
 import { useShelfDisplay } from '../../lib/preferences';
 import type { Profile, Shelf } from '../../lib/types';
 import { useShelf } from '../../lib/useShelf';
@@ -28,10 +30,25 @@ export default function FriendScreen() {
   }, [id]);
 
   const name = profile ? profile.display_name || `@${profile.username}` : 'Friend';
+  const removal = useRemoveFriend(session?.user.id, id);
+
+  const removeButton = removal.friendshipId ? (
+    <Pressable
+      onPress={removal.ask}
+      accessibilityRole="button"
+      accessibilityLabel={`Remove ${name} as a friend`}
+      hitSlop={8}
+      style={[styles.remove, wide && styles.wideRemove]}
+    >
+      <Ionicons name="person-remove-outline" size={wide ? 18 : 22} color={colors.primary} />
+      {wide ? <Text style={styles.removeText}>Remove friend</Text> : null}
+    </Pressable>
+  ) : null;
 
   return (
     <View style={ui.screen}>
-      <Stack.Screen options={{ title: name }} />
+      {/* Phones keep the button in the header; wide screens put it beside the Library and Wishlist tabs. */}
+      <Stack.Screen options={{ title: name, headerRight: wide || !removeButton ? undefined : () => removeButton }} />
       <View style={styles.tabBar}>
         <Page width="wide" style={styles.tabs}>
           {(['library', 'wishlist'] as Shelf[]).map((s) => (
@@ -47,6 +64,7 @@ export default function FriendScreen() {
               </Text>
             </Pressable>
           ))}
+          {wide ? <View style={styles.tabsEnd}>{removeButton}</View> : null}
         </Page>
       </View>
       {error ? (
@@ -67,8 +85,66 @@ export default function FriendScreen() {
       ) : (
         <ShelfList items={items} loading={loading} onRefresh={reload} readOnly emptyText={`${name}'s wishlist is empty.`} />
       )}
+      <ConfirmDialog
+        visible={removal.confirming}
+        title={`Remove ${name}?`}
+        message="You'll stop seeing each other's libraries, wishlists and reading activity. Either of you can send a new friend request later."
+        confirmLabel="Remove"
+        busy={removal.busy}
+        error={removal.error}
+        onCancel={removal.cancel}
+        onConfirm={removal.confirm}
+      />
     </View>
   );
+}
+
+/** The friendship with this person, and a confirmed way to end it that returns to Friends. */
+function useRemoveFriend(userId: string | undefined, friendId: string) {
+  const [friendshipId, setFriendshipId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    listFriendships(userId)
+      .then((rows) => {
+        const row = rows.find((r) => r.friend.id === friendId && r.status === 'accepted');
+        if (live) setFriendshipId(row?.id ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [userId, friendId]);
+
+  return {
+    friendshipId,
+    confirming,
+    busy,
+    error,
+    ask: () => setConfirming(true),
+    cancel: () => {
+      setConfirming(false);
+      setError(null);
+    },
+    confirm: async () => {
+      if (!friendshipId) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await removeFriendship(friendshipId);
+        setConfirming(false);
+        router.navigate('/friends');
+      } catch {
+        setError("Couldn't remove this friend. Check your connection and try again.");
+      } finally {
+        setBusy(false);
+      }
+    },
+  };
 }
 
 const styles = StyleSheet.create({
@@ -80,4 +156,8 @@ const styles = StyleSheet.create({
   shelf: { flex: 1 },
   wideShelf: { paddingTop: 24, paddingBottom: 32 },
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.primary },
+  tabsEnd: { flex: 1, alignItems: 'flex-end', justifyContent: 'center' },
+  remove: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44 },
+  wideRemove: { paddingHorizontal: 0 },
+  removeText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
 });
