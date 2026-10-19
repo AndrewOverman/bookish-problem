@@ -1,4 +1,4 @@
-import { clearBookApiCache, getBookSeries, getEditions, getSeriesWorks, lookupIsbn, normalizeIsbn, searchWorks } from '../bookApi';
+import { OpenLibraryBusyError, clearBookApiCache, getBookSeries, getEditions, getSeriesWorks, lookupIsbn, normalizeIsbn, searchWorks } from '../bookApi';
 
 type Route = [match: string | RegExp, body: unknown, status?: number];
 
@@ -360,5 +360,73 @@ describe('getSeriesWorks', () => {
     ]);
     await expect(getSeriesWorks('OL1L')).resolves.toEqual([expect.objectContaining({ key: 'OL2W', title: 'Chamber', position: '2' })]);
     expect(decodeURIComponent(urls(fetchMock)[0])).toContain('q=series_key:OL1L');
+  });
+});
+
+describe('when Open Library says to slow down', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** Answers 429 (with an optional Retry-After) the first `busy` times, then the book. */
+  function busyThenOk(busy: number, retryAfter?: string) {
+    let calls = 0;
+    const fetchMock = jest.fn(async () => {
+      calls += 1;
+      if (calls <= busy) {
+        return { ok: false, status: 429, headers: new Headers(retryAfter ? { 'Retry-After': retryAfter } : {}) } as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({ key: '/books/OL1M', title: 'Dune', isbn_13: ['9780441013593'] }) } as Response;
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    return fetchMock;
+  }
+
+  it('waits and tries again', async () => {
+    const fetchMock = busyThenOk(1);
+    const result = lookupIsbn('9780441013593');
+    await jest.advanceTimersByTimeAsync(1999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toEqual(expect.objectContaining({ title: 'Dune' }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits as long as Retry-After says', async () => {
+    const fetchMock = busyThenOk(1, '5');
+    const result = lookupIsbn('9780441013593');
+    await jest.advanceTimersByTimeAsync(4999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.not.toBeNull();
+  });
+
+  it('reports busy, not "not found", when it keeps saying so', async () => {
+    const fetchMock = busyThenOk(99);
+    const result = lookupIsbn('9780441013593');
+    const settled = expect(result).rejects.toBeInstanceOf(OpenLibraryBusyError);
+    await jest.advanceTimersByTimeAsync(10_000);
+    await settled;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops waiting when the search is cancelled', async () => {
+    const fetchMock = busyThenOk(99);
+    const controller = new AbortController();
+    const result = searchWorks('dune', { signal: controller.signal });
+    await jest.advanceTimersByTimeAsync(0);
+    controller.abort();
+    await expect(result).rejects.toBeDefined();
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('spaces out a burst of lookups to 3 a second', async () => {
+    const fetchMock = mockFetch([['/isbn/', { key: '/books/OL1M', title: 'Dune' }]]);
+    const isbns = ['9780441013593', '9780141439518', '9780306406157', '9780804429573', '9780140449136', '9780060935467'];
+    isbns.forEach((isbn) => lookupIsbn(isbn));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 });
