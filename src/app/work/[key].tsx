@@ -7,9 +7,11 @@ import { BookRow } from '../../components/BookRow';
 import { EmptyState } from '../../components/EmptyState';
 import { useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
 import { getEditions } from '../../lib/bookApi';
 import { groupEditions } from '../../lib/edition';
 import type { Edition } from '../../lib/types';
+import { ownedLabel, useOwnedEditions } from '../../lib/useOwnedEditions';
 
 /** How many editions of each kind show before "Show more". */
 const STANDARD_LIMIT = 6;
@@ -20,6 +22,8 @@ export default function EditionsScreen() {
   const [editions, setEditions] = useState<Edition[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const wide = useIsWide();
+  // Marks the exact edition you have, so a second copy isn't added by mistake.
+  const { owned } = useOwnedEditions(useAuth().session?.user.id);
   const { standard, special } = groupEditions(editions ?? []);
 
   useEffect(() => {
@@ -60,6 +64,7 @@ export default function EditionsScreen() {
               coverUrl={item.cover_url}
               meta={[item.publisher, item.published_date, item.format, item.isbn13 ?? 'No ISBN'].filter(Boolean).join(' · ')}
               badge={item.edition_name}
+              owned={item.isbn13 ? ownedLabel(owned.isbns.get(item.isbn13)) : null}
               onPress={() =>
                 router.push({
                   pathname: '/book/[isbn]',

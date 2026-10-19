@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { pageStyle, useIsWide } from '../../components/layout';
+import { Toast, type ToastMessage } from '../../components/Toast';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn } from '../../lib/bookApi';
@@ -16,7 +17,7 @@ import type { Edition, Shelf, UserBook } from '../../lib/types';
 
 
 export default function BookScreen() {
-  const { isbn, edition: editionParam } = useLocalSearchParams<{ isbn: string; edition?: string }>();
+  const { isbn, edition: editionParam, from } = useLocalSearchParams<{ isbn: string; edition?: string; from?: string }>();
   const { session } = useAuth();
   const userId = session?.user.id;
   const wide = useIsWide();
@@ -29,6 +30,10 @@ export default function BookScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
+  // The copy as last loaded, for Undo and View, which run after the page has re-rendered.
+  const ownedRef = useRef<UserBook | null>(null);
 
   useEffect(() => {
     if (linkedEdition) return;
@@ -67,23 +72,61 @@ export default function BookScreen() {
     refreshOwned();
   }, [refreshOwned]);
 
-  async function act(fn: () => Promise<void>) {
+  useEffect(() => {
+    ownedRef.current = owned;
+  }, [owned]);
+
+  /** Runs a change and reloads the copy. Resolves true when it worked. */
+  async function act(fn: () => Promise<void>): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
       await fn();
       await refreshOwned();
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
+  /** Opens the copy where it now lives: the open book for the library, the Wishlist page otherwise. */
+  const view = (shelf: Shelf) => () => {
+    const copy = ownedRef.current;
+    if (shelf === 'library' && copy) router.push({ pathname: '/shelf/[id]', params: { id: copy.id } });
+    else router.navigate('/wishlist');
+  };
+
+  /** Says what happened, with View and a way to take it back. */
+  const announce = (shelf: Shelf, text: string, undo: (copy: UserBook) => Promise<void>) =>
+    setToast({
+      text,
+      actions: [
+        { label: 'View', onPress: view(shelf) },
+        {
+          label: 'Undo',
+          onPress: () => {
+            const copy = ownedRef.current;
+            if (copy) act(() => undo(copy));
+          },
+        },
+      ],
+    });
+
   if (loading) return <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />;
   if (!edition) return <Text style={ui.empty}>{error ?? `No book found for ISBN ${isbn}.`}</Text>;
 
-  const shelve = (shelf: Shelf) => act(() => addToShelf(userId!, edition, shelf));
+  const shelve = async (shelf: Shelf) => {
+    if (!(await act(() => addToShelf(userId!, edition, shelf)))) return;
+    announce(shelf, shelf === 'library' ? 'Added to your library' : 'Added to your wishlist', (copy) => removeUserBook(copy.id));
+  };
+
+  const gotIt = async (copy: UserBook) => {
+    if (!(await act(() => updateUserBook(copy.id, { shelf: 'library' })))) return;
+    announce('library', 'Moved to your library', (moved) => updateUserBook(moved.id, { shelf: 'wishlist' }));
+  };
 
   const facts = [
     ['Publisher', edition.publisher],
@@ -147,7 +190,7 @@ export default function BookScreen() {
         <>
           <Text style={ui.subtitle}>On your wishlist</Text>
           <View style={buttonRowStyle}>
-            <Button title="I got it: move to library" onPress={() => act(() => updateUserBook(owned.id, { shelf: 'library' }))} loading={busy} />
+            <Button title="I got it: move to library" onPress={() => gotIt(owned)} loading={busy} />
             <Button title="Remove from wishlist" variant="danger" onPress={() => act(() => removeUserBook(owned.id))} disabled={busy} />
           </View>
         </>
@@ -182,34 +225,49 @@ export default function BookScreen() {
           />
         </>
       )}
+
+      {/* Straight back to the camera for the next book. */}
+      {owned && from === 'scan' ? (
+        <View style={buttonRowStyle}>
+          <Button title="Scan another" variant="secondary" onPress={() => router.back()} />
+        </View>
+      ) : null}
     </View>
   );
+
+  const toastView = <Toast message={toast} onDismiss={dismissToast} />;
 
   if (wide) {
     // Wide screens: cover on the left, everything else in a reading column beside it.
     return (
-      <ScrollView style={ui.screen} contentContainerStyle={[pageStyle('regular', true), styles.wideContent]}>
-        <View style={styles.wideLayout}>
-          {cover}
-          <View style={styles.wideMain}>
-            {heading}
-            {actions}
-            {details}
+      <View style={ui.screen}>
+        <ScrollView style={ui.screen} contentContainerStyle={[pageStyle('regular', true), styles.wideContent]}>
+          <View style={styles.wideLayout}>
+            {cover}
+            <View style={styles.wideMain}>
+              {heading}
+              {actions}
+              {details}
+            </View>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+        {toastView}
+      </View>
     );
   }
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
-      <View style={styles.header}>
-        {cover}
-        {heading}
-      </View>
-      {details}
-      {actions}
-    </ScrollView>
+    <View style={ui.screen}>
+      <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+        <View style={styles.header}>
+          {cover}
+          {heading}
+        </View>
+        {details}
+        {actions}
+      </ScrollView>
+      {toastView}
+    </View>
   );
 }
 

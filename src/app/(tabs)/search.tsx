@@ -9,8 +9,10 @@ import { EmptyState } from '../../components/EmptyState';
 import { SeriesResults } from '../../components/SeriesResults';
 import { Page, PageHeader, useIsWide } from '../../components/layout';
 import { colors, ui } from '../../components/theme';
+import { useAuth } from '../../lib/auth';
 import { normalizeIsbn, searchWorks } from '../../lib/bookApi';
 import type { Work } from '../../lib/types';
+import { ownedLabel, useOwnedEditions } from '../../lib/useOwnedEditions';
 
 /**
  * Wait for a pause in typing before searching, so fast typing sends one request.
@@ -41,6 +43,8 @@ export default function SearchScreen() {
   const inflight = useRef<AbortController | null>(null);
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wide = useIsWide();
+  // Marks works you already have; refreshed whenever Search comes back into view.
+  const { owned, reload: reloadOwned } = useOwnedEditions(useAuth().session?.user.id);
   const [focused, setFocused] = useState(false);
 
   async function search(q: string, live: boolean) {
@@ -102,6 +106,7 @@ export default function SearchScreen() {
   useFocusEffect(
     useCallback(() => {
       openingResult.current = false;
+      reloadOwned();
       return () => {
         if (openingResult.current) return;
         if (liveTimer.current) clearTimeout(liveTimer.current);
@@ -114,7 +119,7 @@ export default function SearchScreen() {
         setError(null);
         clearSeries();
       };
-    }, [clearSeries]),
+    }, [clearSeries, reloadOwned]),
   );
 
   function submit() {
@@ -208,6 +213,7 @@ export default function SearchScreen() {
               title={item.title}
               authors={item.authors}
               coverUrl={item.coverUrl}
+              owned={ownedLabel(owned.works.get(item.key))}
               meta={[item.firstPublishYear, `${item.editionCount} ${item.editionCount === 1 ? 'edition' : 'editions'}`].filter(Boolean).join(' · ')}
               onPress={() =>
                 open({

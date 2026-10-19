@@ -8,6 +8,8 @@ type Props = {
   coverUrl: string | null;
   meta?: string | null;
   badge?: string | null;
+  /** A note that you already have it, like "In your library". */
+  owned?: string | null;
   onPress?: () => void;
   /** `row` is a full-width list row (phones); `card` is a bordered tile for the wide-screen grid. */
   variant?: 'row' | 'card';
@@ -16,7 +18,7 @@ type Props = {
 /** react-native-web adds `hovered` to the Pressable state. */
 type PressState = PressableStateCallbackType & { hovered?: boolean };
 
-export function BookRow({ title, authors, coverUrl, meta, badge, onPress, variant = 'row' }: Props) {
+export function BookRow({ title, authors, coverUrl, meta, badge, owned, onPress, variant = 'row' }: Props) {
   const card = variant === 'card';
   return (
     <Pressable
@@ -45,7 +47,16 @@ export function BookRow({ title, authors, coverUrl, meta, badge, onPress, varian
           </Text>
         )}
         {meta ? <Text style={styles.meta} numberOfLines={2}>{meta}</Text> : null}
-        {badge ? <Text style={styles.badge}>{badge}</Text> : null}
+        {badge || owned ? (
+          <View style={styles.badges}>
+            {badge ? <Text style={styles.badge}>{badge}</Text> : null}
+            {owned ? (
+              <Text style={[styles.badge, styles.owned]} testID="owned-mark">
+                {owned}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -86,9 +97,10 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 17, lineHeight: 22, marginBottom: 2 },
   authors: { fontSize: 14, color: colors.muted },
   meta: { fontSize: 13, color: colors.muted },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  owned: { color: '#2F6B3B', backgroundColor: '#E3EFE2' },
   badge: {
     alignSelf: 'flex-start',
-    marginTop: 4,
     fontSize: 12,
     fontWeight: '600',
     color: colors.primary,

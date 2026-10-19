@@ -136,3 +136,28 @@ export async function getMyTags(userId: string): Promise<string[][]> {
   if (error) throw error;
   return ((data ?? []) as { tags: string[] | null }[]).map((r) => r.tags ?? []);
 }
+
+export type OwnedEditions = { works: Map<string, Shelf>; isbns: Map<string, Shelf> };
+
+/**
+ * Which works and editions the user already has, and on which shelf, so Search and the editions
+ * page can mark them. Library wins when a work is on both shelves.
+ */
+export async function getOwnedEditions(userId: string): Promise<OwnedEditions> {
+  const { data, error } = await supabase
+    .from('user_books')
+    .select('shelf, books!inner(work_key, isbn13)')
+    .eq('user_id', userId);
+  if (error) throw error;
+  const works = new Map<string, Shelf>();
+  const isbns = new Map<string, Shelf>();
+  const keep = (map: Map<string, Shelf>, key: string | null, shelf: Shelf) => {
+    if (key && map.get(key) !== 'library') map.set(key, shelf);
+  };
+  for (const row of (data ?? []) as unknown as { shelf: Shelf; books: { work_key: string | null; isbn13: string | null } }[]) {
+    keep(works, row.books.work_key, row.shelf);
+    keep(isbns, row.books.isbn13, row.shelf);
+  }
+  return { works, isbns };
+}
+
