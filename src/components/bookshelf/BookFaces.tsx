@@ -168,10 +168,16 @@ export function CoverFace({ book, width, height, finished, onLoan, style }: Face
   }
   const big = width > 160;
   const titleSize = Math.min(big ? 26 : 13, width / 9);
+  // Keeps the lettered title clear of the badges in the top corner. The title already sits 16 in
+  // from the edge (cover and frame padding); the badges reach inset + their width.
+  const size = coverBadgeSize(width);
+  const count = Number(!!finished) + Number(!!onLoan);
+  const badgeReach = count ? inset + count * size + (count - 1) * BADGE_GAP + 4 : 0;
+  const titleClearance = Math.max(0, badgeReach - 16);
   return (
     <View style={[styles.cover, styles.plainCover, { width, height, backgroundColor: cloth }, style]}>
       <View style={[styles.frame, { borderColor: foil }]}>
-        <Text numberOfLines={5} style={[styles.coverTitle, { color: foil, fontSize: titleSize }]}>
+        <Text numberOfLines={5} style={[styles.coverTitle, { color: foil, fontSize: titleSize, paddingRight: titleClearance }]}>
           {book.title}
         </Text>
         {book.authors[0] ? (

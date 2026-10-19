@@ -26,6 +26,21 @@ export async function addToShelf(userId: string, edition: Edition, shelf: Shelf)
   if (error) throw error;
 }
 
+/** Puts a book already in the catalogue, such as one from a friend's shelf, on the user's own shelf. */
+export async function addBookToShelf(userId: string, bookId: string, shelf: Shelf): Promise<void> {
+  const { error } = await supabase
+    .from('user_books')
+    .upsert({ user_id: userId, book_id: bookId, shelf }, { onConflict: 'user_id,book_id' });
+  if (error) throw error;
+}
+
+/** The user's own copy of this exact edition, if they have one. */
+export async function getMyCopyOfBook(userId: string, bookId: string): Promise<UserBook | null> {
+  const { data, error } = await supabase.from('user_books').select(COPY).eq('user_id', userId).eq('book_id', bookId).maybeSingle();
+  if (error) throw error;
+  return (data as UserBook | null) ?? null;
+}
+
 export async function getShelf(userId: string, shelf: Shelf): Promise<UserBook[]> {
   const { data, error } = await supabase
     .from('user_books')

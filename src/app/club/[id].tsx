@@ -459,6 +459,8 @@ export default function ClubScreen() {
             value={me.auto_add}
             onValueChange={(on) => run(() => setAutoAdd(club.id, userId, on))}
             trackColor={{ true: colors.primary, false: colors.border }}
+            // Android otherwise tints the knob with its own teal accent.
+            thumbColor={colors.surface}
             accessibilityLabel="Add club books to my library as Want to read"
           />
         </View>

@@ -210,12 +210,14 @@ export default function BookScreen() {
       ) : (
         <>
           <Text style={ui.subtitle}>In your library · reading status</Text>
-          <View style={styles.statuses}>
+          <View style={styles.statuses} accessibilityRole="radiogroup" accessibilityLabel="Reading status">
             {statusOptions(customStatuses).map((s) => (
               <Pressable
                 key={s.key}
                 disabled={busy}
                 onPress={() => act(() => pickStatus(owned, s))}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: statusKey(owned) === s.key, disabled: busy }}
                 style={[styles.status, statusKey(owned) === s.key && styles.statusActive]}
               >
                 <Text style={[ui.body, statusKey(owned) === s.key && { color: colors.primaryText, fontWeight: '600' }]}>
@@ -298,7 +300,15 @@ const styles = StyleSheet.create({
   buttonColumn: { gap: 12 },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   statuses: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  status: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface },
+  status: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
   statusActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   wideContent: { paddingBottom: 64 },
   wideLayout: { flexDirection: 'row', alignItems: 'flex-start', gap: 48 },
