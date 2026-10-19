@@ -6,6 +6,7 @@ import { MAX_POST_LENGTH, shortDate, type Post } from '../../lib/clubs';
 import { profileName } from '../../lib/profile';
 import { Avatar } from '../Avatar';
 import { colors, ui } from '../theme';
+import { shownError } from '../../lib/errorLog';
 
 type Props = {
   posts: Post[];
@@ -36,7 +37,7 @@ export function Discussion({ posts, userId, isOwner, onPost, onDelete }: Props) 
       await onPost(text);
       setDraft('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setSending(false);
     }

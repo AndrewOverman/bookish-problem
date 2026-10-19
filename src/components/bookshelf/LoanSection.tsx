@@ -8,6 +8,7 @@ import { parseFinishDate } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
 import { colors, ui } from '../theme';
 import { LOAN_BLUE } from './BookFaces';
+import { shownError } from '../../lib/errorLog';
 
 const MAX_SUGGESTIONS = 4;
 
@@ -84,7 +85,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
       await fn();
       await onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setBusy(false);
     }

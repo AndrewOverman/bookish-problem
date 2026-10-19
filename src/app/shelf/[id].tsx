@@ -40,6 +40,7 @@ import { openedRect, peekUserBook, type Rect } from '../../lib/openBook';
 import { useSpineTheme } from '../../lib/spineTheme';
 import { isFinished } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
+import { shownError } from '../../lib/errorLog';
 
 // Animation timeline, as fractions of `progress`:
 // 0 → LIFTED   the book leaves the shelf and turns to face you, centred on screen
@@ -93,7 +94,7 @@ export default function OpenBookScreen() {
     () =>
       getUserBook(id).then(
         (fresh) => (fresh ? setItem(fresh) : setError('This book is no longer on the shelf.')),
-        (e) => setError(e instanceof Error ? e.message : String(e)),
+        (e) => setError(shownError(e)),
       ),
     [id],
   );

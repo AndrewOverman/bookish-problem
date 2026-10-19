@@ -13,6 +13,7 @@ import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { deleteMyAccount } from '../../lib/account';
+import { useIsAdmin } from '../../lib/admin';
 import { useAuth } from '../../lib/auth';
 import { STORE_NAMES, useBuyStore, type BuyChoice } from '../../lib/buyLinks';
 import { getActivitySharing, setActivitySharing } from '../../lib/friendActivity';
@@ -22,6 +23,7 @@ import { useShelfDisplay } from '../../lib/preferences';
 import { useSpineTheme } from '../../lib/spineTheme';
 import { supabase } from '../../lib/supabase';
 import type { ShelfDisplay } from '../../lib/types';
+import { shownError } from '../../lib/errorLog';
 
 const OPTIONS: { value: ShelfDisplay; title: string; detail: string }[] = [
   { value: 'spines', title: 'Spines', detail: 'Books stand side by side, showing their spines.' },
@@ -43,6 +45,7 @@ export default function SettingsScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const admin = useIsAdmin(userId);
 
   useEffect(() => {
     if (!userId) return;
@@ -59,7 +62,7 @@ export default function SettingsScreen() {
 
   const choose = (value: ShelfDisplay) => {
     setError(null);
-    setDisplay(value).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    setDisplay(value).catch((e) => setError(shownError(e)));
   };
 
   const toggleSharing = (share: boolean) => {
@@ -68,7 +71,7 @@ export default function SettingsScreen() {
     setSharing(share);
     setActivitySharing(session.user.id, share).catch((e) => {
       setSharing(previous);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     });
   };
 
@@ -78,7 +81,7 @@ export default function SettingsScreen() {
       return;
     }
     setError(null);
-    spine.setTheme(theme).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    spine.setTheme(theme).catch((e) => setError(shownError(e)));
   };
 
   const exportCsv = async () => {
@@ -87,7 +90,7 @@ export default function SettingsScreen() {
     try {
       await saveTextFile(exportFileName(), await exportLibrary(session.user.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setExporting(false);
     }
@@ -101,7 +104,7 @@ export default function SettingsScreen() {
       setConfirmDelete(false);
       router.navigate('/');
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : String(e));
+      setDeleteError(shownError(e));
     } finally {
       setDeleting(false);
     }
@@ -239,6 +242,19 @@ export default function SettingsScreen() {
       />
 
       {error ? <Text style={{ color: colors.danger }}>Couldn’t save: {error}</Text> : null}
+
+      {/* Wide screens open the dashboard from the sidebar. */}
+      {admin && !wide ? (
+        <>
+          <Text style={[styles.heading, styles.section]}>Admin</Text>
+          <SettingsRow
+            icon="shield-checkmark-outline"
+            title="Admin dashboard"
+            detail="Users, book clubs, app statistics and the error log."
+            onPress={() => router.push('/admin')}
+          />
+        </>
+      ) : null}
 
       <Text style={[styles.heading, styles.section]}>About</Text>
       <View style={styles.legal}>

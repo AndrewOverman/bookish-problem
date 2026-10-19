@@ -5,6 +5,7 @@ import { isoDate, MAX_MEETING_PLACE, parseMeeting } from '../../lib/clubs';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
 import { colors, ui } from '../theme';
+import { shownError } from '../../lib/errorLog';
 
 type Props = {
   visible: boolean;
@@ -41,7 +42,7 @@ function MeetingForm({ meetingAt, place: savedPlace, onClose, onSave }: Omit<Pro
       await onSave(clear ? null : when, clear ? null : place);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
       setSaving(false);
     }
   };

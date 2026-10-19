@@ -16,6 +16,7 @@ import {
 import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../lib/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { colors } from './theme';
+import { shownError } from '../lib/errorLog';
 
 export type { StatusFilterValue } from '../lib/statuses';
 
@@ -76,7 +77,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
     try {
       label = checkStatusName(draft, statuses);
     } catch (e) {
-      return setError(e instanceof Error ? e.message : String(e));
+      return setError(shownError(e));
     }
     setBusy(true);
     try {
@@ -85,7 +86,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
       closeComposer();
       onStatusesChanged?.();
     } catch (e) {
-      setError(`Couldn’t add the status. ${e instanceof Error ? e.message : String(e)}`);
+      setError(`Couldn’t add the status. ${shownError(e)}`);
     } finally {
       setBusy(false);
     }
@@ -101,7 +102,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
       if (value === id) onChange('all');
       onStatusesChanged?.();
     } catch (e) {
-      setDeleteError(`Couldn’t delete the status. ${e instanceof Error ? e.message : String(e)}`);
+      setDeleteError(`Couldn’t delete the status. ${shownError(e)}`);
     } finally {
       setBusy(false);
     }

@@ -23,10 +23,11 @@ import {
   useMyProfile,
   usernameProblem,
 } from '../../lib/profile';
+import { shownError } from '../../lib/errorLog';
 
 type Status = { text: string; error: boolean } | null;
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errorText = (e: unknown) => shownError(e);
 
 /** Opened from the name and email at the bottom of the web sidebar, or the top of Settings on phones. */
 export default function ProfileScreen() {

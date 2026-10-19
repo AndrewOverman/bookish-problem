@@ -11,6 +11,8 @@ type Props = {
   measure: 'books' | 'pages';
   /** Turns a period label into words for the tapped-bar caption, e.g. "Mar" → "March 2026". */
   describe?: (label: string) => string;
+  /** What's being counted, when it isn't books or pages, e.g. ['sign-up', 'sign-ups']. */
+  noun?: [one: string, many: string];
 };
 
 const Y_AXIS_WIDTH = 44;
@@ -19,14 +21,15 @@ const MIN_SLOT = 20;
 const TOP_LABEL_ROOM = 24;
 
 /** One measure over time as a bar chart. Tapping a bar names its period and value above the chart. */
-export function PeriodChart({ title, periods, measure, describe = (l) => l }: Props) {
+export function PeriodChart({ title, periods, measure, describe = (l) => l, noun }: Props) {
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
   const values = periods.map((p) => p[measure]);
   const max = Math.max(...values, 0);
-  const unit = (n: number) => `${formatCount(n)} ${measure === 'books' ? (n === 1 ? 'book' : 'books') : n === 1 ? 'page' : 'pages'}`;
+  const [one, many] = noun ?? (measure === 'books' ? ['book', 'books'] : ['page', 'pages']);
+  const unit = (n: number) => `${formatCount(n)} ${n === 1 ? one : many}`;
 
   // Fit every bar in the card when there's room; long histories scroll sideways instead.
   const plotWidth = Math.max(0, width - Y_AXIS_WIDTH - 32);

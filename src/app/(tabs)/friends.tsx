@@ -17,6 +17,7 @@ import {
   type FriendRow,
 } from '../../lib/friends';
 import type { Profile } from '../../lib/types';
+import { shownError } from '../../lib/errorLog';
 
 const displayName = (p: Profile) => p.display_name || `@${p.username}`;
 
@@ -37,7 +38,7 @@ export default function FriendsScreen() {
     try {
       setRows(await listFriendships(userId));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setLoaded(true);
     }
@@ -57,7 +58,7 @@ export default function FriendsScreen() {
         setError(null);
         return load();
       })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setError(shownError(e)));
 
   const find = () => {
     const q = query.trim();

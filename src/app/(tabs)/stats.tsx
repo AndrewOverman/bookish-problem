@@ -13,6 +13,7 @@ import { getReadBooks } from '../../lib/collection';
 import { usePlan } from '../../lib/plus';
 import { byMonth, byYear, formatCount, summarize, yearsRead, type StatsScope } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
+import { shownError } from '../../lib/errorLog';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -29,7 +30,7 @@ function useReadBooks(userId: string | undefined) {
       setItems(await getReadBooks(userId));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setLoading(false);
     }

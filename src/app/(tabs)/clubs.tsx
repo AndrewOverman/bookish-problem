@@ -24,6 +24,7 @@ import {
 } from '../../lib/clubs';
 import { FREE_LIMITS, usePlan } from '../../lib/plus';
 import { profileName } from '../../lib/profile';
+import { shownError } from '../../lib/errorLog';
 
 const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
 
@@ -46,7 +47,7 @@ export default function ClubsScreen() {
       setError(null);
       refreshClubAlerts(userId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setLoaded(true);
     }
@@ -70,7 +71,7 @@ export default function ClubsScreen() {
       setError(null);
       openClub(club.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setCreating(false);
     }
@@ -79,7 +80,7 @@ export default function ClubsScreen() {
   const run = (fn: () => Promise<void>) => () =>
     fn()
       .then(load)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setError(shownError(e)));
 
   const invites = rows.filter((r) => r.status === 'invited');
   const clubs = rows.filter((r) => r.status === 'joined');

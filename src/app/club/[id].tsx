@@ -63,6 +63,7 @@ import {
 import { listFriendships } from '../../lib/friends';
 import { profileName } from '../../lib/profile';
 import type { Profile } from '../../lib/types';
+import { shownError } from '../../lib/errorLog';
 
 type Confirm =
   | { kind: 'remove'; member: ClubMember }
@@ -71,7 +72,7 @@ type Confirm =
   | { kind: 'deletePoll'; poll: Poll }
   | { kind: 'deletePost'; post: Post };
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => shownError(e);
 
 export default function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -11,6 +11,7 @@ import { useAuth } from '../lib/auth';
 import { importLibrary, parseImport, SOURCE_NAMES, type ImportResult, type ParsedImport } from '../lib/libraryImport';
 import { usePlan } from '../lib/plus';
 import type { Shelf } from '../lib/types';
+import { shownError } from '../lib/errorLog';
 
 /** Opens the browser's file picker for one CSV file and resolves with its text, or null if cancelled. */
 function pickCsvFile(): Promise<string | null> {
@@ -49,7 +50,7 @@ export default function ImportScreen() {
       setParsed(parseImport(text));
     } catch (e) {
       setParsed(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     }
   };
 
@@ -61,7 +62,7 @@ export default function ImportScreen() {
       setResult(await importLibrary(session.user.id, parsed.rows, toReadShelf, setProgress));
       setParsed(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setProgress(null);
     }

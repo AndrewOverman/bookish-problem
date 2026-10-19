@@ -20,6 +20,7 @@ import {
   usePlan,
   type PlusPlan,
 } from '../lib/plus';
+import { shownError } from '../lib/errorLog';
 
 /** The upgrade page: what Plus adds, the prices, the free trial, and managing a subscription. */
 export default function PlusScreen() {
@@ -76,7 +77,7 @@ export default function PlusScreen() {
     try {
       await startTrial(user.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setBusy(false);
     }

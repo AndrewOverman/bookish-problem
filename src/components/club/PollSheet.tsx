@@ -16,6 +16,7 @@ import { Sheet } from '../Sheet';
 import { colors, ui } from '../theme';
 import { BookPicker, Cover } from './BookPicker';
 import { DateChoice, type DatePreset } from './DateChoice';
+import { shownError } from '../../lib/errorLog';
 
 const CLOSING_PRESETS: DatePreset[] = [
   { label: 'Tomorrow', days: 1 },
@@ -59,7 +60,7 @@ function PollForm({ onClose, onCreate }: Omit<Props, 'visible'>) {
       await onCreate(question.trim() || DEFAULT_POLL_QUESTION, endOfDay(closes), books);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
       setSaving(false);
     }
   };

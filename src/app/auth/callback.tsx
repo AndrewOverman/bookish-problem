@@ -8,6 +8,7 @@ import { ResendConfirmation } from '../../components/ResendConfirmation';
 import { colors, ui } from '../../components/theme';
 import { completeConfirmation, type ConfirmResult } from '../../lib/emailConfirmation';
 import { PASSWORD_MIN, setNewPassword } from '../../lib/profile';
+import { shownError } from '../../lib/errorLog';
 
 const TITLES = { signup: 'Confirm email', 'email-change': 'Change email', recovery: 'Reset password' } as const;
 
@@ -125,7 +126,7 @@ function NewPasswordForm({ header }: { header: ReactNode }) {
       await setNewPassword(password);
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setSaving(false);
     }

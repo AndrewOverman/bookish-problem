@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth';
 import { normalizeIsbn } from '../lib/bookApi';
 import { addManualBook, EMPTY_MANUAL_FORM, MANUAL_FORMATS, type ManualBookForm } from '../lib/manualBook';
 import type { Shelf } from '../lib/types';
+import { shownError } from '../lib/errorLog';
 
 /** Add a book the catalogues don't know by typing its details. */
 export default function AddBookScreen() {
@@ -32,7 +33,7 @@ export default function AddBookScreen() {
       const edition = await addManualBook(session.user.id, form);
       setAdded({ title: edition.title, shelf: form.shelf, isbn13: edition.isbn13 });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setBusy(false);
     }

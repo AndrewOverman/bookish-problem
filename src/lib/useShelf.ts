@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { getShelf } from './collection';
 import type { Shelf, UserBook } from './types';
+import { shownError } from './errorLog';
 
 /** Loads a user's shelf and reloads it whenever the screen comes back into focus. */
 export function useShelf(userId: string | undefined, shelf: Shelf) {
@@ -18,7 +19,7 @@ export function useShelf(userId: string | undefined, shelf: Shelf) {
       setItems(await getShelf(userId, shelf));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setLoading(false);
     }

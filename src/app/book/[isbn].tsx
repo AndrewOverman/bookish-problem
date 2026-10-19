@@ -15,6 +15,7 @@ import { parseEditionParam } from '../../lib/edition';
 import { pickStatus, statusKey, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { Edition, Shelf, UserBook } from '../../lib/types';
+import { shownError } from '../../lib/errorLog';
 
 export default function BookScreen() {
   const { isbn, edition: editionParam, from } = useLocalSearchParams<{ isbn: string; edition?: string; from?: string }>();
@@ -80,7 +81,7 @@ export default function BookScreen() {
       await fn();
       await refreshOwned();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setBusy(false);
     }

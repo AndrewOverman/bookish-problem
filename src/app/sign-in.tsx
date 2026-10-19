@@ -20,6 +20,7 @@ import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { sendPasswordReset, usernameProblem } from '../lib/profile';
 import { supabase } from '../lib/supabase';
+import { shownError } from '../lib/errorLog';
 
 const WIDE = 900;
 
@@ -73,7 +74,7 @@ export default function SignInScreen() {
       await sendPasswordReset(email);
       setInfo(`Sent a reset link to ${email.trim()}. Open it on this device to pick a new password.`);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
+      setMessage(shownError(e));
     }
   }
 

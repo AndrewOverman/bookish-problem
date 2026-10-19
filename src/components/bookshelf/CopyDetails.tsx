@@ -19,6 +19,7 @@ import { SeriesLink } from './SeriesLink';
 import { bookLook } from './bookLook';
 import { LoanSection } from './LoanSection';
 import { TagEditor } from './TagEditor';
+import { shownError } from '../../lib/errorLog';
 
 /**
  * The finish date, editable so books read before they were added land in the right year on the
@@ -123,7 +124,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
       await fn();
       await onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setBusy(false);
     }

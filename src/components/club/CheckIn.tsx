@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, ui } from '../theme';
+import { shownError } from '../../lib/errorLog';
 
 const STEPS = [25, 50, 75];
 
@@ -27,7 +28,7 @@ export function CheckIn({ percent, onSave }: Props) {
       await onSave(value);
       setTyped('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     } finally {
       setSaving(null);
     }
