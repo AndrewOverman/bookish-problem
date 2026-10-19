@@ -3,6 +3,7 @@ import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } fro
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { AddYourselfLink } from '../../components/AddYourselfLink';
 import { BookGrid } from '../../components/BookGrid';
 import { BookRow } from '../../components/BookRow';
 import { EmptyState } from '../../components/EmptyState';
@@ -205,11 +206,17 @@ export default function SearchScreen() {
         <BookGrid
           data={results}
           keyExtractor={(w) => w.key}
+          footer={<AddYourselfLink what="book" />}
           empty={
             error ? (
               <EmptyState icon="cloud-offline-outline" title="Search is unavailable" text={error} />
             ) : searched ? (
-              <EmptyState icon="book-outline" title="No books found" text="Try a different spelling, an author's name or an ISBN." />
+              <View>
+                <EmptyState icon="book-outline" title="No books found" text="Try a different spelling, an author's name or an ISBN." />
+                <View style={{ alignItems: 'center' }}>
+                  <AddYourselfLink what="book" />
+                </View>
+              </View>
             ) : (
               <EmptyState icon="search-outline" title="Search millions of books" text="Results come from Open Library." />
             )

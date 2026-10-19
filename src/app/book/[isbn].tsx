@@ -1,15 +1,17 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import { BuyButton } from '../../components/BuyButton';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { Toast, type ToastMessage } from '../../components/Toast';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
-import { lookupIsbn } from '../../lib/bookApi';
-import { addToShelf, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
+import { lookupIsbn, normalizeIsbn } from '../../lib/bookApi';
+import { addToShelf, getCatalogBook, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
 import { parseEditionParam } from '../../lib/edition';
 import { friendlyError } from '../../lib/errors';
 import { pickStatus, statusKey, statusOptions, useCustomStatuses } from '../../lib/statuses';
@@ -47,10 +49,15 @@ export default function BookScreen() {
     (async () => {
       let found: Edition | null = null;
       let failed = false;
-      try {
-        found = await lookupIsbn(isbn);
-      } catch {
-        failed = true;
+      // A book someone has added before (including by hand) is already in the shared catalogue.
+      const isbn13 = normalizeIsbn(isbn);
+      if (userId && isbn13) found = await getCatalogBook(isbn13).catch(() => null);
+      if (!found) {
+        try {
+          found = await lookupIsbn(isbn);
+        } catch {
+          failed = true;
+        }
       }
       // Open Library may not know this ISBN (or be unreachable) even though the book is already on
       // the user's shelf. Their copy has everything this page needs, including the Remove button.
@@ -122,14 +129,7 @@ export default function BookScreen() {
     });
 
   if (loading) return <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />;
-  if (!edition) {
-    return (
-      <View style={page}>
-        <DetailHeader parent={SEARCH} />
-        <Text style={ui.empty}>{error ?? `No book found for ISBN ${isbn}.`}</Text>
-      </View>
-    );
-  }
+  if (!edition) return <NotFound isbn={isbn} failed={error} signedIn={!!userId} fromScan={from === 'scan'} />;
 
   const shelve = async (shelf: Shelf) => {
     if (!(await act(() => addToShelf(userId!, edition, shelf)))) return;
@@ -247,6 +247,7 @@ export default function BookScreen() {
           <Button title="Scan another" variant="secondary" onPress={() => router.back()} />
         </View>
       ) : null}
+      {!owned || owned.shelf === 'wishlist' ? <BuyButton edition={edition} /> : null}
     </View>
   );
 
@@ -287,7 +288,56 @@ export default function BookScreen() {
   );
 }
 
+/** When no catalogue knows the ISBN: add it by hand, search by title instead, or scan another. */
+function NotFound({
+  isbn,
+  failed,
+  signedIn,
+  fromScan,
+}: {
+  isbn: string;
+  failed: string | null;
+  signedIn: boolean;
+  fromScan: boolean;
+}) {
+  const shownIsbn = normalizeIsbn(isbn) ?? isbn;
+  const page = usePageStyle('narrow');
+  return (
+    <ScrollView style={ui.screen} contentContainerStyle={[ui.content, page, styles.notFound]}>
+      <DetailHeader parent={SEARCH} />
+      <View style={styles.notFoundIcon}>
+        <Ionicons name={failed ? 'cloud-offline-outline' : 'help-circle-outline'} size={32} color={colors.primary} />
+      </View>
+      <Text style={[ui.title, { textAlign: 'center' }]}>{failed ? 'Couldn’t look this book up' : 'We couldn’t find this book'}</Text>
+      <Text style={[ui.subtitle, { textAlign: 'center' }]}>
+        {failed
+          ? `${failed} You can still add it yourself.`
+          : `Open Library doesn’t know ISBN ${shownIsbn} yet. You can add it yourself in a few seconds.`}
+      </Text>
+      <View style={styles.buttonColumn}>
+        {signedIn ? (
+          <Button title="Add it yourself" onPress={() => router.push({ pathname: '/add-book', params: { isbn: shownIsbn } })} />
+        ) : (
+          <Button title="Sign in to add it yourself" onPress={() => router.push('/sign-in')} />
+        )}
+        <Button title="Search by title" variant="secondary" onPress={() => router.navigate('/search')} />
+        {fromScan ? <Button title="Scan another" variant="secondary" onPress={() => router.back()} /> : null}
+      </View>
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
+  notFound: { alignItems: 'stretch', gap: 12, paddingTop: 32 },
+  notFoundIcon: {
+    alignSelf: 'center',
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.tint,
+  },
   header: { flexDirection: 'row', gap: 16 },
   cover: { width: 110, height: 165, borderRadius: 6, backgroundColor: colors.border },
   placeholder: { alignItems: 'center', justifyContent: 'center' },

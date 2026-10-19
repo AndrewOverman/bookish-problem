@@ -9,6 +9,7 @@ import { SignInPrompt } from '../../components/SignInPrompt';
 import { Cover } from '../../components/club/BookPicker';
 import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { Sheet } from '../../components/Sheet';
+import { PlusUpsell } from '../../components/PlusUpsell';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts, useClubAlerts } from '../../lib/clubAlerts';
@@ -24,6 +25,7 @@ import {
 } from '../../lib/clubs';
 import { friendlyError } from '../../lib/errors';
 import { listFriendships } from '../../lib/friends';
+import { FREE_LIMITS, usePlan } from '../../lib/plus';
 import { profileName } from '../../lib/profile';
 
 const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
@@ -63,6 +65,7 @@ export default function ClubsScreen() {
             ),
     });
   }, [navigation, wide, userId]);
+  const { unlocked } = usePlan(userId);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -111,6 +114,8 @@ export default function ClubsScreen() {
 
   const invites = rows.filter((r) => r.status === 'invited');
   const clubs = rows.filter((r) => r.status === 'joined');
+  // The free plan starts one club; joining others is always free.
+  const atFreeLimit = !unlocked && clubs.filter((r) => r.club.owner_id === userId).length >= FREE_LIMITS.clubsOwned;
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={wide ? [page, styles.wideContent] : ui.content}>
@@ -215,20 +220,27 @@ export default function ClubsScreen() {
         visible={starting}
         title="Start a book club"
         onClose={() => setStarting(false)}
-        footer={<Button title="Create club" onPress={create} disabled={!name.trim()} loading={creating} />}
+        footer={atFreeLimit ? undefined : <Button title="Create club" onPress={create} disabled={!name.trim()} loading={creating} />}
       >
-        <TextInput
-          style={ui.input}
-          value={name}
-          onChangeText={setName}
-          onSubmitEditing={create}
-          placeholder="Club name, like Tuesday Readers"
-          placeholderTextColor={colors.muted}
-          maxLength={MAX_CLUB_NAME}
-          returnKeyType="done"
-          accessibilityLabel="Club name"
-          autoFocus
-        />
+        {atFreeLimit ? (
+          <PlusUpsell
+            title="Start another club with Plus"
+            text="The free plan lets you run one club. With Plus you can start as many as you like; joining clubs stays free."
+          />
+        ) : (
+          <TextInput
+            style={ui.input}
+            value={name}
+            onChangeText={setName}
+            onSubmitEditing={create}
+            placeholder="Club name, like Tuesday Readers"
+            placeholderTextColor={colors.muted}
+            maxLength={MAX_CLUB_NAME}
+            returnKeyType="done"
+            accessibilityLabel="Club name"
+            autoFocus
+          />
+        )}
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </Sheet>
     </ScrollView>

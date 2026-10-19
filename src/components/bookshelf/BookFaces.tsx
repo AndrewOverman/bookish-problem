@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useSpineTheme } from '../../lib/spineTheme';
 import type { Book } from '../../lib/types';
-import { bookLook, spineAuthor } from './bookLook';
+import { bookLook, spineAuthor, type SpineTheme } from './bookLook';
 
 type FaceProps = {
   book: Book;
@@ -14,6 +15,8 @@ type FaceProps = {
   /** Shows a small blue arrow: the collector has lent this copy to someone. */
   onLoan?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Draws in these colours instead of the viewer's own (for previews in Settings). */
+  theme?: SpineTheme;
 };
 
 export const FINISHED_GREEN = '#2E7D32';
@@ -68,8 +71,9 @@ function Badges({
 }
 
 /** A book seen side-on: cloth spine with the title running top to bottom. */
-export function SpineFace({ book, width, height, finished, onLoan, style }: FaceProps) {
-  const { cloth, foil } = bookLook(book);
+export function SpineFace({ book, width, height, finished, onLoan, style, theme }: FaceProps) {
+  const viewer = useSpineTheme().theme;
+  const { cloth, foil } = bookLook(book, theme ?? viewer);
   const badgeSize = spineBadgeSize(width);
   const badgeCount = Number(!!finished) + Number(!!onLoan);
   const badgesLength = badgeCount * badgeSize + Math.max(0, badgeCount - 1) * BADGE_GAP;
@@ -147,8 +151,9 @@ const spineBadgeSize = (width: number) => Math.max(10, Math.min(18, width - 8));
 const coverBadgeSize = (width: number) => Math.max(14, Math.min(28, Math.round(width * 0.18)));
 
 /** The front of a book: its cover image, or a cloth cover with the title when there isn't one. */
-export function CoverFace({ book, width, height, finished, onLoan, style }: FaceProps) {
-  const { cloth, foil } = bookLook(book);
+export function CoverFace({ book, width, height, finished, onLoan, style, theme }: FaceProps) {
+  const viewer = useSpineTheme().theme;
+  const { cloth, foil } = bookLook(book, theme ?? viewer);
   const inset = width < 64 ? 3 : 6;
   const badge = (
     <Badges

@@ -6,7 +6,7 @@ import { colors } from '../theme';
 import { CoverFace, SpineFace } from './BookFaces';
 import { BookListRow } from './BookList';
 import { COVER_GAP, SPINE_GAP } from './Bookshelf';
-import { bookLook, SHELF_COVER_RATIO } from './bookLook';
+import { bookLook, SHELF_COVER_RATIO, type SpineTheme } from './bookLook';
 
 const classic = (title: string, author: string, isbn13: string, page_count: number): Book => ({
   id: isbn13,
@@ -62,11 +62,11 @@ const LIST_EXAMPLE = { book: CLASSICS[0], rating: 5, tags: ['favorite', 'signed'
  * One shelf of real books in the given style, drawn with the library's own book faces
  * and sizes, then scaled down so it fits in a settings card.
  */
-export function ShelfPreview({ display }: { display: ShelfDisplay }) {
-  return display === 'list' ? <ListPreview /> : <BookcasePreview display={display} />;
+export function ShelfPreview({ display, theme }: { display: ShelfDisplay; theme?: SpineTheme }) {
+  return display === 'list' ? <ListPreview /> : <BookcasePreview display={display} theme={theme} />;
 }
 
-function BookcasePreview({ display }: { display: 'spines' | 'covers' }) {
+function BookcasePreview({ display, theme }: { display: 'spines' | 'covers'; theme?: SpineTheme }) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -87,10 +87,10 @@ function BookcasePreview({ display }: { display: 'spines' | 'covers' }) {
             ]}
           >
             {display === 'covers'
-              ? CLASSICS.map((b) => <CoverFace key={b.id} book={b} width={COVER_WIDTH} height={COVER_ROW} />)
+              ? CLASSICS.map((b) => <CoverFace key={b.id} book={b} width={COVER_WIDTH} height={COVER_ROW} theme={theme} />)
               : CLASSICS.map((b) => {
                   const { thickness, height } = bookLook(b);
-                  return <SpineFace key={b.id} book={b} width={thickness} height={height} />;
+                  return <SpineFace key={b.id} book={b} width={thickness} height={height} theme={theme} />;
                 })}
           </View>
         ) : null}

@@ -3,19 +3,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import BookScreen from '../../app/book/[isbn]';
 import { lookupIsbn } from '../../lib/bookApi';
-import { addToShelf, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { addToShelf, getCatalogBook, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
 import { edition, userBook } from '../../testing/fixtures';
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
-  router: { push: jest.fn(), back: jest.fn(), navigate: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   useNavigation: () => ({ setOptions: jest.fn(), canGoBack: () => true, goBack: jest.fn() }),
+  Stack: { Screen: () => null },
 }));
 jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
 jest.mock('../../lib/auth', () => ({ useAuth: () => mockAuth }));
 jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi'), lookupIsbn: jest.fn() }));
 jest.mock('../../lib/collection', () => ({
   addToShelf: jest.fn().mockResolvedValue(undefined),
+  getCatalogBook: jest.fn().mockResolvedValue(null),
   getCustomStatuses: jest.fn().mockResolvedValue([]),
   getUserBookByIsbn: jest.fn().mockResolvedValue(null),
   removeUserBook: jest.fn().mockResolvedValue(undefined),
@@ -30,6 +32,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockAuth = { session: { user: { id: 'alice' } }, loading: false };
   (getUserBookByIsbn as jest.Mock).mockResolvedValue(null);
+  (getCatalogBook as jest.Mock).mockResolvedValue(null);
 });
 
 describe('book screen', () => {
@@ -43,18 +46,52 @@ describe('book screen', () => {
     expect(lookupIsbn).toHaveBeenCalledWith('9780141439518');
   });
 
-  it('says so when no book matches the ISBN', async () => {
-    params({ isbn: '9780000000002' });
-    (lookupIsbn as jest.Mock).mockResolvedValue(null);
+  it('opens a book already in the shared catalogue without asking Open Library', async () => {
+    params({ isbn: '9780141439518' });
+    (getCatalogBook as jest.Mock).mockResolvedValue({ ...edition({ title: 'Typed In By Hand' }), id: 'b1' });
     await render(<BookScreen />);
-    expect(await screen.findByText('No book found for ISBN 9780000000002.')).toBeOnTheScreen();
+    expect(await screen.findByText('Typed In By Hand')).toBeOnTheScreen();
+    expect(getCatalogBook).toHaveBeenCalledWith('9780141439518');
+    expect(lookupIsbn).not.toHaveBeenCalled();
   });
 
-  it('shows an error when the lookup fails', async () => {
+  describe('when no catalogue knows the ISBN', () => {
+    beforeEach(() => (lookupIsbn as jest.Mock).mockResolvedValue(null));
+
+    it('says so with the ISBN and offers to add it by hand or search by title', async () => {
+      params({ isbn: '9780000000002' });
+      await render(<BookScreen />);
+      expect(await screen.findByText('We couldn’t find this book')).toBeOnTheScreen();
+      expect(screen.getByText(/ISBN 9780000000002/)).toBeOnTheScreen();
+      expect(screen.queryByText('Scan another')).toBeNull();
+      await fireEvent.press(screen.getByText('Add it yourself'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/add-book', params: { isbn: '9780000000002' } });
+      await fireEvent.press(screen.getByText('Search by title'));
+      expect(router.navigate).toHaveBeenCalledWith('/search');
+    });
+
+    it('offers to scan another when it came from Scan', async () => {
+      params({ isbn: '9780000000002', from: 'scan' });
+      await render(<BookScreen />);
+      await fireEvent.press(await screen.findByText('Scan another'));
+      expect(router.back).toHaveBeenCalled();
+    });
+
+    it('asks signed-out visitors to sign in before adding it', async () => {
+      mockAuth = { session: null, loading: false };
+      params({ isbn: '9780000000002' });
+      await render(<BookScreen />);
+      expect(await screen.findByText('Sign in to add it yourself')).toBeOnTheScreen();
+      expect(screen.queryByText('Add it yourself')).toBeNull();
+    });
+  });
+
+  it('shows an error when the lookup fails, and still offers adding it by hand', async () => {
     params({ isbn: '9780141439518' });
     (lookupIsbn as jest.Mock).mockRejectedValue(new Error('offline'));
     await render(<BookScreen />);
-    expect(await screen.findByText("Couldn't look up this ISBN.")).toBeOnTheScreen();
+    expect(await screen.findByText(/Couldn't look up this ISBN\./)).toBeOnTheScreen();
+    expect(screen.getByText('Add it yourself')).toBeOnTheScreen();
   });
 
   it('uses the edition handed over from the editions list without a lookup', async () => {

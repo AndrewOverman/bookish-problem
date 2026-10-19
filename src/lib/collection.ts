@@ -18,6 +18,15 @@ async function upsertBook(input: Edition): Promise<Book> {
   return data as Book;
 }
 
+/**
+ * An edition already in the shared catalogue, so a book someone has added before (including
+ * ones typed in by hand) opens without asking Open Library. Null when it isn't there.
+ */
+export async function getCatalogBook(isbn13: string): Promise<Book | null> {
+  const { data, error } = await supabase.from('books').select('*').eq('isbn13', isbn13).maybeSingle();
+  return error ? null : ((data as Book | null) ?? null);
+}
+
 export async function addToShelf(userId: string, edition: Edition, shelf: Shelf): Promise<void> {
   const book = await upsertBook(edition);
   const { error } = await supabase

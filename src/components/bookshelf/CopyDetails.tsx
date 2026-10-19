@@ -14,6 +14,8 @@ import {
   updateUserBook,
 } from '../../lib/collection';
 import { friendlyError } from '../../lib/errors';
+import { FREE_LIMITS, usePlan } from '../../lib/plus';
+import { useSpineTheme } from '../../lib/spineTheme';
 import {
   isFinished,
   pickStatus,
@@ -23,8 +25,10 @@ import {
   useCustomStatuses,
   type StatusOption,
 } from '../../lib/statuses';
+import { MAX_TAGS } from '../../lib/tags';
 import type { Book, ReadingStatus, Shelf, UserBook } from '../../lib/types';
 import { Button } from '../Button';
+import { BuyButton } from '../BuyButton';
 import { DateChoice, type DatePreset } from '../club/DateChoice';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { colors, serif, ui } from '../theme';
@@ -167,6 +171,10 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
   const [pending, setPending] = useState<Partial<UserBook>>({});
   const inFlight = useRef(0);
   const item: UserBook = { ...saved, ...pending };
+  const spineTheme = useSpineTheme().theme;
+  const { session } = useAuth();
+  const { unlocked } = usePlan(editable ? session?.user.id : undefined);
+  const tagLimit = unlocked ? MAX_TAGS : FREE_LIMITS.tagsPerBook;
   const book = item.books;
   const { statuses: customStatuses } = useCustomStatuses(editable ? item.user_id : null);
   const [notes, setNotes] = useState(item.notes ?? '');
@@ -262,6 +270,8 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
 
   const yourCopy = (
     <>
+      {/* Wishlist books are the ones people are about to buy, for themselves or as a gift. */}
+      {item.shelf === 'wishlist' ? <BuyButton edition={book} /> : null}
       {item.shelf === 'library' && (
         <View style={styles.section}>
           <Text style={styles.label}>Reading status</Text>
@@ -335,6 +345,7 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
         tags={tags}
         editable={editable}
         libraryTags={libraryTags}
+        maxTags={tagLimit}
         onSave={async (next) => {
           await updateUserBook(item.id, { tags: next });
           await onChanged();
@@ -428,7 +439,7 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
   if (layout === 'spread') {
     return (
       <BookSpread
-        cloth={bookLook(book).cloth}
+        cloth={bookLook(book, spineTheme).cloth}
         left={
           <>
             <View style={styles.titlePage}>

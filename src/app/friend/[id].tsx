@@ -6,10 +6,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bookshelf } from '../../components/bookshelf/Bookshelf';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DetailHeader, Page, useDetailNav, useIsWide, type ParentPage } from '../../components/layout';
+import { SupporterBadge } from '../../components/PlusUpsell';
 import { ShelfList } from '../../components/ShelfList';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getProfile, listFriendships, removeFriendship } from '../../lib/friends';
+import { useSupporterBadge } from '../../lib/plus';
 import { useShelfDisplay } from '../../lib/preferences';
 import type { Profile, Shelf } from '../../lib/types';
 import { useShelf } from '../../lib/useShelf';
@@ -28,6 +30,7 @@ export default function FriendScreen() {
   const { display } = useShelfDisplay(session?.user.id);
   const wide = useIsWide();
   useDetailNav(FRIENDS);
+  const badge = useSupporterBadge(id);
 
   useEffect(() => {
     getProfile(id).then(setProfile);
@@ -78,6 +81,11 @@ export default function FriendScreen() {
               </Text>
             </Pressable>
           ))}
+          {badge ? (
+            <View style={styles.badge}>
+              <SupporterBadge badge={badge} />
+            </View>
+          ) : null}
         </Page>
       </View>
       {error ? (
@@ -172,4 +180,5 @@ const styles = StyleSheet.create({
   remove: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44 },
   wideRemove: { paddingHorizontal: 0 },
   removeText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  badge: { justifyContent: 'center', paddingHorizontal: 12 },
 });

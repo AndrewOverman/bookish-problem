@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 
 import { friendlyError } from '../../lib/errors';
+import { PlusUpsell } from '../PlusUpsell';
 import { addTag, findTag, MAX_TAG_LENGTH, MAX_TAGS, normalizeTag, suggestTags, tagTone } from '../../lib/tags';
 import { colors } from '../theme';
 
@@ -32,10 +33,12 @@ type Props = {
   libraryTags?: string[][];
   /** Saves the whole list. The editor shows changes at once and puts them back if this throws. */
   onSave: (tags: string[]) => Promise<void>;
+  /** Tags allowed on this book: 10, or 3 on the free plan. */
+  maxTags?: number;
 };
 
 /** A book's tags as coloured chips: + opens a sheet to type tags or pick ideas, × removes, Undo takes it back. */
-export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave }: Props) {
+export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave, maxTags = MAX_TAGS }: Props) {
   const [tags, setTags] = useState(savedTags);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -98,7 +101,7 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
         continue;
       }
       try {
-        next = addTag(next, text);
+        next = addTag(next, text, maxTags);
       } catch (e) {
         setMessage({ text: friendlyError(e), error: true });
         if (next !== tags) save(next);
@@ -160,14 +163,16 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
   }
 
   function undo() {
-    if (!removed || tags.length >= MAX_TAGS) return;
+    if (!removed || tags.length >= maxTags) return;
     const next = [...tags];
     next.splice(Math.min(removed.index, next.length), 0, removed.tag);
     save(next);
     setRemoved(null);
   }
 
-  const full = tags.length >= MAX_TAGS;
+  const full = tags.length >= maxTags;
+  // The free plan's limit: the way past it is Plus, not removing a tag.
+  const freeLimit = maxTags < MAX_TAGS;
   const suggestions = open && !full ? suggestTags(tags, libraryTags, draft, 8) : [];
   const fromLibrary = libraryTags.some((list) => list.length > 0);
   const typed = normalizeTag(draft);
@@ -203,13 +208,15 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
     <Text style={[styles.hint, message.error && styles.error]} accessibilityLiveRegion="polite">
       {message.text}
     </Text>
+  ) : full && freeLimit ? (
+    <PlusUpsell compact text={`The free plan allows ${maxTags} tags per book; Plus allows ${MAX_TAGS}.`} />
   ) : full ? (
     <Text style={styles.hint}>That’s the most a book can have. Remove one to add another.</Text>
   ) : null;
 
   const count = (
-    <Text style={[styles.count, full && styles.countFull]} accessibilityLabel={`${tags.length} of ${MAX_TAGS} tags used`}>
-      {tags.length}/{MAX_TAGS}
+    <Text style={[styles.count, full && styles.countFull]} accessibilityLabel={`${tags.length} of ${Math.max(maxTags, tags.length)} tags used`}>
+      {tags.length}/{Math.max(maxTags, tags.length)}
     </Text>
   );
 
@@ -274,7 +281,7 @@ export function TagEditor({ tags: savedTags, editable, libraryTags = [], onSave 
                 autoCorrect={false}
                 editable={!full}
                 maxLength={MAX_TAG_LENGTH}
-                placeholder={full ? `This book has ${MAX_TAGS} tags` : 'Type a tag, like signed'}
+                placeholder={full ? `This book has ${tags.length} tags` : 'Type a tag, like signed'}
                 placeholderTextColor={colors.muted}
                 accessibilityLabel="New tag"
                 accessibilityHint="Press return to add it. Commas separate tags."

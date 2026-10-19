@@ -9,6 +9,7 @@ import { WebSidebar } from '../components/nav/WebSidebar';
 import { colors, serif } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
 import { useSlashToSearch } from '../lib/searchShortcut';
+import { SpineThemeProvider } from '../lib/spineTheme';
 
 /** Pages that draw their own full-window layout, without the sidebar. */
 const NO_SIDEBAR = ['/sign-in', '/auth/callback'];
@@ -21,50 +22,56 @@ export default function RootLayout() {
   useSlashToSearch(sidebar);
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
-      <InstallHint />
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-        {sidebar ? <WebSidebar compact={layout === 'rail'} /> : null}
-        <View style={{ flex: 1 }}>
-          <Stack
-            // Browsers have no page animation of their own, so pages fade in rather than snapping.
-            screenLayout={Platform.OS === 'web' ? (props) => <PageFade {...props} /> : undefined}
-            screenOptions={{
-              headerTintColor: colors.primary,
-              headerStyle: { backgroundColor: colors.background },
-              // The same dark serif titles as the tab pages; the arrow keeps the brown tint.
-              headerTitleStyle: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.text },
-              contentStyle: { backgroundColor: colors.background },
-              // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
-              // screens pushed from the tabs is the "(tabs)" group.
-              headerBackButtonDisplayMode: 'minimal',
-              // Android otherwise rises pages up from the bottom; slide them in from the side like iOS,
-              // so the back arrow and swipe back feel the same on both.
-              animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
-            <Stack.Screen name="auth/callback" options={{ title: 'Confirm email' }} />
-            <Stack.Screen name="work/[key]" options={{ title: 'Editions' }} />
-            <Stack.Screen name="book/[isbn]" options={{ title: 'Book' }} />
-            <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
-            <Stack.Screen name="bulk-add" options={{ title: 'Bulk add' }} />
-            <Stack.Screen name="club/[id]" options={{ title: 'Book club' }} />
-            <Stack.Screen name="invite/[id]" options={{ title: 'Friend invite' }} />
-            {/* Draws its own open-the-book animation over the shelf it came from. */}
-            <Stack.Screen
-              name="shelf/[id]"
-              options={{
-                presentation: 'transparentModal',
-                animation: 'none',
-                headerShown: false,
-                contentStyle: { backgroundColor: 'transparent' },
+      <SpineThemeProvider>
+        <StatusBar style="dark" />
+        <InstallHint />
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          {sidebar ? <WebSidebar compact={layout === 'rail'} /> : null}
+          <View style={{ flex: 1 }}>
+            <Stack
+              // Browsers have no page animation of their own, so pages fade in rather than snapping.
+              screenLayout={Platform.OS === 'web' ? (props) => <PageFade {...props} /> : undefined}
+              screenOptions={{
+                headerTintColor: colors.primary,
+                headerStyle: { backgroundColor: colors.background },
+                // The same dark serif titles as the tab pages; the arrow keeps the brown tint.
+                headerTitleStyle: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.text },
+                contentStyle: { backgroundColor: colors.background },
+                // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
+                // screens pushed from the tabs is the "(tabs)" group.
+                headerBackButtonDisplayMode: 'minimal',
+                // Android otherwise rises pages up from the bottom; slide them in from the side like iOS,
+                // so the back arrow and swipe back feel the same on both.
+                animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
               }}
-            />
-          </Stack>
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
+              <Stack.Screen name="auth/callback" options={{ title: 'Confirm email' }} />
+              <Stack.Screen name="work/[key]" options={{ title: 'Editions' }} />
+              <Stack.Screen name="book/[isbn]" options={{ title: 'Book' }} />
+              <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
+              <Stack.Screen name="bulk-add" options={{ title: 'Bulk add' }} />
+              <Stack.Screen name="club/[id]" options={{ title: 'Book club' }} />
+              <Stack.Screen name="invite/[id]" options={{ title: 'Friend invite' }} />
+              <Stack.Screen name="add-book" options={{ title: 'Add a book' }} />
+              <Stack.Screen name="plus" options={{ title: 'Plus' }} />
+              <Stack.Screen name="import" options={{ title: 'Import' }} />
+              <Stack.Screen name="legal/[page]" options={{ title: '' }} />
+              {/* Draws its own open-the-book animation over the shelf it came from. */}
+              <Stack.Screen
+                name="shelf/[id]"
+                options={{
+                  presentation: 'transparentModal',
+                  animation: 'none',
+                  headerShown: false,
+                  contentStyle: { backgroundColor: 'transparent' },
+                }}
+              />
+            </Stack>
+          </View>
         </View>
-      </View>
+      </SpineThemeProvider>
     </AuthProvider>
   );
 }
