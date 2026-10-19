@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { createCustomStatus, deleteCustomStatus } from '../lib/collection';
 import {
@@ -15,6 +15,7 @@ import {
 } from '../lib/statuses';
 import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../lib/types';
 import { ConfirmDialog } from './ConfirmDialog';
+import { useIsWide } from './layout';
 import { colors } from './theme';
 
 export type { StatusFilterValue } from '../lib/statuses';
@@ -117,7 +118,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
 
   return (
     <View style={[styles.wrap, style]}>
-      <View style={styles.filters}>
+      <ChipRow>
         {chips.map(({ key, label, custom }) => {
           const active = value === key;
           const count = counts[key] ?? 0;
@@ -204,7 +205,7 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
             </Pressable>
           )
         ) : null}
-      </View>
+      </ChipRow>
 
       {adding && composerMessage ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
@@ -233,9 +234,29 @@ export function StatusFilter({ value, onChange, items, ownerId, editable, onStat
   );
 }
 
+/** The chips: one row that scrolls sideways on phones, so the shelves stay near the top; wrapped rows on wide screens. */
+function ChipRow({ children }: { children: ReactNode }) {
+  const wide = useIsWide();
+  if (wide) return <View style={styles.filters}>{children}</View>;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={styles.chipScroll}
+      contentContainerStyle={styles.chipRow}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { padding: 12, gap: 8 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Runs to the screen edges, so chips scroll out of view rather than being clipped at the padding.
+  chipScroll: { marginHorizontal: -12 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

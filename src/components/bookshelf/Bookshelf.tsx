@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   FlatList,
   Pressable,
@@ -9,9 +9,11 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
+import { useLibraryTools } from '../../lib/librarySearch';
 import { openShelfBook } from '../../lib/openBook';
 import { isFinished, matchesStatus, statusLabel } from '../../lib/statuses';
 import type { ShelfDisplay, UserBook } from '../../lib/types';
+import { LibraryTools } from '../LibraryTools';
 import { StatusFilter } from '../StatusFilter';
 import { ui } from '../theme';
 import { BookList } from './BookList';
@@ -30,6 +32,8 @@ type Props = {
   statusOwner?: { id: string; editable: boolean };
   /** Shrink the bookcase to its shelves instead of filling the screen (wide screens). */
   fitContent?: boolean;
+  /** Drawn above the status chips: the search box and sort button. */
+  toolbar?: ReactNode;
 };
 
 const SIDE = 10;
@@ -94,12 +98,24 @@ function packSpines(items: UserBook[], inner: number): Placed[][] {
 }
 
 /** A library drawn in the collector's chosen style: shelves of spines or covers, or a list. */
-export function Bookshelf({ display, ...rest }: Props) {
-  return display === 'list' ? <BookList {...rest} /> : <Bookcase display={display} {...rest} />;
+export function Bookshelf({ display, items, emptyText, showStatusFilter, ...rest }: Props) {
+  // Libraries with status chips can also be searched and sorted.
+  const tools = useLibraryTools(items);
+  const query = tools.query.trim();
+  const props = {
+    ...rest,
+    showStatusFilter,
+    items: showStatusFilter ? tools.items : items,
+    emptyText: query && tools.items.length === 0 ? `No books match “${query}”.` : emptyText,
+    toolbar: showStatusFilter ? (
+      <LibraryTools query={tools.query} onQueryChange={tools.setQuery} sort={tools.sort} onSortChange={tools.setSort} />
+    ) : null,
+  };
+  return display === 'list' ? <BookList {...props} /> : <Bookcase display={display} {...props} />;
 }
 
 /** A library drawn as wooden shelves of books, as spines or covers. Tapping a book opens it. */
-function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFilter, statusOwner, fitContent }: Props) {
+function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFilter, statusOwner, fitContent, toolbar }: Props) {
   const [width, setWidth] = useState(0);
   const switcher = useShelfSwitch();
   const { shown } = switcher;
@@ -120,6 +136,7 @@ function Bookcase({ items, loading, onRefresh, emptyText, display, showStatusFil
       refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
       ListHeaderComponent={
         <>
+          {toolbar}
           {showStatusFilter ? (
             <StatusFilter
               value={switcher.filter}
