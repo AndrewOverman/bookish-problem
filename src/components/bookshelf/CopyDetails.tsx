@@ -3,7 +3,12 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { BuyButton } from '../BuyButton';
 import { getMyTags, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { useAuth } from '../../lib/auth';
+import { FREE_LIMITS, usePlan } from '../../lib/plus';
+import { useSpineTheme } from '../../lib/spineTheme';
+import { MAX_TAGS } from '../../lib/tags';
 import { parseFinishDate } from '../../lib/stats';
 import { isFinished, pickStatus, statusKey, statusLabel, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
@@ -73,6 +78,10 @@ type Props = {
 
 /** What one collector has recorded about their copy of a book. */
 export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'page' }: Props) {
+  const spineTheme = useSpineTheme().theme;
+  const { session } = useAuth();
+  const { unlocked } = usePlan(editable ? session?.user.id : undefined);
+  const tagLimit = unlocked ? MAX_TAGS : FREE_LIMITS.tagsPerBook;
   const book = item.books;
   const { statuses: customStatuses } = useCustomStatuses(editable ? item.user_id : null);
   const [notes, setNotes] = useState(item.notes ?? '');
@@ -147,6 +156,8 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
 
   const yourCopy = (
     <>
+      {/* Wishlist books are the ones people are about to buy, for themselves or as a gift. */}
+      {item.shelf === 'wishlist' ? <BuyButton edition={book} /> : null}
       {item.shelf === 'library' && (
         <View style={styles.section}>
           <Text style={styles.label}>Reading status</Text>
@@ -207,6 +218,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
         tags={tags}
         editable={editable}
         libraryTags={libraryTags}
+        maxTags={tagLimit}
         onSave={async (next) => {
           await updateUserBook(item.id, { tags: next });
           await onChanged();
@@ -274,7 +286,7 @@ export function CopyDetails({ item, ownerName, editable, onChanged, layout = 'pa
   if (layout === 'spread') {
     return (
       <BookSpread
-        cloth={bookLook(book).cloth}
+        cloth={bookLook(book, spineTheme).cloth}
         left={
           <>
             <View style={styles.titlePage}>

@@ -48,6 +48,7 @@ export type UserBook = {
   started_at: string | null;
   finished_at: string | null;
   notes: string | null;
+  added_at?: string;
   /** The collector's own labels. Missing until migration 0004 has run. */
   tags?: string[];
   /** A status of the collector's own, shown instead of reading_status when set. */

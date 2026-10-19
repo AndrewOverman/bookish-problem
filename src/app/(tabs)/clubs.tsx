@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { Cover } from '../../components/club/BookPicker';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { PlusUpsell } from '../../components/PlusUpsell';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts, useClubAlerts } from '../../lib/clubAlerts';
@@ -21,6 +22,7 @@ import {
   removeFromClub,
   type MyClub,
 } from '../../lib/clubs';
+import { FREE_LIMITS, usePlan } from '../../lib/plus';
 import { profileName } from '../../lib/profile';
 
 const openClub = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
@@ -35,6 +37,7 @@ export default function ClubsScreen() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pollAlerts = useClubAlerts(userId).filter((a) => a.kind === 'poll');
+  const { unlocked } = usePlan(userId);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -80,6 +83,8 @@ export default function ClubsScreen() {
 
   const invites = rows.filter((r) => r.status === 'invited');
   const clubs = rows.filter((r) => r.status === 'joined');
+  // The free plan starts one club; joining others is always free.
+  const atFreeLimit = !unlocked && clubs.filter((r) => r.club.owner_id === userId).length >= FREE_LIMITS.clubsOwned;
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={wide ? [pageStyle('regular', true), styles.wideContent] : ui.content}>
@@ -166,21 +171,28 @@ export default function ClubsScreen() {
         })}
       </View>
 
-      <View style={[ui.card, styles.create]}>
-        <Text style={[styles.section, { marginTop: 0 }]}>Start a book club</Text>
-        <TextInput
-          style={ui.input}
-          value={name}
-          onChangeText={setName}
-          onSubmitEditing={create}
-          placeholder="Club name, like Tuesday Readers"
-          placeholderTextColor={colors.muted}
-          maxLength={MAX_CLUB_NAME}
-          returnKeyType="done"
-          accessibilityLabel="Club name"
+      {atFreeLimit ? (
+        <PlusUpsell
+          title="Start another club with Plus"
+          text="The free plan lets you run one club. With Plus you can start as many as you like; joining clubs stays free."
         />
-        <Button title="Create club" onPress={create} disabled={!name.trim()} loading={creating} />
-      </View>
+      ) : (
+        <View style={[ui.card, styles.create]}>
+          <Text style={[styles.section, { marginTop: 0 }]}>Start a book club</Text>
+          <TextInput
+            style={ui.input}
+            value={name}
+            onChangeText={setName}
+            onSubmitEditing={create}
+            placeholder="Club name, like Tuesday Readers"
+            placeholderTextColor={colors.muted}
+            maxLength={MAX_CLUB_NAME}
+            returnKeyType="done"
+            accessibilityLabel="Club name"
+          />
+          <Button title="Create club" onPress={create} disabled={!name.trim()} loading={creating} />
+        </View>
+      )}
     </ScrollView>
   );
 }

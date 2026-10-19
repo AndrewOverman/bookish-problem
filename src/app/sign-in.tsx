@@ -167,6 +167,20 @@ export default function SignInScreen() {
 
       <Button title={signIn ? 'Sign in' : 'Create account'} onPress={submit} loading={loading} />
 
+      {!signIn && (
+        <Text style={styles.terms}>
+          By creating an account you agree to the{' '}
+          <Text style={styles.switchLink} accessibilityRole="link" onPress={() => router.push('/legal/terms')}>
+            Terms of Service
+          </Text>{' '}
+          and{' '}
+          <Text style={styles.switchLink} accessibilityRole="link" onPress={() => router.push('/legal/privacy')}>
+            Privacy Policy
+          </Text>
+          .
+        </Text>
+      )}
+
       <Text style={styles.switch}>
         {signIn ? 'New to Bookish Problem? ' : 'Already have an account? '}
         <Text style={styles.switchLink} onPress={() => setMode(signIn ? 'sign-up' : 'sign-in')}>
@@ -268,6 +282,7 @@ function Field({ label, hint, error, accessory, style, ...input }: FieldProps) {
 }
 
 const styles = StyleSheet.create({
+  terms: { fontSize: 13, lineHeight: 19, color: colors.muted, textAlign: 'center' },
   split: { flex: 1, flexDirection: 'row', backgroundColor: colors.background },
   pane: { flex: 1 },
   paneContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },

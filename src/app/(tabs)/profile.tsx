@@ -5,9 +5,11 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, V
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
+import { SupporterBadge } from '../../components/PlusUpsell';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import { useSupporterBadge } from '../../lib/plus';
 import {
   changeEmail,
   changePassword,
@@ -65,6 +67,7 @@ function useProfile() {
 
 function PictureSection() {
   const profile = useProfile();
+  const badge = useSupporterBadge(profile.id);
   const [busy, setBusy] = useState<'upload' | 'remove' | null>(null);
   const [status, setStatus] = useState<Status>(null);
 
@@ -105,7 +108,10 @@ function PictureSection() {
   return (
     <Section title="Picture" detail="Friends see it next to your name.">
       <View style={styles.pictureRow}>
-        <Avatar url={profile.avatar_url} name={profileName(profile)} size={88} />
+        <View style={styles.avatarColumn}>
+          <Avatar url={profile.avatar_url} name={profileName(profile)} size={88} />
+          <SupporterBadge badge={badge} />
+        </View>
         <View style={styles.pictureButtons}>
           <Button
             title={profile.avatar_url ? 'Change picture' : 'Add a picture'}
@@ -378,6 +384,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   card: { gap: 14, padding: 16 },
   pictureRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  avatarColumn: { alignItems: 'center', gap: 8 },
   pictureButtons: { flex: 1, gap: 8 },
   strong: { fontWeight: '700' },
   field: { gap: 6 },

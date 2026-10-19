@@ -39,7 +39,7 @@ function Scanner() {
       return;
     }
     setMessage(null);
-    router.push({ pathname: '/book/[isbn]', params: { isbn } });
+    router.push({ pathname: '/book/[isbn]', params: { isbn, from: 'scan' } });
   }
 
   function onScanned({ data }: BarcodeScanningResult) {

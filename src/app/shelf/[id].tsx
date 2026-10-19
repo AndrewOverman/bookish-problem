@@ -37,6 +37,7 @@ import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
 import { getProfile } from '../../lib/friends';
 import { openedRect, peekUserBook, type Rect } from '../../lib/openBook';
+import { useSpineTheme } from '../../lib/spineTheme';
 import { isFinished } from '../../lib/statuses';
 import type { UserBook } from '../../lib/types';
 
@@ -67,6 +68,7 @@ export default function OpenBookScreen() {
   const params = useLocalSearchParams<{ id: string; from?: string; x?: string; y?: string; w?: string; h?: string }>();
   const { id } = params;
   const { session } = useAuth();
+  const spineTheme = useSpineTheme().theme;
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -276,12 +278,12 @@ export default function OpenBookScreen() {
                 <CoverFace book={item.books} width={bookW} height={bookH} finished={isFinished(item)} onLoan={item.on_loan} />
                 {fromSpine ? (
                   <Animated.View
-                    style={[StyleSheet.absoluteFill, { backgroundColor: bookLook(item.books).cloth }, spineStyle]}
+                    style={[StyleSheet.absoluteFill, { backgroundColor: bookLook(item.books, spineTheme).cloth }, spineStyle]}
                   />
                 ) : null}
               </Animated.View>
               <Animated.View
-                style={[StyleSheet.absoluteFill, styles.inside, { borderColor: bookLook(item.books).cloth }, insideStyle]}
+                style={[StyleSheet.absoluteFill, styles.inside, { borderColor: bookLook(item.books, spineTheme).cloth }, insideStyle]}
               />
             </Animated.View>
           </Animated.View>
