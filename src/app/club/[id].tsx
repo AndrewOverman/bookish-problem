@@ -329,6 +329,7 @@ export default function ClubScreen() {
           posts={posts}
           userId={userId}
           isOwner={isOwner}
+          previewCount={wide ? undefined : 3}
           onPost={async (body) => {
             await addPost(club.id, club.book_round!, body);
             setPosts(await listPosts(club.id, club.book_round!));
@@ -501,8 +502,8 @@ export default function ClubScreen() {
           <View style={styles.columns}>
             <View style={styles.main}>
               {bookCard}
-              {discussionSection}
               {pollSection}
+              {discussionSection}
             </View>
             <View style={styles.aside}>
               {memberSection}
@@ -511,9 +512,10 @@ export default function ClubScreen() {
           </View>
         ) : (
           <>
+            {/* Polls come first: one closing soon matters more than scrolling through the talk. */}
             {bookCard}
-            {discussionSection}
             {pollSection}
+            {discussionSection}
             {memberSection}
             {pastSection}
           </>

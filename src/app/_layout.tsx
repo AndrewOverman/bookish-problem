@@ -8,6 +8,7 @@ import { PageFade } from '../components/nav/PageFade';
 import { WebSidebar } from '../components/nav/WebSidebar';
 import { colors, serif } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
+import { useSlashToSearch } from '../lib/searchShortcut';
 
 /** Pages that draw their own full-window layout, without the sidebar. */
 const NO_SIDEBAR = ['/sign-in', '/auth/callback'];
@@ -17,6 +18,7 @@ export default function RootLayout() {
   const pathname = usePathname();
   // On wide web screens the sidebar sits beside every page, so it stays when a friend or a book opens.
   const sidebar = layout !== 'phone' && !NO_SIDEBAR.some((p) => pathname.startsWith(p));
+  useSlashToSearch(sidebar);
   return (
     <AuthProvider>
       <StatusBar style="dark" />

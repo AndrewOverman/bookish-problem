@@ -59,10 +59,11 @@ export function CheckIn({ percent, onSave }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Finished the book"
           accessibilityState={{ selected: percent === 100 }}
-          style={[styles.chip, styles.done, percent === 100 && styles.doneOn]}
+          // Looks like the other steps until it's picked, so it doesn't read as already chosen.
+          style={[styles.chip, percent === 100 && styles.doneOn]}
         >
-          <Ionicons name="checkmark" size={14} color={percent === 100 ? colors.primaryText : '#2E7D4F'} />
-          <Text style={[styles.chipText, { color: percent === 100 ? colors.primaryText : '#2E7D4F' }]}>Finished</Text>
+          {percent === 100 ? <Ionicons name="checkmark" size={14} color={colors.primaryText} /> : null}
+          <Text style={[styles.chipText, percent === 100 && styles.chipTextOn]}>Finished</Text>
         </Pressable>
         <View style={styles.typed}>
           <TextInput
@@ -113,7 +114,6 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.text },
   chipTextOn: { color: colors.primaryText },
-  done: { borderColor: '#9CCBAE' },
   doneOn: { backgroundColor: '#2E7D4F', borderColor: '#2E7D4F' },
   typed: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   input: { width: 64, paddingVertical: 6, textAlign: 'center' },

@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,8 +10,9 @@ import { PeriodChart } from '../../components/stats/PeriodChart';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getReadBooks } from '../../lib/collection';
+import { openShelfBook } from '../../lib/openBook';
 import { friendlyError } from '../../lib/errors';
-import { byMonth, byYear, formatCount, summarize, yearsRead, type StatsScope } from '../../lib/stats';
+import { byMonth, byYear, finishedOn, formatCount, summarize, yearsRead, type StatsScope } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -48,6 +50,7 @@ export default function StatsScreen() {
   const { session } = useAuth();
   const { items, loading, error, reload } = useReadBooks(session?.user.id);
   const [scope, setScope] = useState<StatsScope>('all');
+  const [showUndated, setShowUndated] = useState(false);
   const { columns, onLayout } = useColumns(400, 2);
 
   const years = useMemo(() => yearsRead(items), [items]);
@@ -123,6 +126,37 @@ export default function StatsScreen() {
                 {n}
               </Text>
             ))}
+            {summary.undated > 0 ? (
+              <View style={styles.undated}>
+                <Pressable
+                  onPress={() => setShowUndated((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showUndated }}
+                  style={styles.undatedToggle}
+                >
+                  <Text style={styles.link}>{showUndated ? 'Hide these books' : `Show ${summary.undated === 1 ? 'which book' : 'which books'}`}</Text>
+                </Pressable>
+                {showUndated
+                  ? items
+                      .filter((i) => !finishedOn(i))
+                      .map((i) => (
+                        <Pressable
+                          key={i.id}
+                          // Opens the book's details, where the finish date can be added.
+                          onPress={() => openShelfBook(i, null, 'covers')}
+                          accessibilityRole="link"
+                          style={styles.undatedBook}
+                        >
+                          <Text style={ui.body} numberOfLines={1}>
+                            {i.books.title}
+                            {i.books.authors[0] ? <Text style={styles.note}> · {i.books.authors[0]}</Text> : null}
+                          </Text>
+                          <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+                        </Pressable>
+                      ))
+                  : null}
+              </View>
+            ) : null}
 
             {summary.books === 0 && scope !== 'all' ? (
               <Text style={ui.empty}>Nothing finished in {scope}.</Text>
@@ -186,6 +220,10 @@ const styles = StyleSheet.create({
   tileUnit: { fontSize: 15, fontWeight: '400', color: colors.muted },
   tileDetail: { fontSize: 13, color: colors.muted },
   note: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  undated: { gap: 2 },
+  undatedToggle: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  undatedBook: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 },
+  link: { color: colors.primary, fontWeight: '600', fontSize: 14 },
   charts: { gap: 16 },
   chartsRow: { flexDirection: 'row' },
   chartCell: { flex: 1 },

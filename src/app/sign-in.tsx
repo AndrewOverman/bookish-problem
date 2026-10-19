@@ -166,14 +166,8 @@ export default function SignInScreen() {
         </View>
       )}
 
+      {/* The Sign in and Create account tabs above are the one way to switch. */}
       <Button title={signIn ? 'Sign in' : 'Create account'} onPress={submit} loading={loading} />
-
-      <Text style={styles.switch}>
-        {signIn ? 'New to Bookish Problem? ' : 'Already have an account? '}
-        <Text style={styles.switchLink} onPress={() => setMode(signIn ? 'sign-up' : 'sign-in')}>
-          {signIn ? 'Create an account' : 'Sign in'}
-        </Text>
-      </Text>
     </View>
   );
 

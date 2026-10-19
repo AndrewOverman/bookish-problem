@@ -114,8 +114,23 @@ export function SpineFace({ book, width, height, finished, onLoan, style }: Face
   );
 }
 
-/** Rough width of a run of text: an average character is a little over half the font size wide. */
-const textLength = (text: string, fontSize: number) => text.length * fontSize * 0.58;
+/**
+ * Rough width of a run of text, a little on the generous side so a name that only just fits is
+ * dropped rather than cut ("Muraka…"). Wide letters like m and w count for more, narrow ones for less.
+ */
+function textLength(text: string, fontSize: number, letterSpacing = 0) {
+  let units = 0;
+  for (const ch of text) {
+    if (/[mwMW]/.test(ch)) units += 0.86;
+    else if (/[iljtfr.,'’ ]/.test(ch)) units += 0.34;
+    else if (/[A-Z]/.test(ch)) units += 0.7;
+    else units += 0.58;
+  }
+  return units * fontSize * 1.06 + text.length * letterSpacing;
+}
+
+/** Matches styles.spineTitle's letterSpacing. */
+const TITLE_SPACING = 0.3;
 
 /**
  * Whether the author's surname fits on a spine beside the title. The title comes first: when both
@@ -123,9 +138,9 @@ const textLength = (text: string, fontSize: number) => text.length * fontSize * 
  * The title gets two lines, but can't break inside its longest word.
  */
 export function spineFitsAuthor(title: string, author: string, titleSize: number, authorSize: number, room: number) {
-  const longestWord = Math.max(0, ...title.split(/\s+/).map((w) => textLength(w, titleSize)));
-  const titleNeeds = Math.max(longestWord, textLength(title, titleSize) / 2);
-  return titleNeeds + 8 + textLength(author, authorSize) <= room;
+  const longestWord = Math.max(0, ...title.split(/\s+/).map((w) => textLength(w, titleSize, TITLE_SPACING)));
+  const titleNeeds = Math.max(longestWord, textLength(title, titleSize, TITLE_SPACING) / 2);
+  return titleNeeds + 10 + textLength(author, authorSize) <= room;
 }
 
 const spineBadgeSize = (width: number) => Math.max(10, Math.min(18, width - 8));
@@ -213,7 +228,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     transform: [{ rotate: '90deg' }],
   },
-  spineTitle: { flex: 1, fontWeight: '700', letterSpacing: 0.3 },
+  spineTitle: { flex: 1, fontWeight: '700', letterSpacing: TITLE_SPACING },
   spineAuthor: { fontWeight: '500', opacity: 0.85 },
   cover: { borderRadius: 3, overflow: 'hidden' },
   plainCover: { padding: 8 },
