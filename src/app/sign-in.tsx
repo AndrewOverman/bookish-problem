@@ -99,6 +99,14 @@ export default function SignInScreen() {
   }
 
   const signIn = mode === 'sign-in';
+  // An error from the last attempt goes once the visitor starts fixing it or picks the other tab.
+  const clearError = () => setMessage(null);
+  function switchMode(m: 'sign-in' | 'sign-up') {
+    if (m === mode) return;
+    setMode(m);
+    setMessage(null);
+    setInfo(null);
+  }
 
   const form = (
     <View style={styles.form}>
@@ -117,7 +125,7 @@ export default function SignInScreen() {
             key={m}
             accessibilityRole="tab"
             accessibilityState={{ selected: mode === m }}
-            onPress={() => setMode(m)}
+            onPress={() => switchMode(m)}
             style={[styles.tab, mode === m && styles.tabActive]}
           >
             <Text style={[styles.tabLabel, mode === m && styles.tabLabelActive]}>
@@ -135,6 +143,7 @@ export default function SignInScreen() {
         keyboardType="email-address"
         value={email}
         onChangeText={setEmail}
+        onFocus={clearError}
       />
       <Field
         label="Password"
@@ -143,6 +152,7 @@ export default function SignInScreen() {
         secureTextEntry={!showPassword}
         value={password}
         onChangeText={setPassword}
+        onFocus={clearError}
         onSubmitEditing={signIn ? submit : undefined}
         accessory={
           <Pressable
@@ -165,6 +175,7 @@ export default function SignInScreen() {
           autoComplete="username"
           value={username}
           onChangeText={setUsername}
+          onFocus={clearError}
           onSubmitEditing={submit}
         />
       )}
@@ -282,7 +293,7 @@ function leave(next: string | null) {
 
 type FieldProps = TextInputProps & { label: string; hint?: string; error?: string | null; accessory?: React.ReactNode };
 
-function Field({ label, hint, error, accessory, style, ...input }: FieldProps) {
+function Field({ label, hint, error, accessory, style, onFocus, onBlur, ...input }: FieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -292,8 +303,14 @@ function Field({ label, hint, error, accessory, style, ...input }: FieldProps) {
           {...input}
           accessibilityLabel={label}
           placeholderTextColor="#A39A90"
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           style={[styles.input, style]}
         />
         {accessory}
