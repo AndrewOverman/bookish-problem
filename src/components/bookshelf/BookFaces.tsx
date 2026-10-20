@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { displayCoverUrl } from '../../lib/imageUrls';
 import { useSpineTheme } from '../../lib/spineTheme';
 import type { Book } from '../../lib/types';
 import { bookLook, spineAuthor, type SpineTheme } from './bookLook';
@@ -166,8 +167,8 @@ export function CoverFace({ book, width, height, finished, onLoan, style, theme 
   );
   // A cover that fails to load (missing, or offline) falls back to the cloth cover.
   const [failed, setFailed] = useState<string | null>(null);
-  if (book.cover_url && failed !== book.cover_url) {
-    const uri = book.cover_url;
+  const uri = displayCoverUrl(book.cover_url);
+  if (uri && failed !== uri) {
     return (
       <View style={[styles.cover, { width, height, backgroundColor: cloth }, style]}>
         <Image source={{ uri }} onError={() => setFailed(uri)} style={StyleSheet.absoluteFill} resizeMode="cover" />

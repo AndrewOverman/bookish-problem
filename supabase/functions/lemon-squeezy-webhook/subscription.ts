@@ -15,6 +15,8 @@ export type SubscriptionRow = {
   provider_customer_id: string | null;
   provider_subscription_id: string;
   portal_url: string | null;
+  /** When Lemon Squeezy last changed the subscription; older events than the saved one are skipped. */
+  provider_updated_at: string | null;
 };
 
 const STATUSES = ['on_trial', 'active', 'paused', 'past_due', 'unpaid', 'cancelled', 'expired'];
@@ -30,6 +32,7 @@ type Payload = {
       variant_id?: string | number;
       renews_at?: string | null;
       ends_at?: string | null;
+      updated_at?: string | null;
       urls?: { customer_portal?: string | null };
     };
   };
@@ -88,5 +91,6 @@ export function subscriptionFromEvent(payload: Payload, variants: VariantIds): S
     provider_customer_id: a.customer_id == null ? null : String(a.customer_id),
     provider_subscription_id: String(data.id),
     portal_url: portal && portal.startsWith('https://') ? portal : null,
+    provider_updated_at: a.updated_at ?? null,
   };
 }

@@ -21,4 +21,10 @@ describe('buyLinks', () => {
     expect(buyUrl(book, 'bookshop', { bookshop: '', amazon: 'x' })).toBeNull();
     expect(buyUrl({ isbn13: '9791032305690', isbn10: null }, 'amazon', IDS)).toBeNull();
   });
+
+  it("never lets a saved ISBN rewrite the affiliate link", () => {
+    const hijack = { isbn13: '9780141439518', isbn10: '0000000000?tag=attacker-20&x=' };
+    expect(buyUrl(hijack, 'amazon', IDS)).toBe('https://www.amazon.com/dp/0141439513?tag=tag-20');
+    expect(buyUrl({ isbn13: '9780141439518/../x?tag=a', isbn10: null }, 'bookshop', IDS)).toBeNull();
+  });
 });

@@ -87,6 +87,11 @@ select tests.ok((select status from public.book_club_members where user_id = '00
 update public.book_clubs set book_work_key = 'OL1W', book_title = 'Dune', book_authors = '{Frank Herbert}',
   reading_starts = '2026-10-17', reading_ends = '2026-11-14';
 select tests.ok((select book_title from public.book_clubs) = 'Dune', 'the owner sets the book and dates');
+select tests.throws($$update public.book_clubs set book_cover_url = 'https://tracker.example.com/pixel.gif'$$,
+  'club covers must come from the known cover services');
+update public.book_clubs set book_cover_url = 'https://covers.openlibrary.org/b/id/1-M.jpg';
+select tests.ok((select book_cover_url from public.book_clubs) like 'https://covers.openlibrary.org/%',
+  'an Open Library cover is fine');
 select tests.throws($$update public.book_clubs set reading_starts = '2026-12-01'$$, 'reading cannot end before it starts');
 select tests.throws($$update public.book_clubs set reading_ends = null$$, 'a book needs an end date');
 select tests.throws($$insert into public.book_clubs (name) values ('  ')$$, 'a club needs a name');

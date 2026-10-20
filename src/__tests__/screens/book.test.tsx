@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import BookScreen from '../../app/book/[isbn]';
 import { lookupIsbn } from '../../lib/bookApi';
-import { addToShelf, getCatalogBook, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
+import { addToShelf, getCatalogBook, getMyCatalogBook, getUserBookByIsbn, removeUserBook, setReadingStatus, updateUserBook } from '../../lib/collection';
 import { edition, userBook } from '../../testing/fixtures';
 
 jest.mock('expo-router', () => ({
@@ -18,6 +18,7 @@ jest.mock('../../lib/bookApi', () => ({ ...jest.requireActual('../../lib/bookApi
 jest.mock('../../lib/collection', () => ({
   addToShelf: jest.fn().mockResolvedValue(undefined),
   getCatalogBook: jest.fn().mockResolvedValue(null),
+  getMyCatalogBook: jest.fn().mockResolvedValue(null),
   getCustomStatuses: jest.fn().mockResolvedValue([]),
   getUserBookByIsbn: jest.fn().mockResolvedValue(null),
   removeUserBook: jest.fn().mockResolvedValue(undefined),
@@ -33,6 +34,7 @@ beforeEach(() => {
   mockAuth = { session: { user: { id: 'alice' } }, loading: false };
   (getUserBookByIsbn as jest.Mock).mockResolvedValue(null);
   (getCatalogBook as jest.Mock).mockResolvedValue(null);
+  (getMyCatalogBook as jest.Mock).mockResolvedValue(null);
 });
 
 describe('book screen', () => {
@@ -46,13 +48,30 @@ describe('book screen', () => {
     expect(lookupIsbn).toHaveBeenCalledWith('9780141439518');
   });
 
-  it('opens a book already in the shared catalogue without asking Open Library', async () => {
+  it('opens a book the user added before without asking Open Library', async () => {
     params({ isbn: '9780141439518' });
-    (getCatalogBook as jest.Mock).mockResolvedValue({ ...edition({ title: 'Typed In By Hand' }), id: 'b1' });
+    (getMyCatalogBook as jest.Mock).mockResolvedValue({ ...edition({ title: 'Typed In By Hand' }), id: 'b1' });
     await render(<BookScreen />);
     expect(await screen.findByText('Typed In By Hand')).toBeOnTheScreen();
-    expect(getCatalogBook).toHaveBeenCalledWith('9780141439518');
+    expect(getMyCatalogBook).toHaveBeenCalledWith('alice', '9780141439518');
     expect(lookupIsbn).not.toHaveBeenCalled();
+  });
+
+  it("prefers Open Library over someone else's edition of the same ISBN", async () => {
+    params({ isbn: '9780141439518' });
+    (getCatalogBook as jest.Mock).mockResolvedValue({ ...edition({ title: 'Spam Title' }), id: 'b9' });
+    (lookupIsbn as jest.Mock).mockResolvedValue(edition());
+    await render(<BookScreen />);
+    expect(await screen.findByText('Pride and Prejudice')).toBeOnTheScreen();
+    expect(screen.queryByText('Spam Title')).toBeNull();
+  });
+
+  it("shows a friend's typed-in book that Open Library doesn't know", async () => {
+    params({ isbn: '9780141439518' });
+    (lookupIsbn as jest.Mock).mockResolvedValue(null);
+    (getCatalogBook as jest.Mock).mockResolvedValue({ ...edition({ title: 'Family Recipes' }), id: 'b2' });
+    await render(<BookScreen />);
+    expect(await screen.findByText('Family Recipes')).toBeOnTheScreen();
   });
 
   describe('when no catalogue knows the ISBN', () => {

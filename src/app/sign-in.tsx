@@ -19,7 +19,7 @@ import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { friendlyError } from '../lib/errors';
-import { sendPasswordReset, usernameProblem } from '../lib/profile';
+import { PASSWORD_MIN, sendPasswordReset, usernameProblem } from '../lib/profile';
 import { safeNext, useSignInRequired } from '../lib/signInGate';
 import { supabase } from '../lib/supabase';
 
@@ -53,6 +53,9 @@ export default function SignInScreen() {
     setUnconfirmed(null);
     // The database rejects these with a vague "Database error saving new user", so catch them first.
     if (badUsername) return setMessage(badUsername);
+    if (mode === 'sign-up' && password.length < PASSWORD_MIN) {
+      return setMessage(`Use at least ${PASSWORD_MIN} characters for your password.`);
+    }
     setLoading(true);
     const result =
       mode === 'sign-in'
@@ -123,7 +126,7 @@ export default function SignInScreen() {
       />
       <Field
         label="Password"
-        placeholder={signIn ? 'Your password' : 'At least 6 characters'}
+        placeholder={signIn ? 'Your password' : `At least ${PASSWORD_MIN} characters`}
         autoComplete={signIn ? 'current-password' : 'new-password'}
         secureTextEntry={!showPassword}
         value={password}

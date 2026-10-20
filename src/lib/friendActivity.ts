@@ -1,3 +1,4 @@
+import { displayCoverUrl } from './imageUrls';
 import { supabase } from './supabase';
 
 /** A friend started or finished a book, as the database recorded it (migration 0008). */
@@ -56,7 +57,7 @@ export function toActivityCards(events: FriendActivity[], max = MAX_CARDS): Acti
     friendName: e.friend_display_name?.trim() || e.friend_username,
     kind: e.kind,
     bookTitle: e.book_title,
-    coverUrl: e.book_cover_url,
+    coverUrl: displayCoverUrl(e.book_cover_url) ?? null,
     userBookId: e.user_book_id,
   }));
   const rest = shown.length - cards.length;

@@ -112,6 +112,12 @@ select tests.ok((select username = 'alice_reads' and display_name = 'Alice A.' a
   from public.profiles where id = auth.uid()), 'alice can change her username, name and picture');
 select tests.throws($$update public.profiles set avatar_url = 'javascript:alert(1)' where id = auth.uid()$$,
   'picture links must be https');
+select tests.throws($$update public.profiles set avatar_url = 'https://tracker.example.com/me.jpg' where id = auth.uid()$$,
+  'profile pictures must be in Supabase storage, not on some other server');
+select tests.throws($$update public.profiles set avatar_url =
+    'https://example.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-00000000000b/avatar-1.jpg'
+    where id = auth.uid()$$,
+  'a profile picture must be in your own folder');
 select tests.throws($$update public.profiles set avatar_url = 'data:image/png;base64,AAAA' where id = auth.uid()$$,
   'data: picture links are rejected');
 select tests.throws($$update public.profiles set display_name = repeat('a', 51) where id = auth.uid()$$,

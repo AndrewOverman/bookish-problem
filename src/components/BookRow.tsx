@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View, type PressableStateCallbackType } from 'react-native';
 
+import { displayCoverUrl } from '../lib/imageUrls';
 import { colors } from './theme';
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
 type PressState = PressableStateCallbackType & { hovered?: boolean };
 
 export function BookRow({ title, authors, coverUrl, meta, badge, owned, onPress, variant = 'row' }: Props) {
+  const cover = displayCoverUrl(coverUrl);
   const card = variant === 'card';
   return (
     <Pressable
@@ -30,8 +32,8 @@ export function BookRow({ title, authors, coverUrl, meta, badge, owned, onPress,
         pressed && { opacity: 0.7 },
       ]}
     >
-      {coverUrl ? (
-        <Image source={{ uri: coverUrl }} style={[styles.cover, card && styles.cardCover]} />
+      {cover ? (
+        <Image source={{ uri: cover }} style={[styles.cover, card && styles.cardCover]} />
       ) : (
         <View style={[styles.cover, card && styles.cardCover, styles.placeholder]}>
           <Text style={styles.placeholderText}>{title.slice(0, 1)}</Text>

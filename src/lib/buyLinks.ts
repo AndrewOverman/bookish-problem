@@ -26,9 +26,11 @@ export function availableStores(ids = IDS): BuyStore[] {
  */
 export function buyUrl(edition: Pick<Edition, 'isbn13' | 'isbn10'>, store: BuyStore, ids = IDS): string | null {
   const id = ids[store]?.trim();
-  if (!id || !edition.isbn13) return null;
+  if (!id || !edition.isbn13 || !/^97[89]\d{10}$/.test(edition.isbn13)) return null;
   if (store === 'bookshop') return `https://bookshop.org/a/${encodeURIComponent(id)}/${edition.isbn13}`;
-  const asin = edition.isbn10 ?? isbn10From13(edition.isbn13);
+  // Checked again here: an ISBN-10 saved before the database checked it could carry its own ?tag=.
+  const isbn10 = edition.isbn10 && /^\d{9}[\dX]$/.test(edition.isbn10) ? edition.isbn10 : null;
+  const asin = isbn10 ?? isbn10From13(edition.isbn13);
   return asin ? `https://www.amazon.com/dp/${asin}?tag=${encodeURIComponent(id)}` : null;
 }
 

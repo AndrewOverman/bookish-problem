@@ -21,6 +21,7 @@ function event(overrides: { event?: string; status?: string; variant?: number; u
         variant_id: overrides.variant ?? 222,
         renews_at: '2027-10-19T00:00:00Z',
         ends_at: null,
+        updated_at: '2026-10-19T12:00:00Z',
         urls: { customer_portal: overrides.portal ?? 'https://store.lemonsqueezy.com/billing?x=1' },
       },
     },
@@ -60,6 +61,7 @@ describe('subscriptionFromEvent', () => {
       provider_customer_id: '7',
       provider_subscription_id: '42',
       portal_url: 'https://store.lemonsqueezy.com/billing?x=1',
+      provider_updated_at: '2026-10-19T12:00:00Z',
     });
   });
 

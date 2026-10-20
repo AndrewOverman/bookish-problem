@@ -185,4 +185,4 @@ export async function sendPasswordReset(email: string): Promise<void> {
   if (error) throw new Error(readable(error));
 }
 
-export const PASSWORD_MIN = 6;
+export const PASSWORD_MIN = 8;

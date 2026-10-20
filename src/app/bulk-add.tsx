@@ -8,6 +8,7 @@ import { DetailHeader, useDetailNav, useIsWide, usePageStyle } from '../componen
 import { SignInPrompt } from '../components/SignInPrompt';
 import { colors, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
+import { displayCoverUrl } from '../lib/imageUrls';
 import { countStates, isCompleteScan, SCAN_SETTLE_MS, useBulkAdd, type BulkItem, type ScanResult } from '../lib/bulkAdd';
 import type { Shelf } from '../lib/types';
 
@@ -221,10 +222,11 @@ function ScannedRow({ item, onRemove, onRetry, disabled }: { item: BulkItem; onR
   const title = edition?.title ?? item.isbn;
   const muted = item.state === 'owned' || item.state === 'notFound';
   const good = item.state === 'added';
+  const cover = displayCoverUrl(edition?.cover_url);
   return (
     <View style={[styles.row, muted && { opacity: 0.6 }]} testID={`scanned-${item.isbn}`}>
-      {edition?.cover_url ? (
-        <Image source={{ uri: edition.cover_url }} style={styles.cover} />
+      {cover ? (
+        <Image source={{ uri: cover }} style={styles.cover} />
       ) : (
         <View style={[styles.cover, styles.placeholder]}>
           {item.state === 'looking' ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="book-outline" size={18} color={colors.muted} />}

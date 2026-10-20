@@ -222,8 +222,29 @@ function chunks<T>(items: T[], size = CHUNK): T[][] {
   return out;
 }
 
-/** Finds or adds each edition in the shared catalogue, in batches. Returns book ids in row order. */
-async function catalogIds(editions: Edition[]): Promise<(string | null)[]> {
+/** Book ids for these ISBNs that this user already has: rows they added, or copies on their shelves. */
+async function knownIds(userId: string, isbns: string[]): Promise<Map<string, string>> {
+  const known = new Map<string, string>();
+  const shelved = await supabase
+    .from('user_books')
+    .select('book_id, books!inner(isbn13)')
+    .eq('user_id', userId)
+    .in('books.isbn13', isbns);
+  ((shelved.data ?? []) as unknown as { book_id: string; books: { isbn13: string } }[]).forEach((r) =>
+    known.set(r.books.isbn13, r.book_id),
+  );
+  const added = await supabase.from('books').select('id, isbn13').eq('added_by', userId).in('isbn13', isbns);
+  ((added.data ?? []) as Pick<Book, 'id' | 'isbn13'>[]).forEach((b) => {
+    if (!known.has(b.isbn13!)) known.set(b.isbn13!, b.id);
+  });
+  return known;
+}
+
+/**
+ * Finds or adds each edition among the user's own catalogue rows, in batches. Returns book ids
+ * in row order. Other people's rows are never reused, so nobody else decides what a book says.
+ */
+async function catalogIds(userId: string, editions: Edition[]): Promise<(string | null)[]> {
   const ids: (string | null)[] = editions.map(() => null);
   const byIsbn = new Map<string, number[]>();
   editions.forEach((e, i) => {
@@ -231,8 +252,7 @@ async function catalogIds(editions: Edition[]): Promise<(string | null)[]> {
   });
 
   for (const isbns of chunks([...byIsbn.keys()])) {
-    const found = await supabase.from('books').select('id, isbn13').in('isbn13', isbns);
-    const known = new Map(((found.data ?? []) as Pick<Book, 'id' | 'isbn13'>[]).map((b) => [b.isbn13!, b.id]));
+    const known = await knownIds(userId, isbns);
     const missing = isbns.filter((i) => !known.has(i));
     if (missing.length) {
       const inserted = await supabase
@@ -240,9 +260,8 @@ async function catalogIds(editions: Edition[]): Promise<(string | null)[]> {
         .insert(missing.map((i) => editions[byIsbn.get(i)![0]]))
         .select('id, isbn13');
       if (inserted.error) {
-        // Someone added one of these meanwhile; look them up again.
-        const again = await supabase.from('books').select('id, isbn13').in('isbn13', missing);
-        ((again.data ?? []) as Pick<Book, 'id' | 'isbn13'>[]).forEach((b) => known.set(b.isbn13!, b.id));
+        // Added meanwhile (say, from another device); look them up again.
+        (await knownIds(userId, missing)).forEach((id, isbn) => known.set(isbn, id));
       } else {
         ((inserted.data ?? []) as Pick<Book, 'id' | 'isbn13'>[]).forEach((b) => known.set(b.isbn13!, b.id));
       }
@@ -274,7 +293,7 @@ export async function importLibrary(
   let done = 0;
 
   for (const part of chunks(rows)) {
-    const ids = await catalogIds(part.map((r) => r.edition));
+    const ids = await catalogIds(userId, part.map((r) => r.edition));
     const pairs = part.map((row, i) => ({ row, bookId: ids[i] })).filter((p) => {
       if (!p.bookId) result.failed += 1;
       return !!p.bookId;
