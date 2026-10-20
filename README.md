@@ -43,11 +43,11 @@ So the sign-up confirmation email opens the app, add these under Authentication 
 
 ## Plus (paid plan)
 
-Plus is a subscription sold through [Lemon Squeezy](https://www.lemonsqueezy.com), which handles payment and sales tax as the merchant of record. The free plan allows 3 tags per book and one club of your own; Plus adds 10 tags, unlimited clubs, the reading charts, Goodreads and StoryGraph import, spine colors and a supporter badge. Anyone can take one 14-day trial without a card. The database enforces the limits (migration `0012_plus_and_accounts.sql`), and until that migration runs the app keeps everything unlocked.
+Plus is a subscription sold through [Lemon Squeezy](https://www.lemonsqueezy.com), which handles payment and sales tax as the merchant of record. The free plan allows 3 tags per book and one club of your own; Plus adds 10 tags, unlimited clubs, the reading charts, Goodreads and StoryGraph import, spine colors and a supporter badge. Anyone can take one 14-day trial without a card. The database enforces the limits (migrations `0012_plus_and_accounts.sql` and `0014_plus_security_fixes.sql`), and until 0012 runs the app keeps everything unlocked.
 
 To start selling:
 
-1. Run `supabase/migrations/0012_plus_and_accounts.sql`.
+1. Run `supabase/migrations/0012_plus_and_accounts.sql`, then `0014_plus_security_fixes.sql` (the webhook needs 0014).
 2. In Lemon Squeezy, create a store and one subscription product with three variants: Monthly ($3.99), Yearly ($29) and Founding member ($19/year). Set each variant's confirmation redirect to `https://<your domain>/plus`.
 3. Deploy the webhook: `supabase functions deploy lemon-squeezy-webhook --no-verify-jwt`.
 4. In Lemon Squeezy, add a webhook to `https://<project>.supabase.co/functions/v1/lemon-squeezy-webhook` with every `subscription_*` event, and copy its signing secret.
