@@ -183,7 +183,9 @@ export async function checkIsAdmin(userId: string | undefined): Promise<boolean>
   if (known !== undefined) return known;
   try {
     const { data, error } = await supabase.rpc('is_admin');
-    const admin = !error && data === true;
+    // A failed check (say, before migration 0013 has run) isn't remembered, so it's asked again next time.
+    if (error) return false;
+    const admin = data === true;
     adminCache.set(userId, admin);
     return admin;
   } catch {

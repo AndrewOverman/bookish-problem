@@ -75,6 +75,9 @@ describe('who is an admin', () => {
     await expect(checkIsAdmin(undefined)).resolves.toBe(false);
     mock.respond('rpc:is_admin', { error: { message: 'function is_admin() does not exist' } });
     await expect(checkIsAdmin('me')).resolves.toBe(false);
+    // Once the migration is in, the next check finds out.
+    mock.respond('rpc:is_admin', { data: true });
+    await expect(checkIsAdmin('me')).resolves.toBe(true);
   });
 
   it('asks again after an admin changes someone’s access', async () => {
