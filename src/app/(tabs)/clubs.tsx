@@ -178,8 +178,7 @@ export default function ClubsScreen() {
           <EmptyState
             icon="chatbubbles-outline"
             title="No book clubs yet"
-            text="Start one, then invite friends and choose a book to read together."
-            action={{ label: 'Start a book club', onPress: () => setStarting(true) }}
+            text={`Tap ${wide ? 'New club' : '+'} to start one, then invite friends and choose a book to read together.`}
           />
         )
       ) : null}
