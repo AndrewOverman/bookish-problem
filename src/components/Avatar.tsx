@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
+import { displayAvatarUrl } from '../lib/imageUrls';
 import { colors } from './theme';
 
 type Props = {
@@ -12,7 +13,9 @@ type Props = {
 };
 
 /** A round profile picture, falling back to the first letter of the name on a brass circle. */
-export function Avatar({ url, name, size = 30 }: Props) {
+export function Avatar({ url: given, name, size = 30 }: Props) {
+  // Only pictures in this project's storage, so a profile can't load an image from a server that logs viewers.
+  const url = displayAvatarUrl(given);
   const [failed, setFailed] = useState<string | null>(null);
   const round = { width: size, height: size, borderRadius: size / 2 };
   const letter = name.replace(/^@/, '').charAt(0).toUpperCase() || '?';

@@ -1,6 +1,7 @@
 import { getEditions } from './bookApi';
 import { addToShelf, getCopiesOfWorks } from './collection';
 import { groupEditions } from './edition';
+import { catalogCoverUrl } from './imageUrls';
 import { supabase } from './supabase';
 import type { Profile, Work } from './types';
 
@@ -75,7 +76,7 @@ const CLUB_COLUMNS =
   'id, owner_id, name, book_work_key, book_title, book_authors, book_cover_url, reading_starts, reading_ends, book_round, meeting_at, meeting_place, created_at';
 
 export function bookFromWork(work: Work): ClubBook {
-  return { work_key: work.key, title: work.title, authors: work.authors, cover_url: work.coverUrl };
+  return { work_key: work.key, title: work.title, authors: work.authors, cover_url: catalogCoverUrl(work.coverUrl) };
 }
 
 /** The club's current book, or null before the owner picks one. */

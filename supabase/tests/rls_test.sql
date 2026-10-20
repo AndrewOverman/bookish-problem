@@ -349,11 +349,70 @@ select tests.throws($$insert into public.books (title, cover_url) values ('Bad',
   'plain http cover images are rejected');
 select tests.throws($$insert into public.books (isbn13, title) values ('12345', 'Bad')$$,
   'malformed ISBN-13s are rejected');
+select tests.ok((select added_by from public.books where isbn13 = '9780439708180') = auth.uid(),
+  'a new edition records who added it');
+select tests.throws($$insert into public.books (isbn13, title) values ('9780439708180', 'Again')$$,
+  'one person can add an ISBN only once');
+select tests.throws($$insert into public.books (title, added_by) values ('Forged', '00000000-0000-0000-0000-00000000000b')$$,
+  'nobody can add an edition in someone else''s name');
+select tests.throws($$insert into public.books (title, added_by) values ('Nameless', null)$$,
+  'nobody can add an edition without their name on it');
+select tests.throws($$insert into public.books (title, isbn10) values ('Bad', '0000000000?tag=attacker-20&x=')$$,
+  'malformed ISBN-10s are rejected, so they can''t rewrite Buy links');
+select tests.throws($$insert into public.books (title, cover_url) values ('Bad', 'https://tracker.example.com/pixel.gif')$$,
+  'covers must come from Open Library (or Google Books, for older editions)');
+select tests.throws($$insert into public.books (title, cover_url) values ('Bad', 'https://covers.openlibrary.org.evil.example/a.jpg')$$,
+  'look-alike cover hosts are rejected');
+select tests.throws($$insert into public.books (title) values (repeat('x', 501))$$, 'titles are capped at 500 characters');
+select tests.throws($$insert into public.books (title, subtitle) values ('Bad', repeat('x', 501))$$, 'subtitles are capped');
+select tests.throws($$insert into public.books (title, authors) values ('Bad', array_fill('A'::text, array[21]))$$,
+  'at most 20 authors');
+select tests.throws($$insert into public.books (title, authors) values ('Bad', array[repeat('x', 201)])$$,
+  'author names are capped at 200 characters');
+select tests.throws($$insert into public.books (title, work_key) values ('Bad', 'javascript:x')$$,
+  'work keys must look like Open Library work ids');
+select tests.login('00000000-0000-0000-0000-00000000000b');
+insert into public.books (isbn13, isbn10, title, authors, cover_url)
+  values ('9780439708180', '0439708184', 'Harry Potter and the Sorcerer''s Stone', '{J. K. Rowling}',
+    'https://covers.openlibrary.org/b/id/10521270-L.jpg?default=false');
+select tests.ok((select count(*) from public.books where isbn13 = '9780439708180') = 2,
+  'someone else adding the same ISBN gets their own edition, not the first person''s');
 update public.books set title = 'Vandalised' where id = '10000000-0000-0000-0000-000000000001';
 delete from public.books where id = '10000000-0000-0000-0000-000000000001';
 reset role;
 select tests.ok((select title from public.books where id = '10000000-0000-0000-0000-000000000001') = 'Pride and Prejudice',
   'nobody can edit or delete a catalogue entry');
+
+-- ---------------------------------------------------------------------------
+-- Friend request limits
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email, raw_user_meta_data)
+  select ('40000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'spam' || n || '@example.com',
+    jsonb_build_object('username', 'spam_' || n)
+  from generate_series(1, 60) n;
+-- Erin sent one request earlier in this file; 18 more plus one makes 20 today.
+select tests.login('00000000-0000-0000-0000-00000000000e');
+insert into public.friendships (requester_id, addressee_id, created_at)
+  select auth.uid(), ('40000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, now() - interval '2 days'
+  from generate_series(1, 18) n;
+select tests.ok((select bool_and(created_at > now() - interval '1 minute') from public.friendships where requester_id = auth.uid()),
+  'friend requests can''t be back-dated');
+insert into public.friendships (requester_id, addressee_id) values (auth.uid(), '40000000-0000-0000-0000-000000000020');
+select tests.throws($$insert into public.friendships (requester_id, addressee_id) values (auth.uid(), '40000000-0000-0000-0000-000000000021')$$,
+  'at most 20 friend requests a day');
+reset role;
+update public.friendships set created_at = now() - interval '2 days' where requester_id = '00000000-0000-0000-0000-00000000000e';
+-- Thirty older requests still waiting, added without the limit trigger.
+alter table public.friendships disable trigger friendships_request_limit;
+insert into public.friendships (requester_id, addressee_id, status, created_at)
+  select '00000000-0000-0000-0000-00000000000e', ('40000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'pending',
+    now() - interval '2 days'
+  from generate_series(21, 50) n;
+alter table public.friendships enable trigger friendships_request_limit;
+select tests.login('00000000-0000-0000-0000-00000000000e');
+select tests.throws($$insert into public.friendships (requester_id, addressee_id) values (auth.uid(), '40000000-0000-0000-0000-000000000051')$$,
+  'at most 50 friend requests waiting for an answer');
+reset role;
 
 rollback;
 \echo 'All RLS tests passed.'

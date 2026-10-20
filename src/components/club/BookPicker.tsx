@@ -4,6 +4,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View 
 
 import { searchWorks } from '../../lib/bookApi';
 import { bookFromWork, type ClubBook } from '../../lib/clubs';
+import { displayCoverUrl } from '../../lib/imageUrls';
 import type { Work } from '../../lib/types';
 import { colors, ui } from '../theme';
 
@@ -123,8 +124,9 @@ export function BookPicker({ onPick, picked = [], full = false, placeholder = 'S
 /** A small book cover, or the title's first letter when there's no picture. */
 export function Cover({ url, title, size = 'small' }: { url: string | null; title: string; size?: 'small' | 'large' }) {
   const box = size === 'large' ? styles.coverLarge : styles.cover;
-  return url ? (
-    <Image source={{ uri: url }} style={box} accessibilityIgnoresInvertColors />
+  const uri = displayCoverUrl(url);
+  return uri ? (
+    <Image source={{ uri }} style={box} accessibilityIgnoresInvertColors />
   ) : (
     <View style={[box, styles.placeholder]}>
       <Text style={[styles.placeholderText, size === 'large' && { fontSize: 28 }]}>{title.slice(0, 1)}</Text>

@@ -11,8 +11,9 @@ import { Toast, type ToastMessage } from '../../components/Toast';
 import { colors, serif, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn, normalizeIsbn } from '../../lib/bookApi';
-import { addToShelf, getCatalogBook, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
+import { addToShelf, getCatalogBook, getMyCatalogBook, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
 import { parseEditionParam } from '../../lib/edition';
+import { displayCoverUrl } from '../../lib/imageUrls';
 import { friendlyError } from '../../lib/errors';
 import { pickStatus, statusKey, statusOptions, useCustomStatuses } from '../../lib/statuses';
 import { isSupabaseConfigured } from '../../lib/supabase';
@@ -49,9 +50,9 @@ export default function BookScreen() {
     (async () => {
       let found: Edition | null = null;
       let failed = false;
-      // A book someone has added before (including by hand) is already in the shared catalogue.
+      // A book the user has added before (including by hand) is already in the catalogue.
       const isbn13 = normalizeIsbn(isbn);
-      if (userId && isbn13) found = await getCatalogBook(isbn13).catch(() => null);
+      if (userId && isbn13) found = await getMyCatalogBook(userId, isbn13).catch(() => null);
       if (!found) {
         try {
           found = await lookupIsbn(isbn);
@@ -65,6 +66,8 @@ export default function BookScreen() {
         const copy = await getUserBookByIsbn(userId, isbn).catch(() => null);
         if (copy) found = copy.books;
       }
+      // A friend's book typed in by hand, which Open Library has never heard of.
+      if (!found && userId && isbn13) found = await getCatalogBook(isbn13).catch(() => null);
       if (!live) return;
       setEdition(found);
       if (!found && failed) setError("Couldn't look up this ISBN.");
@@ -150,8 +153,9 @@ export default function BookScreen() {
     ['ISBN-10', edition.isbn10],
   ].filter(([, v]) => v);
 
-  const cover = edition.cover_url ? (
-    <Image source={{ uri: edition.cover_url }} style={[styles.cover, wide && styles.wideCover]} />
+  const coverUri = displayCoverUrl(edition.cover_url);
+  const cover = coverUri ? (
+    <Image source={{ uri: coverUri }} style={[styles.cover, wide && styles.wideCover]} />
   ) : wide ? (
     <View style={[styles.cover, styles.wideCover, styles.placeholder]}>
       <Text style={styles.placeholderText}>{edition.title.slice(0, 1)}</Text>

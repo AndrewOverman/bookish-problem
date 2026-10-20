@@ -70,6 +70,22 @@ export default function ConfirmEmailScreen() {
     );
   }
 
+  // The email's link was good, but it can only sign someone in where the email was asked for.
+  if (result.otherDevice && flow !== 'recovery') {
+    return (
+      <View style={[ui.screen, ui.content, { justifyContent: 'center' }]}>
+        {header}
+        <Text style={[ui.title, { textAlign: 'center' }]}>Sign in to carry on</Text>
+        <Text style={[ui.subtitle, { textAlign: 'center' }]}>
+          {flow === 'signup'
+            ? 'If this link came from your confirmation email, your email is confirmed. Sign in to start your library.'
+            : 'If this link came from your email change, the change is done. Sign in with your new email.'}
+        </Text>
+        <Button title="Sign in" onPress={() => router.replace('/sign-in')} />
+      </View>
+    );
+  }
+
   if (flow !== 'signup') {
     return (
       <View style={[ui.screen, ui.content, { justifyContent: 'center' }]}>

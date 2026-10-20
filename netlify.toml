@@ -26,9 +26,16 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# No other site may show these pages in a frame (stops clickjacking on "Delete account" and the like).
+# The Content-Security-Policy only lets the page load code from this site and talk to Supabase and
+# Open Library. Covers come from Open Library (which redirects to archive.org), older ones from
+# Google Books, and profile pictures from Supabase storage. 'wasm-unsafe-eval' runs the barcode
+# reader; 'unsafe-inline' styles are how React Native Web draws everything.
 [[headers]]
   for = "/*"
   [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://openlibrary.org https://covers.openlibrary.org; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
