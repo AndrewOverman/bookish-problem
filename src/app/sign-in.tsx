@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,9 +14,11 @@ import {
 } from 'react-native';
 
 import { Button } from '../components/Button';
+import { Captcha } from '../components/Captcha';
 import { ResendConfirmation } from '../components/ResendConfirmation';
 import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
+import type { CaptchaHandle } from '../lib/captcha';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { friendlyError } from '../lib/errors';
 import { PASSWORD_MIN, sendPasswordReset, usernameProblem } from '../lib/profile';
@@ -36,6 +38,7 @@ export default function SignInScreen() {
   // Set when the account exists but its email isn't confirmed yet.
   const [unconfirmed, setUnconfirmed] = useState<'just-signed-up' | 'not-confirmed' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const captcha = useRef<CaptchaHandle>(null);
   const wide = useWindowDimensions().width >= WIDE;
   // Set when the app sent a signed-out visitor here from the page they asked for.
   const next = safeNext(useLocalSearchParams<{ next?: string }>().next);
@@ -57,15 +60,23 @@ export default function SignInScreen() {
       return setMessage(`Use at least ${PASSWORD_MIN} characters for your password.`);
     }
     setLoading(true);
+    let captchaToken: string | undefined;
+    try {
+      captchaToken = await captcha.current?.getToken();
+    } catch (e) {
+      setLoading(false);
+      return setMessage(friendlyError(e));
+    }
     const result =
       mode === 'sign-in'
-        ? await supabase.auth.signInWithPassword({ email, password })
+        ? await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } })
         : await supabase.auth.signUp({
             email,
             password,
             options: {
               data: cleanUsername ? { username: cleanUsername } : {},
               emailRedirectTo: confirmRedirectUrl(),
+              captchaToken,
             },
           });
     setLoading(false);
@@ -80,7 +91,7 @@ export default function SignInScreen() {
     setInfo(null);
     if (!email.trim()) return setMessage('Enter your email above, then tap “Forgot password?” again.');
     try {
-      await sendPasswordReset(email);
+      await sendPasswordReset(email, await captcha.current?.getToken());
       setInfo(`Sent a reset link to ${email.trim()}. Open it on this device to pick a new password.`);
     } catch (e) {
       setMessage(friendlyError(e));
@@ -91,6 +102,7 @@ export default function SignInScreen() {
 
   const form = (
     <View style={styles.form}>
+      <Captcha ref={captcha} />
       {!wide && <SignInBadge />}
       <View style={styles.header}>
         <Text style={styles.title}>{signIn ? 'Welcome back' : 'Start your collection'}</Text>

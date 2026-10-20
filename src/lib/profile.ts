@@ -163,8 +163,13 @@ export async function changeEmail(newEmail: string): Promise<void> {
  * Changes the password of the signed-in user. Checks the current password first by signing
  * in with it, so someone using an unlocked device can't lock the owner out.
  */
-export async function changePassword(email: string, currentPassword: string, newPassword: string): Promise<void> {
-  const check = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+export async function changePassword(
+  email: string,
+  currentPassword: string,
+  newPassword: string,
+  captchaToken?: string,
+): Promise<void> {
+  const check = await supabase.auth.signInWithPassword({ email, password: currentPassword, options: { captchaToken } });
   if (check.error) {
     throw new Error(check.error.code === 'invalid_credentials' ? 'Your current password isn’t right.' : readable(check.error));
   }
@@ -178,9 +183,10 @@ export async function setNewPassword(newPassword: string): Promise<void> {
 }
 
 /** Emails a link that opens the app's "set a new password" screen. */
-export async function sendPasswordReset(email: string): Promise<void> {
+export async function sendPasswordReset(email: string, captchaToken?: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
     redirectTo: authRedirectUrl('recovery'),
+    captchaToken,
   });
   if (error) throw new Error(readable(error));
 }
