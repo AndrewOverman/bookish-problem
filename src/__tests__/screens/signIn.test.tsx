@@ -84,6 +84,67 @@ describe('sign-in screen', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
+  it('clears the sign-in error when an input is focused again', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: { message: 'Invalid login credentials' } });
+    await render(<SignInScreen />);
+    await fill({ Email: 'alice@example.com', Password: 'wrong' });
+    await fireEvent.press(submitButton('Sign in'));
+    expect(await screen.findByText('Invalid login credentials')).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Password'), 'focus');
+    expect(screen.queryByText('Invalid login credentials')).toBeNull();
+
+    await fireEvent.press(submitButton('Sign in'));
+    expect(await screen.findByText('Invalid login credentials')).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Email'), 'focus');
+    expect(screen.queryByText('Invalid login credentials')).toBeNull();
+  });
+
+  it('clears the sign-in error when switching to Create account', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: { message: 'Invalid login credentials' } });
+    await render(<SignInScreen />);
+    await fill({ Email: 'alice@example.com', Password: 'wrong' });
+    await fireEvent.press(submitButton('Sign in'));
+    expect(await screen.findByText('Invalid login credentials')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    expect(screen.queryByText('Invalid login credentials')).toBeNull();
+  });
+
+  it('clears a create-account error when switching back to Sign in or focusing the username', async () => {
+    auth.signUp.mockResolvedValue({ data: { session: null }, error: { message: 'Database error saving new user' } });
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    await fill({ Email: 'bob@example.com', Password: 'hunter22', Username: 'bob' });
+    await fireEvent.press(submitButton('Create account'));
+    expect(await screen.findByText(/That username is taken/)).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Username'), 'focus');
+    expect(screen.queryByText(/That username is taken/)).toBeNull();
+
+    await fireEvent.press(submitButton('Create account'));
+    expect(await screen.findByText(/That username is taken/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Sign in' }));
+    expect(screen.queryByText(/That username is taken/)).toBeNull();
+  });
+
+  it('clears the forgot-password prompt once the email field is focused', async () => {
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(screen.getByText(/Enter your email above/)).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Email'), 'focus');
+    expect(screen.queryByText(/Enter your email above/)).toBeNull();
+  });
+
+  it('keeps the reset-link note when focusing an input, but not after switching tabs', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    await render(<SignInScreen />);
+    await fill({ Email: 'alice@example.com' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(await screen.findByText(/Sent a reset link/)).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Email'), 'focus');
+    expect(screen.getByText(/Sent a reset link/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Create account' }));
+    expect(screen.queryByText(/Sent a reset link/)).toBeNull();
+  });
+
   it('emails a password reset link to the typed email', async () => {
     auth.resetPasswordForEmail.mockResolvedValue({ error: null });
     await render(<SignInScreen />);
