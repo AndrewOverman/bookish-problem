@@ -89,12 +89,10 @@ export default function AdminUsersScreen() {
           ]}
         />
       ) : null}
-      <Text style={styles.note}>Errors are from the last 7 days.</Text>
     </AdminPage>
   );
 }
 
 const styles = StyleSheet.create({
   num: { fontSize: 14, color: colors.text, fontVariant: ['tabular-nums'], textAlign: 'right' },
-  note: { fontSize: 13, color: colors.muted },
 });
