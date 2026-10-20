@@ -19,6 +19,16 @@ jest.mock('../../lib/auth', () => ({
   }),
 }));
 // The screen sets its own header (via PageHeader), so it only needs a navigation object to talk to.
+// The human check passes at once, with a token the calls below should carry.
+jest.mock('../../components/Captcha', () => {
+  const { forwardRef, useImperativeHandle } = require('react');
+  return {
+    Captcha: forwardRef(function Captcha(_props: object, ref: unknown) {
+      useImperativeHandle(ref, () => ({ getToken: () => Promise.resolve('captcha-token') }));
+      return null;
+    }),
+  };
+});
 jest.mock('expo-router', () => ({ useNavigation: () => ({ setOptions: jest.fn() }) }));
 jest.mock('expo-linking', () => ({ createURL: (path: string) => `bookishproblem://${path}` }));
 jest.mock('expo-image-manipulator', () => ({ SaveFormat: { JPEG: 'jpeg' }, ImageManipulator: {} }));
@@ -97,7 +107,7 @@ describe('profile screen', () => {
     expect(button('Change password')).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Confirm new password'), 'new-secret');
     await fireEvent.press(button('Change password'));
-    expect(changePassword).toHaveBeenCalledWith('alice@example.com', 'old-secret', 'new-secret');
+    expect(changePassword).toHaveBeenCalledWith('alice@example.com', 'old-secret', 'new-secret', 'captcha-token');
     expect(await screen.findByText('Password changed.')).toBeOnTheScreen();
   });
 
@@ -105,7 +115,7 @@ describe('profile screen', () => {
     const sendPasswordReset = jest.spyOn(profileLib, 'sendPasswordReset').mockResolvedValue();
     await open();
     await fireEvent.press(button('Send reset email'));
-    expect(sendPasswordReset).toHaveBeenCalledWith('alice@example.com');
+    expect(sendPasswordReset).toHaveBeenCalledWith('alice@example.com', 'captcha-token');
     expect(await screen.findByText(/Sent a reset link to alice@example.com/)).toBeOnTheScreen();
   });
 

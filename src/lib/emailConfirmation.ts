@@ -10,11 +10,11 @@ import { supabase } from './supabase';
  */
 export const confirmRedirectUrl = () => Linking.createURL('auth/callback');
 
-export async function resendConfirmation(email: string): Promise<string | null> {
+export async function resendConfirmation(email: string, captchaToken?: string): Promise<string | null> {
   const { error } = await supabase.auth.resend({
     type: 'signup',
     email: email.trim(),
-    options: { emailRedirectTo: confirmRedirectUrl() },
+    options: { emailRedirectTo: confirmRedirectUrl(), captchaToken },
   });
   if (!error) return null;
   if (error.code === 'over_email_send_rate_limit' || error.status === 429) {

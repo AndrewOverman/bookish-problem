@@ -1,14 +1,16 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
+import { Captcha } from '../../components/Captcha';
 import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { SupporterBadge } from '../../components/PlusUpsell';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
+import type { CaptchaHandle } from '../../lib/captcha';
 import { friendlyError } from '../../lib/errors';
 import { useSupporterBadge } from '../../lib/plus';
 import {
@@ -250,6 +252,7 @@ function PasswordSection({ email }: { email: string }) {
   const [resetStatus, setResetStatus] = useState<Status>(null);
   const [resetting, setResetting] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const captcha = useRef<CaptchaHandle>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -265,7 +268,7 @@ function PasswordSection({ email }: { email: string }) {
     setStatus(null);
     setSaving(true);
     try {
-      await changePassword(email, current, next);
+      await changePassword(email, current, next, await captcha.current?.getToken());
       setCurrent('');
       setNext('');
       setConfirm('');
@@ -281,7 +284,7 @@ function PasswordSection({ email }: { email: string }) {
     setResetStatus(null);
     setResetting(true);
     try {
-      await sendPasswordReset(email);
+      await sendPasswordReset(email, await captcha.current?.getToken());
       setResetStatus({ text: `Sent a reset link to ${email}. Open it on this device to pick a new password.`, error: false });
       setCooldown(60);
     } catch (e) {
@@ -293,6 +296,7 @@ function PasswordSection({ email }: { email: string }) {
 
   return (
     <Section title="Password">
+      <Captcha ref={captcha} />
       <Field
         label="Current password"
         value={current}

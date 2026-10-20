@@ -4,6 +4,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import SignInScreen from '../../app/sign-in';
 import { supabase } from '../../lib/supabase';
 
+// The human check passes at once, with a token the calls below should carry.
+const mockGetToken = jest.fn();
+jest.mock('../../components/Captcha', () => {
+  const { forwardRef, useImperativeHandle } = require('react');
+  return {
+    Captcha: forwardRef(function Captcha(_props: object, ref: unknown) {
+      useImperativeHandle(ref, () => ({ getToken: () => mockGetToken() }));
+      return null;
+    }),
+  };
+});
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
   Stack: { Screen: () => null },
@@ -29,6 +40,7 @@ const session = { access_token: 't' };
 beforeEach(() => {
   jest.clearAllMocks();
   (useLocalSearchParams as jest.Mock).mockReturnValue({});
+  mockGetToken.mockResolvedValue('captcha-token');
 });
 
 async function fill(fields: Record<string, string>) {
@@ -45,7 +57,11 @@ describe('sign-in screen', () => {
     await render(<SignInScreen />);
     await fill({ Email: 'alice@example.com', Password: 'hunter22' });
     await fireEvent.press(submitButton('Sign in'));
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'hunter22' });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'alice@example.com',
+      password: 'hunter22',
+      options: { captchaToken: 'captcha-token' },
+    });
     expect(router.back).toHaveBeenCalled();
   });
 
@@ -79,8 +95,18 @@ describe('sign-in screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('alice@example.com', {
       redirectTo: 'bookishproblem://auth/callback?flow=recovery',
+      captchaToken: 'captcha-token',
     });
     expect(await screen.findByText(/Sent a reset link to alice@example.com/)).toBeOnTheScreen();
+  });
+
+  it("doesn't sign in until the human check is done", async () => {
+    mockGetToken.mockRejectedValueOnce(new Error('Finish the quick “are you human” check to carry on.'));
+    await render(<SignInScreen />);
+    await fill({ Email: 'alice@example.com', Password: 'hunter22' });
+    await fireEvent.press(submitButton('Sign in'));
+    expect(await screen.findByText(/are you human/)).toBeOnTheScreen();
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
   it('hides the password as it is typed', async () => {
@@ -98,7 +124,7 @@ describe('sign-in screen', () => {
     expect(auth.signUp).toHaveBeenCalledWith({
       email: 'bob@example.com',
       password: 'hunter22',
-      options: { data: { username: 'bob_reads' }, emailRedirectTo: 'bookishproblem://auth/callback' },
+      options: { data: { username: 'bob_reads' }, emailRedirectTo: 'bookishproblem://auth/callback', captchaToken: 'captcha-token' },
     });
     expect(router.back).toHaveBeenCalled();
   });
@@ -117,7 +143,7 @@ describe('sign-in screen', () => {
     expect(auth.resend).toHaveBeenCalledWith({
       type: 'signup',
       email: 'bob@example.com',
-      options: { emailRedirectTo: 'bookishproblem://auth/callback' },
+      options: { emailRedirectTo: 'bookishproblem://auth/callback', captchaToken: 'captcha-token' },
     });
     expect(await screen.findByText('Sent a new confirmation email to bob@example.com.')).toBeOnTheScreen();
   });
