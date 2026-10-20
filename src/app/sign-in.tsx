@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -20,6 +20,7 @@ import { colors, ui } from '../components/theme';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { friendlyError } from '../lib/errors';
 import { sendPasswordReset, usernameProblem } from '../lib/profile';
+import { safeNext, useSignInRequired } from '../lib/signInGate';
 import { supabase } from '../lib/supabase';
 
 const WIDE = 900;
@@ -36,6 +37,11 @@ export default function SignInScreen() {
   const [unconfirmed, setUnconfirmed] = useState<'just-signed-up' | 'not-confirmed' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const wide = useWindowDimensions().width >= WIDE;
+  // Set when the app sent a signed-out visitor here from the page they asked for.
+  const next = safeNext(useLocalSearchParams<{ next?: string }>().next);
+  // Online and signed out, the app itself sends people back here, so there's nothing to go back to.
+  const required = useSignInRequired();
+  const close = () => leave(next);
 
   // Optional: left blank, the account gets a generated username that can be changed on Profile.
   const cleanUsername = username.trim().toLowerCase();
@@ -219,9 +225,11 @@ export default function SignInScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <SignInHero />
         <ScrollView style={styles.pane} contentContainerStyle={styles.paneContent}>
-          <Pressable accessibilityRole="link" onPress={close} style={styles.back}>
-            <Text style={styles.backLabel}>← Back</Text>
-          </Pressable>
+          {required ? null : (
+            <Pressable accessibilityRole="link" onPress={close} style={styles.back}>
+              <Text style={styles.backLabel}>← Back</Text>
+            </Pressable>
+          )}
           <View style={styles.card}>{content}</View>
         </ScrollView>
       </View>
@@ -230,6 +238,8 @@ export default function SignInScreen() {
 
   return (
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* No swiping the sheet away when the app would only bring it straight back. */}
+      <Stack.Screen options={{ gestureEnabled: !required }} />
       <ScrollView contentContainerStyle={styles.phoneContent} keyboardShouldPersistTaps="handled">
         {content}
       </ScrollView>
@@ -248,8 +258,10 @@ function signUpError(mode: 'sign-in' | 'sign-up', message: string) {
   return message;
 }
 
-function close() {
-  if (router.canGoBack()) router.back();
+/** After signing in: on to the page asked for, else back where the visitor came from. */
+function leave(next: string | null) {
+  if (next) router.replace(next as Href);
+  else if (router.canGoBack()) router.back();
   else router.replace('/');
 }
 

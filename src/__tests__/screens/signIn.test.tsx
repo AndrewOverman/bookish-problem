@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import SignInScreen from '../../app/sign-in';
 import { supabase } from '../../lib/supabase';
@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
   Stack: { Screen: () => null },
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 jest.mock('expo-linking', () => ({
   createURL: (path: string, { queryParams }: { queryParams?: Record<string, string> } = {}) =>
@@ -25,7 +26,10 @@ const auth = supabase.auth as unknown as {
 };
 const session = { access_token: 't' };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useLocalSearchParams as jest.Mock).mockReturnValue({});
+});
 
 async function fill(fields: Record<string, string>) {
   for (const [label, value] of Object.entries(fields)) {
@@ -43,6 +47,16 @@ describe('sign-in screen', () => {
     await fireEvent.press(submitButton('Sign in'));
     expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'hunter22' });
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('goes on to the page the visitor asked for after signing in', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ next: '/invite/abc' });
+    auth.signInWithPassword.mockResolvedValue({ data: { session }, error: null });
+    await render(<SignInScreen />);
+    await fill({ Email: 'alice@example.com', Password: 'hunter22' });
+    await fireEvent.press(submitButton('Sign in'));
+    expect(router.replace).toHaveBeenCalledWith('/invite/abc');
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('shows the error and stays put when sign-in fails', async () => {

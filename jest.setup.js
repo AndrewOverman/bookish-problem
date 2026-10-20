@@ -20,3 +20,8 @@ jest.mock('react-native-reanimated', () => ({
   ...require('react-native-reanimated/mock'),
   useReducedMotion: () => false,
 }));
+
+// expo-network needs native code; tests are online unless they say otherwise.
+jest.mock('expo-network', () => ({
+  useNetworkState: jest.fn(() => ({ type: 'WIFI', isConnected: true, isInternetReachable: true })),
+}));
