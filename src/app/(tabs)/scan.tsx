@@ -7,7 +7,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, Vibration, V
 import { Button } from '../../components/Button';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { useNavLayout } from '../../components/nav/navItems';
-import { colors, typeScale, ui } from '../../components/theme';
+import { colors, radius, typeScale, ui } from '../../components/theme';
 import '../../lib/barcodeWasm';
 import { normalizeIsbn } from '../../lib/bookApi';
 
@@ -166,7 +166,7 @@ function Scanner() {
 const styles = StyleSheet.create({
   cameraBox: {
     height: 320,
-    borderRadius: 16,
+    borderRadius: radius.card,
     overflow: 'hidden',
     backgroundColor: '#000',
     justifyContent: 'center',
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     right: 12,
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.45)',

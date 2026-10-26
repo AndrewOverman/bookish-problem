@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { addDays, isoDate, parseIsoDate } from '../../lib/clubs';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 
 export type DatePreset = { label: string; days: number };
 
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 16,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

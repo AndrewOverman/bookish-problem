@@ -14,7 +14,7 @@ import {
 import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 import { BookPicker, Cover } from './BookPicker';
 import { DateChoice, type DatePreset } from './DateChoice';
 
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     backgroundColor: colors.tint,
   },
   text: { flex: 1, gap: 2 },

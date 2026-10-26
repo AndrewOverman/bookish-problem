@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInpu
 import { Button } from '../components/Button';
 import { pageStyle, useIsWide } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, typeScale, ui } from '../components/theme';
+import { colors, radius, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { normalizeIsbn } from '../lib/bookApi';
 import { addManualBook, EMPTY_MANUAL_FORM, MANUAL_FORMATS, type ManualBookForm } from '../lib/manualBook';
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.round,
     paddingHorizontal: 12,
     paddingVertical: 8,
     backgroundColor: colors.surface,

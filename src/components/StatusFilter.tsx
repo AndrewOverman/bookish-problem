@@ -17,7 +17,7 @@ import {
 import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../lib/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useIsWide } from './layout';
-import { colors, typeScale } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 export type { StatusFilterValue } from '../lib/statuses';
 
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.round,
     backgroundColor: colors.surface,
   },
   // About 40 points tall, with hitSlop making up the rest of the 44-point target.

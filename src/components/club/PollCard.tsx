@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isPollOpen, pollClosingLabel, tallyPoll, type ClubBook, type Poll } from '../../lib/clubs';
 import { friendlyError } from '../../lib/errors';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 import { Cover } from './BookPicker';
 
 type Props = {
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   card: { gap: 10, padding: 16 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   question: { flex: 1, fontSize: typeScale.item, fontWeight: '700', color: colors.text },
-  state: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  state: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.round },
   stateOpen: { backgroundColor: colors.tint },
   stateClosed: { backgroundColor: colors.border },
   stateText: { fontSize: typeScale.fine, fontWeight: '700', color: colors.muted },
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

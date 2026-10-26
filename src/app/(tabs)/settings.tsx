@@ -11,7 +11,7 @@ import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { PlusMark } from '../../components/PlusUpsell';
 import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
-import { colors, typeScale, ui } from '../../components/theme';
+import { colors, radius, typeScale, ui } from '../../components/theme';
 import { deleteMyAccount } from '../../lib/account';
 import { useAuth } from '../../lib/auth';
 import { friendlyError } from '../../lib/errors';
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   choice: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.card,
     paddingHorizontal: 12,
     paddingVertical: 8,
     backgroundColor: colors.surface,

@@ -7,7 +7,7 @@ import { listFriendships } from '../../lib/friends';
 import { getLoan, lendBook, MAX_BORROWER_LENGTH, returnBook, type Loan } from '../../lib/loans';
 import { parseFinishDate } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 
 const MAX_SUGGESTIONS = 4;
 
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.round,
     paddingHorizontal: 12,
     paddingVertical: 6,
     backgroundColor: colors.surface,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     paddingVertical: 10,
     paddingHorizontal: 16,
     // The green of every other button; stamp blue stays for the on-loan badge and note.
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     borderWidth: 1.5,
     borderColor: colors.primary,
     paddingVertical: 10,

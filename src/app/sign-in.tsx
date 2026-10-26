@@ -17,7 +17,7 @@ import { Button } from '../components/Button';
 import { Captcha } from '../components/Captcha';
 import { ResendConfirmation } from '../components/ResendConfirmation';
 import { SignInBadge, SignInHero } from '../components/SignInArt';
-import { colors, fonts, typeScale, ui } from '../components/theme';
+import { colors, fonts, radius, typeScale, ui } from '../components/theme';
 import type { CaptchaHandle } from '../lib/captcha';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { friendlyError } from '../lib/errors';
@@ -334,8 +334,8 @@ const styles = StyleSheet.create({
   title: { ...fonts.title, fontSize: typeScale.page, color: colors.text },
   subtitle: { fontSize: typeScale.body, lineHeight: 22, color: colors.muted },
   strong: { fontWeight: '600', color: colors.text },
-  tabs: { flexDirection: 'row', backgroundColor: colors.tint, borderRadius: 10, padding: 4 },
-  tab: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
+  tabs: { flexDirection: 'row', backgroundColor: colors.tint, borderRadius: radius.small, padding: 4 },
+  tab: { flex: 1, paddingVertical: 8, borderRadius: radius.small, alignItems: 'center' },
   tabActive: {
     backgroundColor: colors.surface,
     shadowColor: '#000',
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.small,
     paddingHorizontal: 12,
     minHeight: 44,
   },
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dangerTint,
     borderColor: colors.dangerBorder,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.small,
     padding: 12,
     gap: 8,
   },

@@ -6,7 +6,7 @@ import { MAX_POST_LENGTH, shortDate, type Post } from '../../lib/clubs';
 import { friendlyError } from '../../lib/errors';
 import { profileName } from '../../lib/profile';
 import { Avatar } from '../Avatar';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 
 type Props = {
   posts: Post[];
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   send: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.round,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',

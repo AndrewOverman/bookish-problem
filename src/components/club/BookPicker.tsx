@@ -6,7 +6,7 @@ import { searchWorks } from '../../lib/bookApi';
 import { bookFromWork, type ClubBook } from '../../lib/clubs';
 import { displayCoverUrl } from '../../lib/imageUrls';
 import type { Work } from '../../lib/types';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 
 const DEBOUNCE_MS = 400;
 const LIMIT = 8;
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

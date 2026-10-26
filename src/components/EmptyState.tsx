@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
-import { colors, typeScale } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 export type EmptyAction = { label: string; onPress: () => void };
 
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   badge: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primaryTint,

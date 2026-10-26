@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SORT_OPTIONS, type LibrarySort } from '../lib/librarySearch';
 import { useIsWide } from './layout';
 import { Sheet } from './Sheet';
-import { colors, typeScale } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 type Props = {
   query: string;
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 44,
     paddingHorizontal: 12,
-    borderRadius: 22,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     minWidth: 44,
     justifyContent: 'center',
     paddingHorizontal: 12,
-    borderRadius: 22,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

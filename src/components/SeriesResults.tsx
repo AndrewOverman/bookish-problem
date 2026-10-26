@@ -13,7 +13,7 @@ import { BookGrid } from './BookGrid';
 import { BookRow } from './BookRow';
 import { EmptyState } from './EmptyState';
 import { useIsWide } from './layout';
-import { colors, fonts, typeScale } from './theme';
+import { colors, fonts, radius, typeScale } from './theme';
 
 /** Series already looked up this session, so going back to one is instant. */
 const cache = new Map<string, SeriesWork[]>();
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 14,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '../../lib/errors';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 
 const STEPS = [25, 50, 75];
 
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 16,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

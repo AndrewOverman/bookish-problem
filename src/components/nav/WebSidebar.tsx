@@ -9,7 +9,7 @@ import { useClubAlerts } from '../../lib/clubAlerts';
 import { profileName, useMyProfile } from '../../lib/profile';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Avatar } from '../Avatar';
-import { colors, fonts, typeScale } from '../theme';
+import { colors, fonts, radius, typeScale } from '../theme';
 import { NAV_ITEMS, RAIL_WIDTH, SIDEBAR_WIDTH } from './navItems';
 
 type Props = { compact: boolean };
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   panelFull: { width: SIDEBAR_WIDTH, paddingHorizontal: 14 },
   panelCompact: { width: RAIL_WIDTH, paddingHorizontal: 12, alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, minHeight: 36 },
-  brandText: { ...fonts.brand, fontSize: typeScale.section, color: colors.paper },
+  brandText: { ...fonts.brand, fontSize: typeScale.item, color: colors.paper },
   mark: { width: 32, alignItems: 'center' },
   markSpines: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   spine: { width: 8, borderRadius: 1.5 },
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     gap: 14,
     height: 44,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: radius.small,
   },
   itemCompact: { justifyContent: 'center', paddingHorizontal: 0 },
   itemHover: { backgroundColor: 'rgba(244, 236, 224, 0.07)' },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     minWidth: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: radius.round,
     paddingHorizontal: 6,
     backgroundColor: colors.brass,
     alignItems: 'center',
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(244, 236, 224, 0.12)',
   },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6, borderRadius: radius.small },
   whoCompact: { justifyContent: 'center', paddingHorizontal: 0 },
   whoText: { flex: 1, minWidth: 0 },
   name: { color: colors.paper, fontSize: typeScale.body, fontWeight: '600' },

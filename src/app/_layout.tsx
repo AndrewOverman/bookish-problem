@@ -3,7 +3,7 @@ import { Literata_400Regular_Italic } from '@expo-google-fonts/literata/400Regul
 import { Literata_600SemiBold } from '@expo-google-fonts/literata/600SemiBold';
 import { Literata_700Bold } from '@expo-google-fonts/literata/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack, usePathname } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, type Theme } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
@@ -16,6 +16,20 @@ import { colors, fonts, scheme, typeScale } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
 import { useSlashToSearch } from '../lib/searchShortcut';
 import { SpineThemeProvider } from '../lib/spineTheme';
+
+/** Navigation chrome (headers, their bottom rule, page backgrounds) in the bookcloth colours. */
+const navTheme: Theme = {
+  ...(scheme === 'dark' ? DarkTheme : DefaultTheme),
+  colors: {
+    ...(scheme === 'dark' ? DarkTheme : DefaultTheme).colors,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.background,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.danger,
+  },
+};
 
 /** Pages that draw their own full-window layout, without the sidebar. */
 const NO_SIDEBAR = ['/sign-in', '/auth/callback'];
@@ -36,58 +50,60 @@ export default function RootLayout() {
   // The web shows Georgia until it arrives rather than a blank page.
   if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
   return (
-    <AuthProvider>
-      <SpineThemeProvider>
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <SignInGate />
-        <InstallHint />
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          {sidebar ? <WebSidebar compact={layout === 'rail'} /> : null}
-          <View style={{ flex: 1 }}>
-            <Stack
-              // Browsers have no page animation of their own, so pages fade in rather than snapping.
-              screenLayout={Platform.OS === 'web' ? (props) => <PageFade {...props} /> : undefined}
-              screenOptions={{
-                headerTintColor: colors.primary,
-                headerStyle: { backgroundColor: colors.background },
-                // The same Literata titles as the tab pages; the arrow keeps the buckram green.
-                headerTitleStyle: { ...fonts.title, fontSize: typeScale.section, color: colors.text },
-                contentStyle: { backgroundColor: colors.background },
-                // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
-                // screens pushed from the tabs is the "(tabs)" group.
-                headerBackButtonDisplayMode: 'minimal',
-                // Android otherwise rises pages up from the bottom; slide them in from the side like iOS,
-                // so the back arrow and swipe back feel the same on both.
-                animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
-              }}
-            >
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
-              <Stack.Screen name="auth/callback" options={{ title: 'Confirm email' }} />
-              <Stack.Screen name="work/[key]" options={{ title: 'Editions' }} />
-              <Stack.Screen name="book/[isbn]" options={{ title: 'Book' }} />
-              <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
-              <Stack.Screen name="bulk-add" options={{ title: 'Bulk add' }} />
-              <Stack.Screen name="club/[id]" options={{ title: 'Book club' }} />
-              <Stack.Screen name="invite/[id]" options={{ title: 'Friend invite' }} />
-              <Stack.Screen name="add-book" options={{ title: 'Add a book' }} />
-              <Stack.Screen name="plus" options={{ title: 'Plus' }} />
-              <Stack.Screen name="import" options={{ title: 'Import' }} />
-              <Stack.Screen name="legal/[page]" options={{ title: '' }} />
-              {/* Draws its own open-the-book animation over the shelf it came from. */}
-              <Stack.Screen
-                name="shelf/[id]"
-                options={{
-                  presentation: 'transparentModal',
-                  animation: 'none',
-                  headerShown: false,
-                  contentStyle: { backgroundColor: 'transparent' },
+    <ThemeProvider value={navTheme}>
+      <AuthProvider>
+        <SpineThemeProvider>
+          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+          <SignInGate />
+          <InstallHint />
+          <View style={{ flex: 1, flexDirection: 'row' }}>
+            {sidebar ? <WebSidebar compact={layout === 'rail'} /> : null}
+            <View style={{ flex: 1 }}>
+              <Stack
+                // Browsers have no page animation of their own, so pages fade in rather than snapping.
+                screenLayout={Platform.OS === 'web' ? (props) => <PageFade {...props} /> : undefined}
+                screenOptions={{
+                  headerTintColor: colors.primary,
+                  headerStyle: { backgroundColor: colors.background },
+                  // The same Literata titles as the tab pages; the arrow keeps the buckram green.
+                  headerTitleStyle: { ...fonts.title, fontSize: typeScale.section, color: colors.text },
+                  contentStyle: { backgroundColor: colors.background },
+                  // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
+                  // screens pushed from the tabs is the "(tabs)" group.
+                  headerBackButtonDisplayMode: 'minimal',
+                  // Android otherwise rises pages up from the bottom; slide them in from the side like iOS,
+                  // so the back arrow and swipe back feel the same on both.
+                  animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
                 }}
-              />
-            </Stack>
+              >
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
+                <Stack.Screen name="auth/callback" options={{ title: 'Confirm email' }} />
+                <Stack.Screen name="work/[key]" options={{ title: 'Editions' }} />
+                <Stack.Screen name="book/[isbn]" options={{ title: 'Book' }} />
+                <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
+                <Stack.Screen name="bulk-add" options={{ title: 'Bulk add' }} />
+                <Stack.Screen name="club/[id]" options={{ title: 'Book club' }} />
+                <Stack.Screen name="invite/[id]" options={{ title: 'Friend invite' }} />
+                <Stack.Screen name="add-book" options={{ title: 'Add a book' }} />
+                <Stack.Screen name="plus" options={{ title: 'Plus' }} />
+                <Stack.Screen name="import" options={{ title: 'Import' }} />
+                <Stack.Screen name="legal/[page]" options={{ title: '' }} />
+                {/* Draws its own open-the-book animation over the shelf it came from. */}
+                <Stack.Screen
+                  name="shelf/[id]"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'none',
+                    headerShown: false,
+                    contentStyle: { backgroundColor: 'transparent' },
+                  }}
+                />
+              </Stack>
+            </View>
           </View>
-        </View>
-      </SpineThemeProvider>
-    </AuthProvider>
+        </SpineThemeProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

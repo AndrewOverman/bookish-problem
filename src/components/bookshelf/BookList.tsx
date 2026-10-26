@@ -9,7 +9,7 @@ import type { Book, UserBook } from '../../lib/types';
 import { Button } from '../Button';
 import type { EmptyAction } from '../EmptyState';
 import { StatusFilter } from '../StatusFilter';
-import { colors, typeScale, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 import { CoverFace } from './BookFaces';
 import { ShelfSwitchView, useShelfSwitch } from './ShelfSwitch';
 
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     fontSize: typeScale.fine,
     color: colors.primary,
     backgroundColor: colors.tint,
-    borderRadius: 10,
+    borderRadius: radius.small,
     paddingHorizontal: 8,
     paddingVertical: 2,
     overflow: 'hidden',

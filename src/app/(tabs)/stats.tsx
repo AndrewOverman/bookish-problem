@@ -8,7 +8,7 @@ import { Page, PageHeader, useColumns } from '../../components/layout';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { PlusUpsell } from '../../components/PlusUpsell';
 import { PeriodChart } from '../../components/stats/PeriodChart';
-import { colors, typeScale, ui } from '../../components/theme';
+import { colors, radius, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getReadBooks } from '../../lib/collection';
 import { openShelfBook } from '../../lib/openBook';
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.round,
     paddingHorizontal: 14,
     paddingVertical: 7,
     backgroundColor: colors.surface,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, typeScale } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void> };
 
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   text: { flex: 1, fontSize: typeScale.body, color: colors.text },
-  install: { backgroundColor: colors.primary, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 },
+  install: { backgroundColor: colors.primary, borderRadius: radius.small, paddingVertical: 6, paddingHorizontal: 12 },
   installLabel: { color: colors.primaryText, fontWeight: '600' },
   close: { fontSize: typeScale.body, color: colors.muted },
 });

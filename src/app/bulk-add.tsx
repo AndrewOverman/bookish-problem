@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Image, Platform, Pressable, StyleSheet, Te
 import { Button } from '../components/Button';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, typeScale, ui } from '../components/theme';
+import { colors, radius, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { displayCoverUrl } from '../lib/imageUrls';
 import { countStates, isCompleteScan, SCAN_SETTLE_MS, useBulkAdd, type BulkItem, type ScanResult } from '../lib/bulkAdd';
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   readyText: { fontSize: typeScale.body },
   dot: { width: 10, height: 10, borderRadius: 5 },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' },
+  segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: radius.small, overflow: 'hidden' },
   segmentItem: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.surface },
   segmentActive: { backgroundColor: colors.primary },
   segmentActiveText: { color: colors.primaryText, fontWeight: '600' },
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: radius.small,
     marginBottom: 8,
   },
   cover: { width: 40, height: 60, borderRadius: 4, backgroundColor: colors.tint },

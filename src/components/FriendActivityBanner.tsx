@@ -16,7 +16,7 @@ import {
 
 import { useAuth } from '../lib/auth';
 import { describeCard, takeFriendActivity, toActivityCards, type ActivityCard } from '../lib/friendActivity';
-import { colors, floating, fonts, typeScale } from './theme';
+import { colors, floating, fonts, radius, typeScale } from './theme';
 
 /** How long each card stays up before the next one (or the banner leaves). */
 export const CARD_MS = 5000;
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: radius.card,
     paddingLeft: 10,
     paddingRight: 6,
     paddingVertical: 8,

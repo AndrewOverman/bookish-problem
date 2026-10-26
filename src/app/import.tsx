@@ -6,7 +6,7 @@ import { Button } from '../components/Button';
 import { pageStyle, useIsWide } from '../components/layout';
 import { PlusUpsell } from '../components/PlusUpsell';
 import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, typeScale, ui } from '../components/theme';
+import { colors, radius, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { importLibrary, parseImport, SOURCE_NAMES, type ImportResult, type ParsedImport } from '../lib/libraryImport';
 import { usePlan } from '../lib/plus';
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.round,
     paddingHorizontal: 12,
     paddingVertical: 8,
     backgroundColor: colors.surface,

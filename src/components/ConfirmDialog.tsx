@@ -1,7 +1,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
-import { colors, typeScale } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 type Props = {
   visible: boolean;
@@ -49,7 +49,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, onConfirm
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: colors.scrim },
-  card: { width: '100%', maxWidth: 400, backgroundColor: colors.background, borderRadius: 20, padding: 20, gap: 10 },
+  card: { width: '100%', maxWidth: 400, backgroundColor: colors.background, borderRadius: radius.card, padding: 20, gap: 10 },
   title: { fontSize: typeScale.section, fontWeight: '700', color: colors.text },
   message: { fontSize: typeScale.body, lineHeight: 21, color: colors.text },
   error: { color: colors.danger, fontSize: typeScale.fine },

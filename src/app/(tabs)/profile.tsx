@@ -8,7 +8,7 @@ import { Captcha } from '../../components/Captcha';
 import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { SupporterBadge } from '../../components/PlusUpsell';
 import { SignInPrompt } from '../../components/SignInPrompt';
-import { colors, typeScale, ui } from '../../components/theme';
+import { colors, radius, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import type { CaptchaHandle } from '../../lib/captcha';
 import { friendlyError } from '../../lib/errors';
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.small,
     paddingHorizontal: 12,
     minHeight: 44,
   },

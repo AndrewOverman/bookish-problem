@@ -17,7 +17,7 @@ import {
 import { friendlyError } from '../../lib/errors';
 import { PlusUpsell } from '../PlusUpsell';
 import { addTag, findTag, MAX_TAG_LENGTH, MAX_TAGS, normalizeTag, suggestTags, tagTone } from '../../lib/tags';
-import { colors, typeScale } from '../theme';
+import { colors, radius, typeScale } from '../theme';
 
 const UNDO_MS = 5000;
 const FLASH_MS = 1200;
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   remove: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 4,
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     gap: 16,
     maxHeight: '85%',
   },
-  sheetWide: { width: '100%', maxWidth: 480, borderRadius: 20, paddingTop: 20, paddingBottom: 20 },
+  sheetWide: { width: '100%', maxWidth: 480, borderRadius: radius.card, paddingTop: 20, paddingBottom: 20 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sheetTitle: { flex: 1, fontSize: typeScale.section, fontWeight: '700', color: colors.text },
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     height: 48,
     paddingLeft: 14,
     paddingRight: 5,
-    borderRadius: 24,
+    borderRadius: radius.round,
     borderWidth: 1.5,
     borderColor: colors.primary,
     backgroundColor: colors.surface,
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
   // The field's own border shows focus, so web's default outline is dropped.
   fieldInput: { flex: 1, minWidth: 0, fontSize: typeScale.input, color: colors.text, paddingVertical: 0, outlineWidth: 0 },
   charCount: { fontSize: typeScale.fine, color: colors.muted, fontVariant: ['tabular-nums'] },
-  fieldButton: { height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.primary, justifyContent: 'center' },
+  fieldButton: { height: 36, paddingHorizontal: 16, borderRadius: radius.round, backgroundColor: colors.primary, justifyContent: 'center' },
   fieldButtonOff: { opacity: 0.35 },
   fieldButtonText: { color: colors.primaryText, fontSize: typeScale.body, fontWeight: '700' },
   sheetBody: { flexGrow: 0 },
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     backgroundColor: colors.ink,
-    borderRadius: 10,
+    borderRadius: radius.small,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },

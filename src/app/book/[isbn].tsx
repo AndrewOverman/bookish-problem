@@ -8,7 +8,7 @@ import { BuyButton } from '../../components/BuyButton';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { Toast, type ToastMessage } from '../../components/Toast';
-import { colors, fonts, typeScale, ui } from '../../components/theme';
+import { colors, fonts, radius, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn, normalizeIsbn } from '../../lib/bookApi';
 import { addToShelf, getCatalogBook, getMyCatalogBook, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.tint,
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   status: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 22,
+    borderRadius: radius.round,
     paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: 'center',

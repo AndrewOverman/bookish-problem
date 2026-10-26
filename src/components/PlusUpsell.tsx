@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { SupporterBadge as Badge } from '../lib/plus';
-import { colors, typeScale } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 /** A card in place of a Plus feature: what it is, and a way to the upgrade page. */
 export function PlusUpsell({
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: radius.small,
     backgroundColor: colors.primary,
   },
   buttonText: { fontSize: typeScale.body, fontWeight: '600', color: colors.primaryText },

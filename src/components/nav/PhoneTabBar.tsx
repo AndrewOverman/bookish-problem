@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../lib/auth';
 import { useClubAlerts } from '../../lib/clubAlerts';
-import { colors, typeScale } from '../theme';
+import { colors, radius, typeScale } from '../theme';
 import { NAV_ITEMS, phoneTabFor, type NavItem } from './navItems';
 import { useTabPress } from './useTabPress';
 
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     }),
   },
   tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48 },
-  pill: { width: '100%', maxWidth: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: '100%', maxWidth: 56, height: 30, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.tint },
   label: { fontSize: typeScale.tiny, fontWeight: '500' },
   badge: {
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     right: '18%',
     minWidth: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: radius.round,
     paddingHorizontal: 4,
     backgroundColor: colors.danger,
     alignItems: 'center',

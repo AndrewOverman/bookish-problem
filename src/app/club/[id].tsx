@@ -18,7 +18,7 @@ import { PollCard } from '../../components/club/PollCard';
 import { PollSheet } from '../../components/club/PollSheet';
 import { AverageRating, StarRating } from '../../components/club/StarRating';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
-import { colors, fonts, typeScale, ui } from '../../components/theme';
+import { colors, fonts, radius, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts } from '../../lib/clubAlerts';
 import {
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tint,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: radius.small,
     overflow: 'hidden',
   },
   tagMuted: { color: colors.muted, backgroundColor: colors.border },

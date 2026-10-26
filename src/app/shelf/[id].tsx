@@ -32,7 +32,7 @@ import { bookLook } from '../../components/bookshelf/bookLook';
 import { useIsWide } from '../../components/layout';
 import { useNavLayout } from '../../components/nav/navItems';
 import { RAIL_WIDTH, SIDEBAR_WIDTH } from '../../components/nav/WebSidebar';
-import { colors, ui } from '../../components/theme';
+import { colors, radius, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
 import { friendlyError } from '../../lib/errors';
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,

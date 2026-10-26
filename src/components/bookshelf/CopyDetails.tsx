@@ -31,7 +31,7 @@ import { Button } from '../Button';
 import { BuyButton } from '../BuyButton';
 import { DateChoice, type DatePreset } from '../club/DateChoice';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { colors, fonts, typeScale, ui } from '../theme';
+import { colors, fonts, radius, typeScale, ui } from '../theme';
 import { CoverFace } from './BookFaces';
 import { BookSpread } from './BookSpread';
 import { SeriesLink } from './SeriesLink';
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 22,
+    borderRadius: radius.round,
     paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: 'center',
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     paddingVertical: 10,
     paddingHorizontal: 16,
     backgroundColor: colors.primary,
