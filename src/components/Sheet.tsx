@@ -46,7 +46,7 @@ export function Sheet({ visible, title, onClose, children, footer }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31, 27, 22, 0.45)' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   backdropWide: { justifyContent: 'center', alignItems: 'center', padding: 24 },
   sheet: {
     backgroundColor: colors.background,

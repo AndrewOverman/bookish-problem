@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { FINISHED_GREEN } from '../components/bookshelf/BookFaces';
 import { Button } from '../components/Button';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
@@ -102,7 +101,7 @@ export default function BulkAddScreen() {
       </Pressable>
       <Pressable onPress={() => input.current?.focus()} disabled={focused} testID="scan-ready">
         <View style={styles.ready}>
-          <View style={[styles.dot, { backgroundColor: focused ? FINISHED_GREEN : colors.border }]} />
+          <View style={[styles.dot, { backgroundColor: focused ? colors.success : colors.border }]} />
           <Text style={[ui.subtitle, styles.readyText]}>
             {focused ? 'Ready for the next scan' : 'Paused. Tap the scan box to keep scanning.'}
           </Text>
@@ -241,7 +240,7 @@ function ScannedRow({ item, onRemove, onRetry, disabled }: { item: BulkItem; onR
             {edition.authors.join(', ')}
           </Text>
         )}
-        <Text style={[styles.state, good && { color: FINISHED_GREEN }, item.state === 'failed' && { color: colors.danger }]}>
+        <Text style={[styles.state, good && { color: colors.success }, item.state === 'failed' && { color: colors.danger }]}>
           {stateText(item)}
         </Text>
       </View>

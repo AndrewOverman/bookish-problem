@@ -8,7 +8,6 @@ import { getLoan, lendBook, MAX_BORROWER_LENGTH, returnBook, type Loan } from '.
 import { parseFinishDate } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
 import { colors, ui } from '../theme';
-import { LOAN_BLUE } from './BookFaces';
 
 const MAX_SUGGESTIONS = 4;
 
@@ -122,7 +121,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
 
       {!editable ? (
         <View style={styles.status}>
-          <Ionicons name="arrow-redo" size={18} color={LOAN_BLUE} />
+          <Ionicons name="arrow-redo" size={18} color={colors.stamp} />
           <Text style={ui.body}>On loan</Text>
         </View>
       ) : editing ? (
@@ -183,7 +182,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
       ) : onLoan ? (
         <>
           <View style={styles.status}>
-            <Ionicons name="arrow-redo" size={18} color={LOAN_BLUE} />
+            <Ionicons name="arrow-redo" size={18} color={colors.stamp} />
             <Text style={[ui.body, styles.flex]}>
               {loan ? (
                 <>
@@ -202,7 +201,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
               onPress={markReturned}
               style={({ pressed }) => [styles.button, (pressed || busy) && styles.disabled]}
             >
-              <Ionicons name="return-down-back" size={18} color="#FFFFFF" />
+              <Ionicons name="return-down-back" size={18} color={colors.primaryText} />
               <Text style={styles.buttonText}>Mark returned</Text>
             </Pressable>
             <Pressable accessibilityRole="button" disabled={busy} onPress={open}>
@@ -254,10 +253,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    // The warm brown of every other button; blue stays for the on-loan badge and note.
+    // The green of every other button; stamp blue stays for the on-loan badge and note.
     backgroundColor: colors.primary,
   },
-  buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
   disabled: { opacity: 0.6 },
   outline: {
     flexDirection: 'row',

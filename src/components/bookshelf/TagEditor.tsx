@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.tint },
   addText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31, 27, 22, 0.45)' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   backdropWide: { justifyContent: 'center', alignItems: 'center', padding: 24 },
   sheet: {
     backgroundColor: colors.background,

@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   addFull: { borderColor: colors.border, opacity: 0.6 },
   pressed: { backgroundColor: colors.tint },
   composer: { paddingLeft: 12, paddingRight: 8, gap: 6, borderColor: colors.primary },
-  composerInvalid: { borderColor: colors.danger, borderWidth: 2, backgroundColor: '#FDF1F0' },
+  composerInvalid: { borderColor: colors.danger, borderWidth: 2, backgroundColor: colors.dangerTint },
   counter: { color: colors.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
   counterFull: { color: colors.danger, fontWeight: '700' },
   // The chip's border shows focus, so web's default outline is dropped.

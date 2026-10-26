@@ -48,7 +48,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, onConfirm
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: 'rgba(31, 27, 22, 0.45)' },
+  backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: colors.scrim },
   card: { width: '100%', maxWidth: 400, backgroundColor: colors.background, borderRadius: 20, padding: 20, gap: 10 },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   message: { fontSize: 15, lineHeight: 21, color: colors.text },

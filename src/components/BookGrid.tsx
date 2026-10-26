@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
 import { PAGE_GUTTER, pageStyle, useColumns } from './layout';
-import { colors, serif, ui } from './theme';
+import { colors, fonts, ui } from './theme';
 
 /**
  * A titled group of items. Groups with no items are left out, header and all.
@@ -135,9 +135,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   more: { paddingHorizontal: 12, paddingVertical: 8, alignItems: 'flex-start' },
   sectionTitle: {
-    fontFamily: serif,
+    ...fonts.title,
     fontSize: 18,
-    fontWeight: '700',
     color: colors.text,
     paddingHorizontal: 12,
     paddingTop: 16,

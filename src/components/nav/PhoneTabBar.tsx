@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingHorizontal: 4,
     ...Platform.select({
-      web: { boxShadow: '0 -4px 16px rgba(58, 36, 24, 0.06)' },
+      web: { boxShadow: '0 -4px 16px rgba(20, 33, 28, 0.06)' },
       default: {
         shadowColor: colors.ink,
         shadowOpacity: 0.06,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: colors.surface,
     ...Platform.select({
-      web: { boxShadow: '0 6px 14px rgba(140, 74, 47, 0.35)' },
+      web: { boxShadow: '0 6px 14px rgba(31, 77, 63, 0.35)' },
       default: {
         shadowColor: colors.primary,
         shadowOpacity: 0.35,

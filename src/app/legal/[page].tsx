@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { pageStyle, useIsWide } from '../../components/layout';
-import { colors, serif, ui } from '../../components/theme';
+import { colors, fonts, ui } from '../../components/theme';
 import { LEGAL_TITLES, LEGAL_UPDATED, legalSections, type LegalPage } from '../../lib/legal';
 
 const PAGES = Object.keys(LEGAL_TITLES) as LegalPage[];
@@ -39,7 +39,7 @@ export default function LegalScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: 12, paddingBottom: 48 },
-  title: { fontFamily: serif, fontSize: 28, lineHeight: 34, fontWeight: '600', color: colors.text },
+  title: { ...fonts.title, fontSize: 28, lineHeight: 34, color: colors.text },
   section: { gap: 8, marginTop: 8 },
   heading: { fontSize: 18, fontWeight: '700', color: colors.text },
   paragraph: { fontSize: 16, lineHeight: 24, color: colors.text },

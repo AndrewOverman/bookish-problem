@@ -16,8 +16,8 @@ import {
 import { Button } from '../components/Button';
 import { Captcha } from '../components/Captcha';
 import { ResendConfirmation } from '../components/ResendConfirmation';
-import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
-import { colors, ui } from '../components/theme';
+import { SignInBadge, SignInHero } from '../components/SignInArt';
+import { colors, fonts, ui } from '../components/theme';
 import type { CaptchaHandle } from '../lib/captcha';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { friendlyError } from '../lib/errors';
@@ -302,7 +302,7 @@ function Field({ label, hint, error, accessory, style, onFocus, onBlur, ...input
         <TextInput
           {...input}
           accessibilityLabel={label}
-          placeholderTextColor="#A39A90"
+          placeholderTextColor={colors.placeholder}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -331,14 +331,14 @@ const styles = StyleSheet.create({
   phoneContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   form: { width: '100%', maxWidth: 400, alignSelf: 'center', gap: 16 },
   header: { gap: 6, marginBottom: 4 },
-  title: { fontFamily: serif, fontSize: 30, fontWeight: '600', color: colors.text },
+  title: { ...fonts.title, fontSize: 30, color: colors.text },
   subtitle: { fontSize: 15, lineHeight: 22, color: colors.muted },
   strong: { fontWeight: '600', color: colors.text },
-  tabs: { flexDirection: 'row', backgroundColor: '#F0E8DC', borderRadius: 10, padding: 4 },
+  tabs: { flexDirection: 'row', backgroundColor: colors.tint, borderRadius: 10, padding: 4 },
   tab: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
   tabActive: {
     backgroundColor: colors.surface,
-    shadowColor: '#3A2418',
+    shadowColor: '#000',
     shadowOpacity: 0.08,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
@@ -370,8 +370,8 @@ const styles = StyleSheet.create({
   },
   accessory: { fontSize: 13, fontWeight: '600', color: colors.primary, marginLeft: 8 },
   notice: {
-    backgroundColor: '#FBEDEA',
-    borderColor: '#F0C9C2',
+    backgroundColor: colors.dangerTint,
+    borderColor: colors.dangerBorder,
     borderWidth: 1,
     borderRadius: 8,
     padding: 12,

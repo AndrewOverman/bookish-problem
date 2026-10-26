@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.text },
   chipTextOn: { color: colors.primaryText },
-  doneOn: { backgroundColor: '#2E7D4F', borderColor: '#2E7D4F' },
+  doneOn: { backgroundColor: colors.success, borderColor: colors.success },
   typed: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   input: { width: 64, paddingVertical: 6, textAlign: 'center' },
   set: { paddingHorizontal: 10, paddingVertical: 6 },

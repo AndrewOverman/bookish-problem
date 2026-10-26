@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 
 import { RAIL_WIDTH, SIDEBAR_WIDTH, useNavLayout } from './nav/navItems';
-import { colors, serif } from './theme';
+import { colors, fonts } from './theme';
 
 /** Max content widths on wide screens: forms and prompts, reading pages, and grids of books. */
 export const PAGE_WIDTHS = { narrow: 560, regular: 920, wide: 1180 } as const;
@@ -194,9 +194,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: 16, paddingTop: 36, paddingBottom: 20 },
   headerText: { flex: 1, gap: 4 },
   headerTitle: {
-    fontFamily: serif,
+    ...fonts.title,
     fontSize: 34,
-    fontWeight: '600',
     color: colors.text,
   },
   headerSubtitle: { fontSize: 15, color: colors.muted },

@@ -320,7 +320,7 @@ export default function OpenBookScreen() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: '#1A120B' },
+  backdrop: { backgroundColor: '#0B1310' },
   book: {
     position: 'absolute',
     backgroundColor: colors.background,
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
   // The cover hinges on its left edge, like the spine of a real book.
   cover: { transformOrigin: 'left center' },
   // Endpaper, framed by the cover cloth folded over its edges.
-  inside: { backgroundColor: '#EFE4CF', borderWidth: 5, borderRadius: 4 },
+  inside: { backgroundColor: '#EEF0EA', borderWidth: 5, borderRadius: 4 },
   spreadStatus: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // Top right of the right-hand page.
   spreadClose: { top: 24, right: 24 },

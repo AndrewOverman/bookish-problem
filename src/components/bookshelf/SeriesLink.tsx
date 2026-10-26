@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 14,
-    backgroundColor: '#F3E6DE',
+    backgroundColor: colors.primaryTint,
   },
   centered: { alignSelf: 'center' },
   text: { flexShrink: 1, fontSize: 14, color: colors.primary },

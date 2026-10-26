@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '../theme';
 
-const GOLD = '#C9A227';
+const GOLD = colors.gilt;
 
 /** Five stars, filled up to `value`. With `onRate` each star can be tapped; otherwise it's read-only. */
 export function StarRating({ value, onRate, size = 22 }: { value: number; onRate?: (n: number) => void; size?: number }) {

@@ -1,3 +1,8 @@
+import { Literata_400Regular } from '@expo-google-fonts/literata/400Regular';
+import { Literata_400Regular_Italic } from '@expo-google-fonts/literata/400Regular_Italic';
+import { Literata_600SemiBold } from '@expo-google-fonts/literata/600SemiBold';
+import { Literata_700Bold } from '@expo-google-fonts/literata/700Bold';
+import { useFonts } from 'expo-font';
 import { Stack, usePathname } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -7,7 +12,7 @@ import { useNavLayout } from '../components/nav/navItems';
 import { PageFade } from '../components/nav/PageFade';
 import { SignInGate } from '../components/SignInGate';
 import { WebSidebar } from '../components/nav/WebSidebar';
-import { colors, serif } from '../components/theme';
+import { colors, fonts, scheme } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
 import { useSlashToSearch } from '../lib/searchShortcut';
 import { SpineThemeProvider } from '../lib/spineTheme';
@@ -21,10 +26,19 @@ export default function RootLayout() {
   // On wide web screens the sidebar sits beside every page, so it stays when a friend or a book opens.
   const sidebar = layout !== 'phone' && !NO_SIDEBAR.some((p) => pathname.startsWith(p));
   useSlashToSearch(sidebar);
+  const [fontsLoaded, fontError] = useFonts({
+    Literata_400Regular,
+    Literata_400Regular_Italic,
+    Literata_600SemiBold,
+    Literata_700Bold,
+  });
+  // The phone apps can't draw text in a font that hasn't loaded, so they wait a moment for Literata.
+  // The web shows Georgia until it arrives rather than a blank page.
+  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
   return (
     <AuthProvider>
       <SpineThemeProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <SignInGate />
         <InstallHint />
         <View style={{ flex: 1, flexDirection: 'row' }}>
@@ -36,8 +50,8 @@ export default function RootLayout() {
               screenOptions={{
                 headerTintColor: colors.primary,
                 headerStyle: { backgroundColor: colors.background },
-                // The same dark serif titles as the tab pages; the arrow keeps the brown tint.
-                headerTitleStyle: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.text },
+                // The same Literata titles as the tab pages; the arrow keeps the buckram green.
+                headerTitleStyle: { ...fonts.title, fontSize: 20, color: colors.text },
                 contentStyle: { backgroundColor: colors.background },
                 // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
                 // screens pushed from the tabs is the "(tabs)" group.

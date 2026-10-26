@@ -1,9 +1,9 @@
 import { useContext, useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { useIsWide } from './layout';
-import { colors } from './theme';
+import { colors, floating } from './theme';
 
 /** How long a toast stays up, matching the tag editor's Undo. */
 export const TOAST_MS = 5000;
@@ -71,10 +71,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: 12,
     backgroundColor: colors.ink,
-    ...Platform.select({
-      web: { boxShadow: '0 8px 24px rgba(31, 27, 22, 0.25)' },
-      default: { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
-    }),
+    ...floating,
   },
   text: { flex: 1, color: colors.paper, fontSize: 15, paddingVertical: 12 },
   action: { minHeight: 44, minWidth: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },

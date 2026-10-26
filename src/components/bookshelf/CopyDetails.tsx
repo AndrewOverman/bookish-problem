@@ -31,8 +31,8 @@ import { Button } from '../Button';
 import { BuyButton } from '../BuyButton';
 import { DateChoice, type DatePreset } from '../club/DateChoice';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { colors, serif, ui } from '../theme';
-import { CoverFace, FINISHED_GREEN } from './BookFaces';
+import { colors, fonts, ui } from '../theme';
+import { CoverFace } from './BookFaces';
 import { BookSpread } from './BookSpread';
 import { SeriesLink } from './SeriesLink';
 import { bookLook } from './bookLook';
@@ -282,7 +282,7 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
               onPress={() => act(readingChanges(item, 'read'), () => setReadingStatus(item, 'read'))}
               style={({ pressed }) => [styles.finishButton, pressed && { opacity: 0.6 }]}
             >
-              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+              <Ionicons name="checkmark-circle" size={20} color={colors.primaryText} />
               <Text style={styles.finishText}>Mark as finished</Text>
             </Pressable>
           ) : null}
@@ -511,9 +511,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    backgroundColor: FINISHED_GREEN,
+    backgroundColor: colors.primary,
   },
-  finishText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  finishText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
   // Each star's padding makes a 44-point target; it also spaces them out.
   stars: { flexDirection: 'row', marginLeft: -8 },
   star: { padding: 8 },
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
   link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
   titlePage: { alignItems: 'center', gap: 8, paddingBottom: 8 },
   bigCover: { marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  spreadTitle: { fontFamily: serif, fontSize: 28, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  byline: { fontFamily: serif, fontSize: 17, fontStyle: 'italic', color: colors.text },
+  spreadTitle: { ...fonts.title, fontSize: 28, color: colors.text, textAlign: 'center' },
+  byline: { ...fonts.bookItalic, fontSize: 17, color: colors.text },
   centered: { textAlign: 'center' },
 });

@@ -13,7 +13,7 @@ import { BookGrid } from './BookGrid';
 import { BookRow } from './BookRow';
 import { EmptyState } from './EmptyState';
 import { useIsWide } from './layout';
-import { colors, serif } from './theme';
+import { colors, fonts } from './theme';
 
 /** Series already looked up this session, so going back to one is instant. */
 const cache = new Map<string, SeriesWork[]>();
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   phoneHeader: { paddingHorizontal: 12, paddingTop: 4 },
   headerText: { flex: 1, gap: 2 },
   eyebrow: { fontSize: 12, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.8 },
-  name: { fontFamily: serif, fontSize: 24, fontWeight: '600', color: colors.text },
+  name: { ...fonts.title, fontSize: 24, color: colors.text },
   summary: { fontSize: 14, color: colors.muted },
   clear: {
     flexDirection: 'row',

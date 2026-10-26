@@ -324,8 +324,9 @@ const styles = StyleSheet.create({
   plank: {
     height: PLANK,
     backgroundColor: WOOD,
+    // A gilt edge on each shelf, like foil on a spine.
     borderTopWidth: 2,
-    borderTopColor: '#B9875C',
+    borderTopColor: colors.brass,
   },
   plankEdge: { height: PLANK_EDGE, backgroundColor: '#6E4A2D', marginBottom: PLANK_GAP },
   pulled: { transform: [{ translateY: -8 }] },

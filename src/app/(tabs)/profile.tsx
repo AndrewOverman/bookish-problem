@@ -363,7 +363,7 @@ function Field({ label, hint, error, prefix, style, ...input }: FieldProps) {
         <TextInput
           {...input}
           accessibilityLabel={label}
-          placeholderTextColor="#A39A90"
+          placeholderTextColor={colors.placeholder}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={[styles.input, style]}

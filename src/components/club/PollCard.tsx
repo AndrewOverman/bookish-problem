@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   optionChosen: { borderColor: colors.primary, borderWidth: 1.5 },
   pressed: { opacity: 0.7 },
   bar: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.tint },
-  barWon: { backgroundColor: '#E8D9C4' },
+  barWon: { backgroundColor: colors.giltTint },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 15, fontWeight: '600', color: colors.text },
   authors: { fontSize: 13, color: colors.muted },

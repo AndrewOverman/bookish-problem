@@ -4,9 +4,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { colors } from '../theme';
 
-/** Paper colour of the pages, a touch warmer than the app background. */
-const PAPER = '#FBF7EE';
-
 type Props = {
   /** Cover cloth, shown as the boards around the pages. */
   cloth: string;
@@ -45,7 +42,7 @@ function Page({ side, children }: { side: 'left' | 'right'; children: ReactNode 
       {/* The page curves down into the gutter. */}
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(60,40,20,0)', 'rgba(60,40,20,0.16)']}
+        colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.14)']}
         start={{ x: toSpine ? 0 : 1, y: 0 }}
         end={{ x: toSpine ? 1 : 0, y: 0 }}
         style={[styles.gutter, toSpine ? { right: 0 } : { left: 0 }]}
@@ -63,12 +60,12 @@ const styles = StyleSheet.create({
     top: 15,
     bottom: 8,
     borderRadius: 3,
-    backgroundColor: '#E9DFCB',
+    backgroundColor: colors.tint,
     borderBottomWidth: 2,
-    borderBottomColor: '#D7CAB0',
+    borderBottomColor: colors.border,
   },
   pages: { flex: 1, flexDirection: 'row', marginBottom: 4 },
-  page: { flex: 1, backgroundColor: PAPER, overflow: 'hidden' },
+  page: { flex: 1, backgroundColor: colors.page, overflow: 'hidden' },
   leftPage: { borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderRightWidth: 1, borderRightColor: colors.border },
   rightPage: { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   scroll: { flex: 1 },

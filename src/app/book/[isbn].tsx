@@ -8,7 +8,7 @@ import { BuyButton } from '../../components/BuyButton';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { Toast, type ToastMessage } from '../../components/Toast';
-import { colors, serif, ui } from '../../components/theme';
+import { colors, fonts, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn, normalizeIsbn } from '../../lib/bookApi';
 import { addToShelf, getCatalogBook, getMyCatalogBook, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
@@ -377,10 +377,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
   },
   wideTitle: {
-    fontFamily: serif,
+    ...fonts.title,
     fontSize: 36,
     lineHeight: 42,
-    fontWeight: '600',
   },
   wideSubtitle: { fontSize: 18 },
   wideAuthors: { fontSize: 17 },

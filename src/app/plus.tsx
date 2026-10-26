@@ -7,7 +7,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { Button } from '../components/Button';
 import { pageStyle, useIsWide } from '../components/layout';
 import { PlusMark } from '../components/PlusUpsell';
-import { colors, serif, ui } from '../components/theme';
+import { colors, fonts, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import {
   checkoutUrl,
@@ -189,7 +189,7 @@ export default function PlusScreen() {
 const styles = StyleSheet.create({
   content: { gap: 20, paddingBottom: 48 },
   hero: { gap: 8, alignItems: 'flex-start', paddingTop: 8 },
-  heroTitle: { fontFamily: serif, fontSize: 30, lineHeight: 36, fontWeight: '600', color: colors.text },
+  heroTitle: { ...fonts.title, fontSize: 30, lineHeight: 36, color: colors.text },
   heroText: { fontSize: 16, lineHeight: 23, color: colors.muted },
   status: { gap: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

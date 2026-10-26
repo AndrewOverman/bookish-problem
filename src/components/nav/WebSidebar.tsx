@@ -9,7 +9,7 @@ import { useClubAlerts } from '../../lib/clubAlerts';
 import { profileName, useMyProfile } from '../../lib/profile';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Avatar } from '../Avatar';
-import { colors, serif } from '../theme';
+import { colors, fonts } from '../theme';
 import { NAV_ITEMS, RAIL_WIDTH, SIDEBAR_WIDTH } from './navItems';
 
 type Props = { compact: boolean };
@@ -178,8 +178,8 @@ function BrandMark() {
     <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.markSpines}>
         <View style={[styles.spine, { height: 22, backgroundColor: colors.brass }]} />
-        <View style={[styles.spine, { height: 26, backgroundColor: '#B5793D' }]} />
-        <View style={[styles.spine, { height: 19, backgroundColor: '#7C8B6A', transform: [{ rotate: '-8deg' }] }]} />
+        <View style={[styles.spine, { height: 26, backgroundColor: '#A4513B' }]} />
+        <View style={[styles.spine, { height: 19, backgroundColor: '#C5CDBF', transform: [{ rotate: '-8deg' }] }]} />
       </View>
       <View style={styles.plank} />
     </View>
@@ -192,16 +192,16 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     gap: 28,
     borderRightWidth: 1,
-    borderRightColor: '#2A190F',
+    borderRightColor: 'rgba(0, 0, 0, 0.2)',
   },
   panelFull: { width: SIDEBAR_WIDTH, paddingHorizontal: 14 },
   panelCompact: { width: RAIL_WIDTH, paddingHorizontal: 12, alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, minHeight: 36 },
-  brandText: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.paper },
+  brandText: { ...fonts.brand, fontSize: 20, color: colors.paper },
   mark: { width: 32, alignItems: 'center' },
   markSpines: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   spine: { width: 8, borderRadius: 1.5 },
-  plank: { width: 32, height: 3, borderRadius: 1, backgroundColor: '#8A6A4F', marginTop: 1 },
+  plank: { width: 32, height: 3, borderRadius: 1, backgroundColor: colors.brass, marginTop: 1 },
   items: { gap: 4, flex: 1, alignSelf: 'stretch' },
   item: {
     flexDirection: 'row',

@@ -18,7 +18,7 @@ import { PollCard } from '../../components/club/PollCard';
 import { PollSheet } from '../../components/club/PollSheet';
 import { AverageRating, StarRating } from '../../components/club/StarRating';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
-import { colors, serif, ui } from '../../components/theme';
+import { colors, fonts, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts } from '../../lib/clubAlerts';
 import {
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
   cardLabel: { fontSize: 12, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   book: { flexDirection: 'row', gap: 16 },
   bookText: { flex: 1, gap: 4 },
-  bookTitle: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.text },
+  bookTitle: { ...fonts.title, fontSize: 20, color: colors.text },
   dates: { fontSize: 14, color: colors.text, marginTop: 4 },
   progressWrap: { gap: 4, marginTop: 4 },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.tint, overflow: 'hidden' },
@@ -641,7 +641,7 @@ const styles = StyleSheet.create({
   meeting: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   rate: { gap: 6 },
   rateLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
-  note: { fontSize: 13, color: '#2E7D4F', fontWeight: '600' },
+  note: { fontSize: 13, color: colors.success, fontWeight: '600' },
   memberProgress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   memberTrack: { width: 60, height: 6, borderRadius: 3, backgroundColor: colors.tint, overflow: 'hidden' },
   memberPercent: { fontSize: 12, fontWeight: '600', color: colors.muted, minWidth: 32 },

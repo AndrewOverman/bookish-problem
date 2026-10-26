@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3E6DE',
+    backgroundColor: colors.primaryTint,
     marginBottom: 8,
   },
   title: { fontSize: 17, fontWeight: '600', color: colors.text, textAlign: 'center' },
