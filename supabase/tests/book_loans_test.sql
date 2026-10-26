@@ -137,12 +137,37 @@ select tests.throws($$select * from public.book_loans$$, 'signed-out visitors ca
 select tests.login('00000000-0000-0000-0000-00000000000a');
 delete from public.book_loans where user_book_id = '20000000-0000-0000-0000-0000000000a1';
 select tests.ok(not tests.on_loan('20000000-0000-0000-0000-0000000000a1'), 'marking it returned clears on loan');
+select tests.ok((select count(*) from public.book_loan_history
+  where user_book_id = '20000000-0000-0000-0000-0000000000a1' and borrower = 'Sam Lee'
+    and lent_on = '2026-01-02' and returned_on = current_date) = 1,
+  'a returned loan is kept in the history, with today as the day it came back');
+select tests.throws($$insert into public.book_loan_history (user_book_id, user_id, borrower, lent_on)
+  values ('20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', 'Made up', '2026-01-01')$$,
+  'nobody writes history by hand');
+select tests.throws($$update public.book_loan_history set borrower = 'Someone else'$$,
+  'history cannot be edited');
+
+select tests.login('00000000-0000-0000-0000-00000000000b');
+select tests.ok((select count(*) from public.book_loan_history) = 0, 'a friend cannot see who borrowed alice''s books');
+delete from public.book_loan_history;
+select tests.anon();
+select tests.throws($$select * from public.book_loan_history$$, 'signed-out visitors cannot read loan history');
+
+select tests.login('00000000-0000-0000-0000-00000000000a');
+select tests.ok((select count(*) from public.book_loan_history) = 1, 'a friend cannot clear alice''s history');
 
 insert into public.book_loans (user_book_id, borrower) values ('20000000-0000-0000-0000-0000000000a2', 'Jo');
 delete from public.user_books where id = '20000000-0000-0000-0000-0000000000a2';
 reset role;
 select tests.ok(not exists (select 1 from public.book_loans where user_book_id = '20000000-0000-0000-0000-0000000000a2'),
   'removing a book removes its loan');
+select tests.ok(not exists (select 1 from public.book_loan_history where user_book_id = '20000000-0000-0000-0000-0000000000a2'),
+  'a loan ended by removing the book is not kept');
+select tests.login('00000000-0000-0000-0000-00000000000a');
+delete from public.book_loan_history;
+select tests.ok((select count(*) from public.book_loan_history) = 0, 'alice can clear her own history');
+delete from public.user_books where id = '20000000-0000-0000-0000-0000000000a1';
+reset role;
 
 rollback;
 \echo 'All book loan tests passed.'
