@@ -344,14 +344,11 @@ function Manage({ detail, onChanged }: { detail: UserDetail; onChanged: () => vo
             loading={busy === 'password'}
             disabled={password.length < PASSWORD_MIN}
           />
-          <Button
-            title="Email a reset link"
-            variant="secondary"
-            onPress={() => account('reset', { action: 'send_password_reset' }, `Reset link sent to ${user.email}.`)}
-            loading={busy === 'reset'}
-            disabled={!user.email}
-          />
         </View>
+        <Text style={styles.hint}>
+          To pick their own password, they tap “Forgot password?” on the sign-in screen. Reset links only work on the device
+          that asked for them, so an admin can’t send one.
+        </Text>
       </View>
 
       <View style={[ui.card, styles.form]}>

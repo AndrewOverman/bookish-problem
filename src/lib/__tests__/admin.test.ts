@@ -225,12 +225,6 @@ describe('managing accounts', () => {
     expect(mockFunctions.invoke).toHaveBeenCalledWith('admin-users', { body: { action: 'suspend', userId: 'u1' } });
   });
 
-  it('sends reset links back to the app’s set-a-new-password screen', async () => {
-    mockFunctions.invoke.mockResolvedValue({ data: { ok: true }, error: null });
-    await runAccountAction('u1', { action: 'send_password_reset' });
-    expect(mockFunctions.invoke.mock.calls[0][1].body.redirectTo).toBe('bookishproblem://auth/callback?flow=recovery');
-  });
-
   it('shows the function’s own reason when it refuses', async () => {
     mockFunctions.invoke.mockResolvedValue({
       data: null,

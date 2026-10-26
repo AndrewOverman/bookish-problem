@@ -1,6 +1,6 @@
 -- Admin dashboard: who the admins are, app-wide and per-user statistics, book clubs and
 -- their members, profile edits by an admin, and a log of errors people hit in the app.
--- Run after 0001-0012.
+-- Run after 0001-0013.
 --
 -- Nobody is an admin until you add yourself. In the SQL editor, after running this file:
 --
@@ -50,6 +50,26 @@ end;
 $$;
 
 revoke execute on function public.require_admin() from public, anon, authenticated;
+
+-- has_plus() (0012) only answers signed-in people about themselves. Admins see who has Plus
+-- on the dashboard, so they get an answer about anyone; everyone else still doesn't.
+create or replace function public.has_plus(uid uuid)
+returns boolean
+language sql
+stable
+security definer set search_path = public
+as $$
+  select (auth.uid() is null or uid = auth.uid() or public.is_admin())
+    and (
+      exists (
+        select 1 from public.subscriptions s
+        where s.user_id = uid
+          and (s.status in ('active', 'on_trial', 'past_due')
+            or (s.status = 'cancelled' and s.ends_at > now()))
+      )
+      or exists (select 1 from public.plus_trials t where t.user_id = uid and t.ends_at > now())
+    );
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Errors people hit in the app
@@ -173,7 +193,8 @@ begin
     'plus_members', (select count(*) from public.profiles p where public.has_plus(p.id)),
     'paying_subscribers', (select count(*) from public.subscriptions where status = 'active'),
     'trials_running', (select count(*) from public.plus_trials where ends_at > now()),
-    'editions', (select count(*) from public.books),
+    -- Each person has their own row for an ISBN (0013), so editions are counted by ISBN.
+    'editions', (select count(distinct coalesce(isbn13, id::text)) from public.books),
     'library_copies', (select count(*) from public.user_books where shelf = 'library'),
     'wishlist_items', (select count(*) from public.user_books where shelf = 'wishlist'),
     'books_read', (select count(*) from public.user_books where reading_status = 'read'),
@@ -197,26 +218,35 @@ begin
     'books_finished_by_month', public.monthly_counts(
       array(select finished_at::timestamptz from public.user_books where reading_status = 'read' and finished_at is not null)
     ),
+    -- Copies of the same ISBN count together, shown with the first row anyone added for it.
     'top_books', (
       select coalesce(jsonb_agg(t order by t.owners desc, t.title), '[]')
       from (
-        select b.id, b.title, b.authors, b.cover_url, b.isbn13, count(*) as owners
-        from public.user_books ub join public.books b on b.id = ub.book_id
-        where ub.shelf = 'library'
-        group by b.id
-        order by count(*) desc, b.title
-        limit 10
+        select b.id, b.title, b.authors, b.cover_url, b.isbn13, c.n as owners
+        from (
+          select (array_agg(b.id order by b.created_at, b.id))[1] as book_id, count(*) as n
+          from public.user_books ub join public.books b on b.id = ub.book_id
+          where ub.shelf = 'library'
+          group by coalesce(b.isbn13, b.id::text)
+          order by count(*) desc, min(b.title)
+          limit 10
+        ) c
+        join public.books b on b.id = c.book_id
       ) t
     ),
     'top_wished', (
       select coalesce(jsonb_agg(t order by t.wanted desc, t.title), '[]')
       from (
-        select b.id, b.title, b.authors, b.cover_url, b.isbn13, count(*) as wanted
-        from public.user_books ub join public.books b on b.id = ub.book_id
-        where ub.shelf = 'wishlist'
-        group by b.id
-        order by count(*) desc, b.title
-        limit 10
+        select b.id, b.title, b.authors, b.cover_url, b.isbn13, c.n as wanted
+        from (
+          select (array_agg(b.id order by b.created_at, b.id))[1] as book_id, count(*) as n
+          from public.user_books ub join public.books b on b.id = ub.book_id
+          where ub.shelf = 'wishlist'
+          group by coalesce(b.isbn13, b.id::text)
+          order by count(*) desc, min(b.title)
+          limit 10
+        ) c
+        join public.books b on b.id = c.book_id
       ) t
     )
   ) into result;

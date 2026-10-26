@@ -8,7 +8,6 @@ export type AdminAction =
   | { action: 'set_email'; userId: string; email: string }
   | { action: 'set_password'; userId: string; password: string }
   | { action: 'confirm_email'; userId: string }
-  | { action: 'send_password_reset'; userId: string; redirectTo?: string }
   | { action: 'remove_avatar'; userId: string }
   | { action: 'delete_user'; userId: string };
 
@@ -28,11 +27,9 @@ type Failure = { message: string } | null;
 export type ServiceClient = {
   auth: {
     admin: {
-      getUserById(id: string): Promise<{ data: { user: { email?: string } | null }; error: Failure }>;
       updateUserById(id: string, attributes: Record<string, unknown>): Promise<{ error: Failure }>;
       deleteUser(id: string): Promise<{ error: Failure }>;
     };
-    resetPasswordForEmail(email: string, options?: { redirectTo?: string }): Promise<{ error: Failure }>;
   };
   storage: {
     from(bucket: string): {
@@ -43,10 +40,11 @@ export type ServiceClient = {
   from(table: string): any;
 };
 
-const ACTIONS = ['suspend', 'unsuspend', 'set_email', 'set_password', 'confirm_email', 'send_password_reset', 'remove_avatar', 'delete_user'];
+const ACTIONS = ['suspend', 'unsuspend', 'set_email', 'set_password', 'confirm_email', 'remove_avatar', 'delete_user'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const PASSWORD_MIN = 6;
+/** As in the app (src/lib/profile.ts). */
+export const PASSWORD_MIN = 8;
 /** Subscription statuses that still bill, as in delete_my_account() (migration 0012). */
 const LIVE_SUBSCRIPTION = ['active', 'on_trial', 'past_due', 'paused', 'unpaid'];
 /** Long enough to mean "until an admin lifts it". */
@@ -67,10 +65,6 @@ export function parseAction(body: unknown): AdminAction {
       throw new AdminError(400, `Passwords need at least ${PASSWORD_MIN} characters.`);
     }
     return { action: 'set_password', userId: input.userId, password: input.password };
-  }
-  if (input.action === 'send_password_reset') {
-    const redirectTo = typeof input.redirectTo === 'string' ? input.redirectTo : undefined;
-    return { action: 'send_password_reset', userId: input.userId, redirectTo };
   }
   return { action: input.action, userId: input.userId } as AdminAction;
 }
@@ -108,13 +102,6 @@ export async function runAdminAction(service: ServiceClient, callerId: string, i
       return check((await admin.updateUserById(userId, { password: input.password })).error);
     case 'confirm_email':
       return check((await admin.updateUserById(userId, { email_confirm: true })).error);
-    case 'send_password_reset': {
-      const { data, error } = await admin.getUserById(userId);
-      check(error);
-      const email = data.user?.email;
-      if (!email) throw new AdminError(400, 'This account has no email address to send a reset link to.');
-      return check((await service.auth.resetPasswordForEmail(email, { redirectTo: input.redirectTo })).error);
-    }
     case 'remove_avatar': {
       await removeAvatarFiles(service, userId);
       const { error } = await service.from('profiles').update({ avatar_url: null }).eq('id', userId);

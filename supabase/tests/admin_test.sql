@@ -65,10 +65,13 @@ insert into public.app_admins (user_id) values ('00000000-0000-0000-0000-0000000
 insert into public.books (id, isbn13, title, authors, page_count) values
   ('10000000-0000-0000-0000-000000000001', '9780141439518', 'Pride and Prejudice', '{Jane Austen}', 400),
   ('10000000-0000-0000-0000-000000000002', '9780140449136', 'Crime and Punishment', '{Fyodor Dostoevsky}', 600);
+-- Carol added her own row for the same ISBN, as everyone does since migration 0013.
+insert into public.books (id, isbn13, title, authors, page_count, added_by) values
+  ('10000000-0000-0000-0000-000000000003', '9780141439518', 'Pride & Prejudice', '{Jane Austen}', 432, '00000000-0000-0000-0000-00000000000c');
 insert into public.user_books (user_id, book_id, shelf, reading_status, finished_at, rating) values
   ('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000001', 'library', 'read', '2026-03-02', 5),
   ('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000002', 'library', 'reading', null, null),
-  ('00000000-0000-0000-0000-00000000000c', '10000000-0000-0000-0000-000000000001', 'library', 'want_to_read', null, null),
+  ('00000000-0000-0000-0000-00000000000c', '10000000-0000-0000-0000-000000000003', 'library', 'want_to_read', null, null),
   ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000002', 'wishlist', 'want_to_read', null, null);
 insert into public.subscriptions (user_id, status, plan) values ('00000000-0000-0000-0000-00000000000b', 'active', 'monthly');
 insert into public.friendships (requester_id, addressee_id, status) values
@@ -132,6 +135,8 @@ select tests.throws($$insert into public.app_admins (user_id) values ('00000000-
   'regular users can''t add themselves to the admin list');
 select tests.throws($$select * from public.app_admins$$, 'regular users can''t read the admin list');
 select tests.throws($$select public.require_admin()$$, 'the admin check itself isn''t callable over the API');
+select tests.login('00000000-0000-0000-0000-00000000000c');
+select tests.ok(not public.has_plus('00000000-0000-0000-0000-00000000000b'), 'regular users still can''t find out who else has Plus');
 
 select tests.anon();
 select tests.throws($$select public.admin_app_stats()$$, 'signed-out visitors can''t call admin functions');
@@ -148,9 +153,12 @@ select tests.ok((select (s ->> 'users')::int = 3 and (s ->> 'new_users_7d')::int
   and (s ->> 'club_members')::int = 1 and (s ->> 'club_invites')::int = 1 and (s ->> 'errors_24h')::int = 21
   and (s -> 'status_counts' ->> 'reading')::int = 1
   and jsonb_array_length(s -> 'signups_by_month') = 12
+  and (s ->> 'editions')::int = 2
   and (s -> 'top_books' -> 0 ->> 'title') = 'Pride and Prejudice' and (s -> 'top_books' -> 0 ->> 'owners')::int = 2
   and (s -> 'top_wished' -> 0 ->> 'title') = 'Crime and Punishment'
   from public.admin_app_stats() s), 'admins see app-wide totals, monthly signups and the most-owned books');
+select tests.ok((select jsonb_array_length(s -> 'top_books') = 2 from public.admin_app_stats() s),
+  'everyone''s own rows for one ISBN count as one book');
 
 select tests.ok((select count(*) from public.admin_list_users()) = 3, 'admins see every account');
 select tests.ok((select email = 'bob@example.com' and library_count = 2 and read_count = 1 and reading_count = 1

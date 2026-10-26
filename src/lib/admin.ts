@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-import { authRedirectUrl } from './profile';
 import type { Period } from './stats';
 import { MONTH_LABELS } from './stats';
 import { supabase } from './supabase';
@@ -8,7 +7,7 @@ import type { ReadingStatus } from './types';
 
 /**
  * The admin dashboard's data. Everything here goes through the admin_* database functions
- * (migration 0013) and the admin-users Edge Function, which refuse anyone who isn't in
+ * (migration 0014) and the admin-users Edge Function, which refuse anyone who isn't in
  * app_admins, so these calls are safe to ship in the app everyone downloads.
  */
 
@@ -176,14 +175,14 @@ export function resetAdminCache() {
   adminCache.clear();
 }
 
-/** Whether someone is an admin. False when signed out, or before migration 0013 has run. */
+/** Whether someone is an admin. False when signed out, or before migration 0014 has run. */
 export async function checkIsAdmin(userId: string | undefined): Promise<boolean> {
   if (!userId) return false;
   const known = adminCache.get(userId);
   if (known !== undefined) return known;
   try {
     const { data, error } = await supabase.rpc('is_admin');
-    // A failed check (say, before migration 0013 has run) isn't remembered, so it's asked again next time.
+    // A failed check (say, before migration 0014 has run) isn't remembered, so it's asked again next time.
     if (error) return false;
     const admin = data === true;
     adminCache.set(userId, admin);
@@ -350,15 +349,13 @@ export async function setAdmin(userId: string, admin: boolean): Promise<void> {
 }
 
 export type AccountAction =
-  | { action: 'suspend' | 'unsuspend' | 'confirm_email' | 'remove_avatar' | 'delete_user' | 'send_password_reset' }
+  | { action: 'suspend' | 'unsuspend' | 'confirm_email' | 'remove_avatar' | 'delete_user' }
   | { action: 'set_email'; email: string }
   | { action: 'set_password'; password: string };
 
 /** Changes someone's sign-in through the admin-users Edge Function, which holds the service key. */
 export async function runAccountAction(userId: string, input: AccountAction): Promise<void> {
-  const body: Record<string, unknown> = { ...input, userId };
-  if (input.action === 'send_password_reset') body.redirectTo = authRedirectUrl('recovery');
-  const { error } = await supabase.functions.invoke('admin-users', { body });
+  const { error } = await supabase.functions.invoke('admin-users', { body: { ...input, userId } });
   if (!error) return;
   // A refusal comes back as JSON {error}; anything else (not deployed, offline) has its own message.
   const response = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;

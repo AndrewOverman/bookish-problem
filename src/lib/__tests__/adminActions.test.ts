@@ -13,11 +13,9 @@ function fakeService({ admin = false, billing = false, files = ['avatar-1.jpg'] 
   const service = {
     auth: {
       admin: {
-        getUserById: jest.fn(async () => ({ data: { user: { email: 'sam@example.com' } }, error: null })),
         updateUserById: jest.fn(async () => ({ error: null })),
         deleteUser: jest.fn(async () => ({ error: null })),
       },
-      resetPasswordForEmail: jest.fn(async () => ({ error: null })),
     },
     storage: { from: jest.fn(() => bucket) },
     from: jest.fn((table: string) =>
@@ -52,7 +50,9 @@ describe('admin-users function', () => {
       expect(() => parseAction({ action: 'drop_tables', userId: SAM })).toThrow('Unknown action.');
       expect(() => parseAction({ action: 'suspend', userId: 'sam' })).toThrow(/id is missing/);
       expect(() => parseAction({ action: 'set_email', userId: SAM, email: 'nope' })).toThrow(/email address/);
-      expect(() => parseAction({ action: 'set_password', userId: SAM, password: '123' })).toThrow(/at least 6/);
+      expect(() => parseAction({ action: 'set_password', userId: SAM, password: '1234567' })).toThrow(/at least 8/);
+      // Reset links only work on the device that asked for them, so admins can't send one.
+      expect(() => parseAction({ action: 'send_password_reset', userId: SAM })).toThrow('Unknown action.');
     });
   });
 
@@ -76,12 +76,6 @@ describe('admin-users function', () => {
       [SAM, { password: 'secret123' }],
       [SAM, { email_confirm: true }],
     ]);
-  });
-
-  it('emails a reset link to the account’s address', async () => {
-    const { service, raw } = fakeService();
-    await runAdminAction(service, ME, { action: 'send_password_reset', userId: SAM, redirectTo: 'bookishproblem://auth/callback' });
-    expect(raw.auth.resetPasswordForEmail).toHaveBeenCalledWith('sam@example.com', { redirectTo: 'bookishproblem://auth/callback' });
   });
 
   it('removes a profile picture’s files and clears it from the profile', async () => {

@@ -17,11 +17,11 @@ Set up the database by running each file in `supabase/migrations/` in order (`00
 
 ## Admin dashboard
 
-`/admin` shows every user with their numbers, book clubs and their members, app-wide statistics, and a filterable log of errors people hit in the app. Admins can also fix someone's username or name, remove their picture, change their email or password, send a reset link, suspend them, make them an admin, or delete the account. It appears as **Admin** in the web sidebar (and in Settings on phones) only for admins.
+`/admin` shows every user with their numbers, book clubs and their members, app-wide statistics, and a filterable log of errors people hit in the app. Admins can also fix someone's username or name, remove their picture, change their email or password, suspend them, make them an admin, or delete the account. It appears as **Admin** in the web sidebar (and in Settings on phones) only for admins.
 
 To set it up:
 
-1. Run `supabase/migrations/0013_admin_dashboard.sql` like the others, then make yourself the first admin in the SQL editor:
+1. Run `supabase/migrations/0014_admin_dashboard.sql` like the others, then make yourself the first admin in the SQL editor:
    ```sql
    insert into public.app_admins (user_id) select id from auth.users where email = 'you@example.com';
    ```

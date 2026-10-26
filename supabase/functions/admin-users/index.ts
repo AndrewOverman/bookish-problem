@@ -1,5 +1,5 @@
 // Edge Function behind the admin dashboard's account controls: suspend, change email or
-// password, confirm an email, send a reset link, remove a picture, delete an account.
+// password, confirm an email, remove a picture, delete an account.
 // Deploy with `npx supabase functions deploy admin-users` (see README). Supabase provides
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY to every function.
 import { createClient } from 'npm:@supabase/supabase-js@2';
