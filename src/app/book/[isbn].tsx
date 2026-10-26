@@ -8,7 +8,7 @@ import { BuyButton } from '../../components/BuyButton';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { Toast, type ToastMessage } from '../../components/Toast';
-import { colors, fonts, ui } from '../../components/theme';
+import { colors, fonts, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn, normalizeIsbn } from '../../lib/bookApi';
 import { addToShelf, getCatalogBook, getMyCatalogBook, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   edition: { color: colors.primary, fontWeight: '600' },
   facts: { gap: 6 },
   fact: { flexDirection: 'row', gap: 12 },
-  factLabel: { width: 84, fontSize: 15, color: colors.muted },
+  factLabel: { width: 84, fontSize: typeScale.body, color: colors.muted },
   actions: { gap: 12 },
   buttonColumn: { gap: 12 },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
@@ -378,10 +378,10 @@ const styles = StyleSheet.create({
   },
   wideTitle: {
     ...fonts.title,
-    fontSize: 36,
+    fontSize: typeScale.hero,
     lineHeight: 42,
   },
-  wideSubtitle: { fontSize: 18 },
-  wideAuthors: { fontSize: 17 },
+  wideSubtitle: { fontSize: typeScale.item },
+  wideAuthors: { fontSize: typeScale.item },
   wideEdition: { marginTop: 4 },
 });

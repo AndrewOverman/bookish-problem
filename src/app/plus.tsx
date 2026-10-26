@@ -7,7 +7,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { Button } from '../components/Button';
 import { pageStyle, useIsWide } from '../components/layout';
 import { PlusMark } from '../components/PlusUpsell';
-import { colors, fonts, ui } from '../components/theme';
+import { colors, fonts, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import {
   checkoutUrl,
@@ -145,7 +145,7 @@ export default function PlusScreen() {
                   style={({ pressed }) => [ui.card, styles.price, i === 0 && styles.priceBest, wide && { flex: 1 }, pressed && { opacity: 0.8 }]}
                 >
                   {choice === 'founding' ? (
-                    <Text style={styles.priceTag}>Founding member · {spots} of 200 left</Text>
+                    <Text style={styles.priceTag}>Founding member, {spots} of 200 left</Text>
                   ) : i === 0 ? (
                     <Text style={styles.priceTag}>Best value</Text>
                   ) : null}
@@ -189,8 +189,8 @@ export default function PlusScreen() {
 const styles = StyleSheet.create({
   content: { gap: 20, paddingBottom: 48 },
   hero: { gap: 8, alignItems: 'flex-start', paddingTop: 8 },
-  heroTitle: { ...fonts.title, fontSize: 30, lineHeight: 36, color: colors.text },
-  heroText: { fontSize: 16, lineHeight: 23, color: colors.muted },
+  heroTitle: { ...fonts.title, fontSize: typeScale.page, lineHeight: 36, color: colors.text },
+  heroText: { fontSize: typeScale.body, lineHeight: 23, color: colors.muted },
   status: { gap: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   features: { gap: 14 },
@@ -199,11 +199,11 @@ const styles = StyleSheet.create({
   pricesWide: { flexDirection: 'row' },
   price: { gap: 4, padding: 16 },
   priceBest: { borderColor: colors.primary, borderWidth: 2 },
-  priceTag: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.5 },
-  priceLabel: { fontSize: 15, color: colors.muted },
-  priceValue: { fontSize: 30, fontWeight: '700', color: colors.text },
-  pricePer: { fontSize: 16, fontWeight: '400', color: colors.muted },
-  priceWas: { fontSize: 14, color: colors.muted, textDecorationLine: 'line-through' },
-  small: { fontSize: 13, lineHeight: 19, color: colors.muted },
+  priceTag: { alignSelf: 'flex-start', fontSize: typeScale.fine, fontWeight: '600', color: colors.primary },
+  priceLabel: { fontSize: typeScale.body, color: colors.muted },
+  priceValue: { fontSize: typeScale.page, fontWeight: '700', color: colors.text },
+  pricePer: { fontSize: typeScale.body, fontWeight: '400', color: colors.muted },
+  priceWas: { fontSize: typeScale.body, color: colors.muted, textDecorationLine: 'line-through' },
+  small: { fontSize: typeScale.fine, lineHeight: 19, color: colors.muted },
   link: { color: colors.primary, fontWeight: '600' },
 });

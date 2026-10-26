@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './Button';
-import { colors } from './theme';
+import { colors, typeScale } from './theme';
 
 export type EmptyAction = { label: string; onPress: () => void };
 
@@ -44,8 +44,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
     marginBottom: 8,
   },
-  title: { fontSize: 17, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  text: { fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: 'center' },
+  title: { fontSize: typeScale.item, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  text: { fontSize: typeScale.body, lineHeight: 21, color: colors.muted, textAlign: 'center' },
   action: { marginTop: 12, minWidth: 200 },
 });
 

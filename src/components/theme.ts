@@ -21,7 +21,6 @@ const light = {
   gilt: '#B8923A',
   giltTint: '#EFE5CC',
   stamp: '#3B4A9C',
-  placeholder: '#858E89',
   scrim: 'rgba(20, 33, 28, 0.5)',
   // Navigation chrome: a buckram panel with gilt highlights, like the sign-in hero.
   ink: '#1F4D3F',
@@ -51,7 +50,6 @@ const dark: Palette = {
   gilt: '#D4AF5A',
   giltTint: '#3A3320',
   stamp: '#A9B5F2',
-  placeholder: '#77827C',
   scrim: 'rgba(0, 0, 0, 0.6)',
   ink: '#0E1814',
   paper: '#E6EAE3',
@@ -77,7 +75,9 @@ export const colors: Palette = scheme === 'dark' ? dark : light;
 export const marks = { finished: '#A07E2C', loan: '#3B4A9C' };
 
 /** Six sizes, plus 16 for text fields so Safari doesn't zoom in when one is focused. */
-export const type = {
+export const typeScale = {
+  // Tab bar labels, count badges and chart axes only.
+  tiny: 11,
   fine: 13,
   body: 15,
   input: 16,
@@ -119,11 +119,11 @@ export const floating = Platform.select({
 export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 12 },
-  title: { ...fonts.title, fontSize: type.section, color: colors.text },
-  subtitle: { fontSize: type.body, color: colors.muted },
-  body: { fontSize: type.body, color: colors.text },
+  title: { ...fonts.title, fontSize: typeScale.section, color: colors.text },
+  subtitle: { fontSize: typeScale.body, color: colors.muted },
+  body: { fontSize: typeScale.body, color: colors.text },
   // A sentence-case heading over a group of rows or fields.
-  label: { fontSize: type.body, fontWeight: '600', color: colors.text },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   input: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -131,7 +131,7 @@ export const ui = StyleSheet.create({
     borderRadius: radius.small,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: type.input,
+    fontSize: typeScale.input,
     color: colors.text,
   },
   card: {
@@ -147,5 +147,5 @@ export const ui = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  empty: { textAlign: 'center', color: colors.muted, marginTop: 48, fontSize: type.body },
+  empty: { textAlign: 'center', color: colors.muted, marginTop: 48, fontSize: typeScale.body },
 });

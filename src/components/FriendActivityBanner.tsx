@@ -16,7 +16,7 @@ import {
 
 import { useAuth } from '../lib/auth';
 import { describeCard, takeFriendActivity, toActivityCards, type ActivityCard } from '../lib/friendActivity';
-import { colors, floating, fonts } from './theme';
+import { colors, floating, fonts, typeScale } from './theme';
 
 /** How long each card stays up before the next one (or the banner leaves). */
 export const CARD_MS = 5000;
@@ -252,9 +252,9 @@ const styles = StyleSheet.create({
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   cover: { width: 32, height: 46, borderRadius: 3, backgroundColor: colors.tint },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, fontSize: 14, lineHeight: 19, color: colors.text },
+  text: { flex: 1, fontSize: typeScale.body, lineHeight: 19, color: colors.text },
   strong: { fontWeight: '700' },
   title: fonts.book,
-  count: { fontSize: 12, color: colors.muted },
+  count: { fontSize: typeScale.fine, color: colors.muted },
   close: { padding: 6 },
 });

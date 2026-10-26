@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { SupporterBadge as Badge } from '../lib/plus';
-import { colors } from './theme';
+import { colors, typeScale } from './theme';
 
 /** A card in place of a Plus feature: what it is, and a way to the upgrade page. */
 export function PlusUpsell({
@@ -79,8 +79,8 @@ const styles = StyleSheet.create({
     borderColor: colors.brass,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text, flexShrink: 1 },
-  text: { fontSize: 15, lineHeight: 21, color: colors.muted },
+  title: { fontSize: typeScale.item, fontWeight: '700', color: colors.text, flexShrink: 1 },
+  text: { fontSize: typeScale.body, lineHeight: 21, color: colors.muted },
   button: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -92,11 +92,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.primary,
   },
-  buttonText: { fontSize: 15, fontWeight: '600', color: colors.primaryText },
-  compact: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  buttonText: { fontSize: typeScale.body, fontWeight: '600', color: colors.primaryText },
+  compact: { fontSize: typeScale.body, lineHeight: 20, color: colors.muted },
   link: { color: colors.primary, fontWeight: '600' },
   mark: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: colors.ink },
-  markText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, color: colors.brass },
+  markText: { fontSize: typeScale.tiny, fontWeight: '800', letterSpacing: 0.8, color: colors.brass },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -108,5 +108,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tint,
   },
   foundingBadge: { backgroundColor: colors.brass },
-  badgeText: { fontSize: 12, fontWeight: '600', color: colors.primary },
+  badgeText: { fontSize: typeScale.fine, fontWeight: '600', color: colors.primary },
 });

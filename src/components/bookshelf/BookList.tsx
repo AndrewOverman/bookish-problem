@@ -9,7 +9,7 @@ import type { Book, UserBook } from '../../lib/types';
 import { Button } from '../Button';
 import type { EmptyAction } from '../EmptyState';
 import { StatusFilter } from '../StatusFilter';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 import { CoverFace } from './BookFaces';
 import { ShelfSwitchView, useShelfSwitch } from './ShelfSwitch';
 
@@ -201,13 +201,13 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.tint },
   text: { flex: 1, gap: 4 },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  author: { fontSize: 14, color: colors.muted },
+  title: { fontSize: typeScale.item, fontWeight: '700', color: colors.text },
+  author: { fontSize: typeScale.body, color: colors.muted },
   stars: { flexDirection: 'row', gap: 2, marginTop: 2 },
   unrated: { opacity: 0.35 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   tag: {
-    fontSize: 12,
+    fontSize: typeScale.fine,
     color: colors.primary,
     backgroundColor: colors.tint,
     borderRadius: 10,

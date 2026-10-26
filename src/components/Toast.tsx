@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { useIsWide } from './layout';
-import { colors, floating } from './theme';
+import { colors, floating, typeScale } from './theme';
 
 /** How long a toast stays up, matching the tag editor's Undo. */
 export const TOAST_MS = 5000;
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     ...floating,
   },
-  text: { flex: 1, color: colors.paper, fontSize: 15, paddingVertical: 12 },
+  text: { flex: 1, color: colors.paper, fontSize: typeScale.body, paddingVertical: 12 },
   action: { minHeight: 44, minWidth: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  actionText: { color: colors.brass, fontWeight: '700', fontSize: 15 },
+  actionText: { color: colors.brass, fontWeight: '700', fontSize: typeScale.body },
 });

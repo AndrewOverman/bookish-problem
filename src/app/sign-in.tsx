@@ -17,7 +17,7 @@ import { Button } from '../components/Button';
 import { Captcha } from '../components/Captcha';
 import { ResendConfirmation } from '../components/ResendConfirmation';
 import { SignInBadge, SignInHero } from '../components/SignInArt';
-import { colors, fonts, ui } from '../components/theme';
+import { colors, fonts, typeScale, ui } from '../components/theme';
 import type { CaptchaHandle } from '../lib/captcha';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { friendlyError } from '../lib/errors';
@@ -302,7 +302,7 @@ function Field({ label, hint, error, accessory, style, onFocus, onBlur, ...input
         <TextInput
           {...input}
           accessibilityLabel={label}
-          placeholderTextColor={colors.placeholder}
+          placeholderTextColor={colors.muted}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -321,18 +321,18 @@ function Field({ label, hint, error, accessory, style, onFocus, onBlur, ...input
 }
 
 const styles = StyleSheet.create({
-  terms: { fontSize: 13, lineHeight: 19, color: colors.muted, textAlign: 'center' },
+  terms: { fontSize: typeScale.fine, lineHeight: 19, color: colors.muted, textAlign: 'center' },
   split: { flex: 1, flexDirection: 'row', backgroundColor: colors.background },
   pane: { flex: 1 },
   paneContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   back: { position: 'absolute', top: 24, left: 32, paddingVertical: 4 },
-  backLabel: { color: colors.muted, fontSize: 14, fontWeight: '500' },
+  backLabel: { color: colors.muted, fontSize: typeScale.body, fontWeight: '500' },
   card: { width: '100%', maxWidth: 400 },
   phoneContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   form: { width: '100%', maxWidth: 400, alignSelf: 'center', gap: 16 },
   header: { gap: 6, marginBottom: 4 },
-  title: { ...fonts.title, fontSize: 30, color: colors.text },
-  subtitle: { fontSize: 15, lineHeight: 22, color: colors.muted },
+  title: { ...fonts.title, fontSize: typeScale.page, color: colors.text },
+  subtitle: { fontSize: typeScale.body, lineHeight: 22, color: colors.muted },
   strong: { fontWeight: '600', color: colors.text },
   tabs: { flexDirection: 'row', backgroundColor: colors.tint, borderRadius: 10, padding: 4 },
   tab: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
@@ -343,11 +343,11 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
   },
-  tabLabel: { fontSize: 14, fontWeight: '600', color: colors.muted },
+  tabLabel: { fontSize: typeScale.body, fontWeight: '600', color: colors.muted },
   tabLabelActive: { color: colors.text },
   field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text },
-  hint: { fontSize: 12, color: colors.muted },
+  label: { fontSize: typeScale.fine, fontWeight: '600', color: colors.text },
+  hint: { fontSize: typeScale.fine, color: colors.muted },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -360,15 +360,15 @@ const styles = StyleSheet.create({
   },
   inputFocused: { borderColor: colors.primary },
   inputError: { borderColor: colors.danger },
-  error: { fontSize: 12, color: colors.danger },
+  error: { fontSize: typeScale.fine, color: colors.danger },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: typeScale.input,
     paddingVertical: 10,
     color: colors.text,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  accessory: { fontSize: 13, fontWeight: '600', color: colors.primary, marginLeft: 8 },
+  accessory: { fontSize: typeScale.fine, fontWeight: '600', color: colors.primary, marginLeft: 8 },
   notice: {
     backgroundColor: colors.dangerTint,
     borderColor: colors.dangerBorder,
@@ -377,9 +377,9 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 8,
   },
-  noticeText: { color: colors.danger, fontSize: 14, lineHeight: 20 },
-  switch: { textAlign: 'center', fontSize: 14, color: colors.muted },
+  noticeText: { color: colors.danger, fontSize: typeScale.body, lineHeight: 20 },
+  switch: { textAlign: 'center', fontSize: typeScale.body, color: colors.muted },
   switchLink: { color: colors.primary, fontWeight: '600' },
   forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, marginTop: -16, marginRight: -8 },
-  forgotText: { fontSize: 14, fontWeight: '600', color: colors.primary },
+  forgotText: { fontSize: typeScale.body, fontWeight: '600', color: colors.primary },
 });

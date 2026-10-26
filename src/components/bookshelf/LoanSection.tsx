@@ -7,7 +7,7 @@ import { listFriendships } from '../../lib/friends';
 import { getLoan, lendBook, MAX_BORROWER_LENGTH, returnBook, type Loan } from '../../lib/loans';
 import { parseFinishDate } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 
 const MAX_SUGGESTIONS = 4;
 
@@ -228,7 +228,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   strong: { fontWeight: '700' },
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     // The green of every other button; stamp blue stays for the on-loan badge and note.
     backgroundColor: colors.primary,
   },
-  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
+  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: typeScale.body },
   disabled: { opacity: 0.6 },
   outline: {
     flexDirection: 'row',
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
-  outlineText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
-  error: { color: colors.danger, fontSize: 13 },
+  outlineText: { color: colors.primary, fontWeight: '700', fontSize: typeScale.body },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
+  error: { color: colors.danger, fontSize: typeScale.fine },
 });

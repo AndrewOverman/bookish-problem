@@ -31,7 +31,7 @@ import { Button } from '../Button';
 import { BuyButton } from '../BuyButton';
 import { DateChoice, type DatePreset } from '../club/DateChoice';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { colors, fonts, ui } from '../theme';
+import { colors, fonts, typeScale, ui } from '../theme';
 import { CoverFace } from './BookFaces';
 import { BookSpread } from './BookSpread';
 import { SeriesLink } from './SeriesLink';
@@ -488,9 +488,9 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
 const styles = StyleSheet.create({
   wrap: { gap: 20 },
   header: { flexDirection: 'row', gap: 16 },
-  owner: { color: colors.primary, fontWeight: '700', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6 },
+  owner: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   section: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1,
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     backgroundColor: colors.primary,
   },
-  finishText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
+  finishText: { color: colors.primaryText, fontWeight: '700', fontSize: typeScale.body },
   // Each star's padding makes a 44-point target; it also spaces them out.
   stars: { flexDirection: 'row', marginLeft: -8 },
   star: { padding: 8 },
@@ -521,16 +521,16 @@ const styles = StyleSheet.create({
   dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
   finished: { flexBasis: '100%' },
   mine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  mineText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  mineText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   friendButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   linkPress: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   removeRow: { alignSelf: 'flex-start', marginTop: 8 },
   muted: { color: colors.muted },
   notes: { minHeight: 96, textAlignVertical: 'top' },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   titlePage: { alignItems: 'center', gap: 8, paddingBottom: 8 },
   bigCover: { marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  spreadTitle: { ...fonts.title, fontSize: 28, color: colors.text, textAlign: 'center' },
-  byline: { ...fonts.bookItalic, fontSize: 17, color: colors.text },
+  spreadTitle: { ...fonts.title, fontSize: typeScale.page, color: colors.text, textAlign: 'center' },
+  byline: { ...fonts.bookItalic, fontSize: typeScale.item, color: colors.text },
   centered: { textAlign: 'center' },
 });

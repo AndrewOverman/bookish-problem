@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 
 import { formatCount, formatShortCount, type Period } from '../../lib/stats';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 
 type Props = {
   title: string;
@@ -134,9 +134,9 @@ function niceStep(max: number): number {
 
 const styles = StyleSheet.create({
   card: { gap: 4, paddingRight: 4, overflow: 'hidden' },
-  title: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  title: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   // Keeps its line while empty, so tapping a bar doesn't push the chart down.
-  caption: { fontSize: 15, lineHeight: 20, minHeight: 20, color: colors.text, marginBottom: 12 },
-  axisText: { fontSize: 11, color: colors.muted },
-  barNumber: { fontSize: 11, fontWeight: '600', color: colors.text, textAlign: 'center', marginBottom: 2 },
+  caption: { fontSize: typeScale.body, lineHeight: 20, minHeight: 20, color: colors.text, marginBottom: 12 },
+  axisText: { fontSize: typeScale.tiny, color: colors.muted },
+  barNumber: { fontSize: typeScale.tiny, fontWeight: '600', color: colors.text, textAlign: 'center', marginBottom: 2 },
 });

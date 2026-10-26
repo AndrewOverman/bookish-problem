@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts, type } from './theme';
+import { colors, fonts, typeScale } from './theme';
 
 // Decorative row of book spines: [height, width, color, has band].
 const SPINES: [number, number, string, boolean][] = [
@@ -59,7 +59,7 @@ export function SignInBadge() {
   return (
     <View style={styles.badge}>
       <Shelf scale={0.32} />
-      <Text style={[styles.brand, { color: colors.primary, fontSize: type.item }]}>Bookish Problem</Text>
+      <Text style={[styles.brand, { color: colors.primary, fontSize: typeScale.item }]}>Bookish Problem</Text>
     </View>
   );
 }
@@ -72,10 +72,10 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
     justifyContent: 'space-between',
   },
-  brand: { ...fonts.brand, fontSize: type.section, color: colors.paper },
+  brand: { ...fonts.brand, fontSize: typeScale.section, color: colors.paper },
   heroBody: { maxWidth: 460, gap: 16 },
-  heroTitle: { ...fonts.title, fontSize: type.hero, lineHeight: 44, color: colors.paper },
-  heroText: { fontSize: type.item, lineHeight: 25, color: colors.paper, opacity: 0.8 },
+  heroTitle: { ...fonts.title, fontSize: typeScale.hero, lineHeight: 44, color: colors.paper },
+  heroText: { fontSize: typeScale.item, lineHeight: 25, color: colors.paper, opacity: 0.8 },
   spines: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, paddingLeft: 8 },
   spine: { borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   band: { position: 'absolute', left: 0, right: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.35)' },

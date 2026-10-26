@@ -16,7 +16,7 @@ import type { ShelfDisplay, UserBook } from '../../lib/types';
 import type { EmptyAction } from '../EmptyState';
 import { LibraryTools } from '../LibraryTools';
 import { StatusFilter } from '../StatusFilter';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 import { BookList } from './BookList';
 import { CoverFace, SpineFace } from './BookFaces';
 import { bookLook, SHELF_COVER_RATIO } from './bookLook';
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brass,
   },
   emptyButtonPressed: { opacity: 0.8 },
-  emptyButtonText: { color: colors.ink, fontWeight: '700', fontSize: 15 },
+  emptyButtonText: { color: colors.ink, fontWeight: '700', fontSize: typeScale.body },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',

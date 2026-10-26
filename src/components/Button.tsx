@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors } from './theme';
+import { colors, typeScale } from './theme';
 
 type Props = {
   title: string;
@@ -38,5 +38,5 @@ const styles = StyleSheet.create({
   base: { borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  label: { fontSize: 16, fontWeight: '600' },
+  label: { fontSize: typeScale.item, fontWeight: '600' },
 });

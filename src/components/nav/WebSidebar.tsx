@@ -9,7 +9,7 @@ import { useClubAlerts } from '../../lib/clubAlerts';
 import { profileName, useMyProfile } from '../../lib/profile';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Avatar } from '../Avatar';
-import { colors, fonts } from '../theme';
+import { colors, fonts, typeScale } from '../theme';
 import { NAV_ITEMS, RAIL_WIDTH, SIDEBAR_WIDTH } from './navItems';
 
 type Props = { compact: boolean };
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   panelFull: { width: SIDEBAR_WIDTH, paddingHorizontal: 14 },
   panelCompact: { width: RAIL_WIDTH, paddingHorizontal: 12, alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, minHeight: 36 },
-  brandText: { ...fonts.brand, fontSize: 20, color: colors.paper },
+  brandText: { ...fonts.brand, fontSize: typeScale.section, color: colors.paper },
   mark: { width: 32, alignItems: 'center' },
   markSpines: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   spine: { width: 8, borderRadius: 1.5 },
@@ -235,8 +235,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeCompact: { position: 'absolute', top: 4, right: 8, minWidth: 16, height: 16, paddingHorizontal: 4 },
-  badgeText: { color: colors.ink, fontSize: 11, fontWeight: '800' },
-  itemText: { fontSize: 15, fontWeight: '500', color: colors.paper, opacity: 0.8 },
+  badgeText: { color: colors.ink, fontSize: typeScale.tiny, fontWeight: '800' },
+  itemText: { fontSize: typeScale.body, fontWeight: '500', color: colors.paper, opacity: 0.8 },
   itemTextActive: { opacity: 1, fontWeight: '700' },
   footer: {
     alignSelf: 'stretch',
@@ -248,6 +248,6 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10 },
   whoCompact: { justifyContent: 'center', paddingHorizontal: 0 },
   whoText: { flex: 1, minWidth: 0 },
-  name: { color: colors.paper, fontSize: 14, fontWeight: '600' },
-  email: { color: colors.paper, opacity: 0.7, fontSize: 12 },
+  name: { color: colors.paper, fontSize: typeScale.body, fontWeight: '600' },
+  email: { color: colors.paper, opacity: 0.7, fontSize: typeScale.fine },
 });

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInpu
 import { Button } from '../components/Button';
 import { pageStyle, useIsWide } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, ui } from '../components/theme';
+import { colors, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { normalizeIsbn } from '../lib/bookApi';
 import { addManualBook, EMPTY_MANUAL_FORM, MANUAL_FORMATS, type ManualBookForm } from '../lib/manualBook';
@@ -151,7 +151,7 @@ function Field({ label, hint, ...input }: { label: string; hint?: string } & Tex
 const styles = StyleSheet.create({
   content: { gap: 14, paddingBottom: 48 },
   field: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   pair: { flexDirection: 'row', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.text },
+  chipText: { fontSize: typeScale.body, color: colors.text },
   chipTextOn: { color: colors.primaryText, fontWeight: '600' },
   buttonColumn: { gap: 12, marginTop: 4 },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },

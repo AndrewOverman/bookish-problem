@@ -8,7 +8,7 @@ import { Page, PageHeader, useColumns } from '../../components/layout';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { PlusUpsell } from '../../components/PlusUpsell';
 import { PeriodChart } from '../../components/stats/PeriodChart';
-import { colors, ui } from '../../components/theme';
+import { colors, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getReadBooks } from '../../lib/collection';
 import { openShelfBook } from '../../lib/openBook';
@@ -219,19 +219,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.text },
+  chipText: { fontSize: typeScale.body, color: colors.text },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { flexGrow: 1, flexBasis: 150, gap: 2, padding: 14 },
-  tileLabel: { fontSize: 13, color: colors.muted },
-  tileValue: { fontSize: 28, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
-  tileUnit: { fontSize: 15, fontWeight: '400', color: colors.muted },
-  tileDetail: { fontSize: 13, color: colors.muted },
-  note: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  tileLabel: { fontSize: typeScale.fine, color: colors.muted },
+  tileValue: { fontSize: typeScale.page, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  tileUnit: { fontSize: typeScale.body, fontWeight: '400', color: colors.muted },
+  tileDetail: { fontSize: typeScale.fine, color: colors.muted },
+  note: { fontSize: typeScale.body, lineHeight: 20, color: colors.muted },
   undated: { gap: 2 },
   undatedToggle: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   undatedBook: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   charts: { gap: 16 },
   chartsRow: { flexDirection: 'row' },
   chartCell: { flex: 1 },

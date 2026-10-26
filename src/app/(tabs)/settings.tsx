@@ -11,7 +11,7 @@ import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { PlusMark } from '../../components/PlusUpsell';
 import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
-import { colors, ui } from '../../components/theme';
+import { colors, typeScale, ui } from '../../components/theme';
 import { deleteMyAccount } from '../../lib/account';
 import { useAuth } from '../../lib/auth';
 import { friendlyError } from '../../lib/errors';
@@ -338,11 +338,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   choiceOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  choiceText: { fontSize: 15, color: colors.text },
+  choiceText: { fontSize: typeScale.body, color: colors.text },
   choiceTextOn: { color: colors.primaryText, fontWeight: '600' },
   legal: { gap: 10 },
-  legalLink: { fontSize: 15, color: colors.primary, fontWeight: '600' },
-  heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  legalLink: { fontSize: typeScale.body, color: colors.primary, fontWeight: '600' },
+  heading: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   section: { marginTop: 12 },
   option: { gap: 12 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

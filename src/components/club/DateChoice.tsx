@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { addDays, isoDate, parseIsoDate } from '../../lib/clubs';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 
 export type DatePreset = { label: string; days: number };
 
@@ -84,7 +84,7 @@ export function DateChoice({ label, presets, from, value, onChange, min, max, la
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  label: { fontSize: 15, fontWeight: '700', color: colors.text },
+  label: { fontSize: typeScale.body, fontWeight: '700', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -95,8 +95,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 14, color: colors.text, fontWeight: '500' },
+  chipText: { fontSize: typeScale.body, color: colors.text, fontWeight: '500' },
   chipTextOn: { color: colors.primaryText, fontWeight: '700' },
   input: { maxWidth: 200 },
-  error: { color: colors.danger, fontSize: 13 },
+  error: { color: colors.danger, fontSize: typeScale.fine },
 });

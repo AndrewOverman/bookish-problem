@@ -6,7 +6,7 @@ import { Button } from '../components/Button';
 import { pageStyle, useIsWide } from '../components/layout';
 import { PlusUpsell } from '../components/PlusUpsell';
 import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, ui } from '../components/theme';
+import { colors, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { importLibrary, parseImport, SOURCE_NAMES, type ImportResult, type ParsedImport } from '../lib/libraryImport';
 import { usePlan } from '../lib/plus';
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.text },
+  chipText: { fontSize: typeScale.body, color: colors.text },
   chipTextOn: { color: colors.primaryText, fontWeight: '600' },
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: colors.primary },

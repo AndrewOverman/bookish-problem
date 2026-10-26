@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { friendlyError } from '../../lib/errors';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 
 const STEPS = [25, 50, 75];
 
@@ -97,7 +97,7 @@ export function CheckIn({ percent, onSave }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  label: { fontSize: 14, fontWeight: '700', color: colors.text },
+  label: { fontSize: typeScale.body, fontWeight: '700', color: colors.text },
   value: { color: colors.primary },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   chip: {
@@ -112,12 +112,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 14, fontWeight: '600', color: colors.text },
+  chipText: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   chipTextOn: { color: colors.primaryText },
   doneOn: { backgroundColor: colors.success, borderColor: colors.success },
   typed: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   input: { width: 64, paddingVertical: 6, textAlign: 'center' },
   set: { paddingHorizontal: 10, paddingVertical: 6 },
-  setText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
-  error: { color: colors.danger, fontSize: 13 },
+  setText: { color: colors.primary, fontWeight: '700', fontSize: typeScale.body },
+  error: { color: colors.danger, fontSize: typeScale.fine },
 });

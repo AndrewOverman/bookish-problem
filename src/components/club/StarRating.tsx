@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../theme';
+import { colors, typeScale } from '../theme';
 
 const GOLD = colors.gilt;
 
@@ -53,5 +53,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 4 },
   tappableRow: { gap: 0, marginLeft: -11 },
   average: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  averageText: { fontSize: 13, color: colors.muted },
+  averageText: { fontSize: typeScale.fine, color: colors.muted },
 });

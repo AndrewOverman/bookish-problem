@@ -6,7 +6,7 @@ import { searchWorks } from '../../lib/bookApi';
 import { bookFromWork, type ClubBook } from '../../lib/clubs';
 import { displayCoverUrl } from '../../lib/imageUrls';
 import type { Work } from '../../lib/types';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 
 const DEBOUNCE_MS = 400;
 const LIMIT = 8;
@@ -129,7 +129,7 @@ export function Cover({ url, title, size = 'small' }: { url: string | null; titl
     <Image source={{ uri }} style={box} accessibilityIgnoresInvertColors />
   ) : (
     <View style={[box, styles.placeholder]}>
-      <Text style={[styles.placeholderText, size === 'large' && { fontSize: 28 }]}>{title.slice(0, 1)}</Text>
+      <Text style={[styles.placeholderText, size === 'large' && { fontSize: typeScale.page }]}>{title.slice(0, 1)}</Text>
     </View>
   );
 }
@@ -137,8 +137,8 @@ export function Cover({ url, title, size = 'small' }: { url: string | null; titl
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0 },
-  input: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text, outlineWidth: 0 },
-  error: { color: colors.danger, fontSize: 14 },
+  input: { flex: 1, paddingVertical: 10, fontSize: typeScale.input, color: colors.text, outlineWidth: 0 },
+  error: { color: colors.danger, fontSize: typeScale.body },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -152,10 +152,10 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.tint },
   off: { opacity: 0.5 },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: '600', color: colors.text },
-  authors: { fontSize: 13, color: colors.muted },
+  title: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
+  authors: { fontSize: typeScale.fine, color: colors.muted },
   cover: { width: 36, height: 54, borderRadius: 3, backgroundColor: colors.tint },
   coverLarge: { width: 72, height: 108, borderRadius: 4, backgroundColor: colors.tint },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  placeholderText: { fontSize: 16, fontWeight: '700', color: colors.muted },
+  placeholderText: { fontSize: typeScale.item, fontWeight: '700', color: colors.muted },
 });

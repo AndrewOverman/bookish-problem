@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { positionLabel, type SeriesInfo } from '../../lib/series';
 import type { Book } from '../../lib/types';
 import { useBookSeries } from '../../lib/useBookSeries';
-import { colors } from '../theme';
+import { colors, typeScale } from '../theme';
 
 /** Opens Search on every book in the series, in reading order. */
 export function openSeries(series: SeriesInfo) {
@@ -56,6 +56,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
   },
   centered: { alignSelf: 'center' },
-  text: { flexShrink: 1, fontSize: 14, color: colors.primary },
+  text: { flexShrink: 1, fontSize: typeScale.body, color: colors.primary },
   name: { fontWeight: '700' },
 });

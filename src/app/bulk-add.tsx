@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Image, Platform, Pressable, StyleSheet, Te
 import { Button } from '../components/Button';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, ui } from '../components/theme';
+import { colors, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { displayCoverUrl } from '../lib/imageUrls';
 import { countStates, isCompleteScan, SCAN_SETTLE_MS, useBulkAdd, type BulkItem, type ScanResult } from '../lib/bulkAdd';
@@ -266,13 +266,13 @@ const styles = StyleSheet.create({
   // The field draws the focus ring, so the input's own outline is turned off on web.
   input: {
     flex: 1,
-    fontSize: 18,
+    fontSize: typeScale.input,
     color: colors.text,
     padding: 0,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   ready: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  readyText: { fontSize: 14 },
+  readyText: { fontSize: typeScale.body },
   dot: { width: 10, height: 10, borderRadius: 5 },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: colors.primary },
   segmentActiveText: { color: colors.primaryText, fontWeight: '600' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -294,6 +294,6 @@ const styles = StyleSheet.create({
   },
   cover: { width: 40, height: 60, borderRadius: 4, backgroundColor: colors.tint },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '600', color: colors.text },
-  state: { fontSize: 13, color: colors.muted },
+  title: { fontSize: typeScale.item, fontWeight: '600', color: colors.text },
+  state: { fontSize: typeScale.fine, color: colors.muted },
 });

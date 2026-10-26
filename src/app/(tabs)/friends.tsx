@@ -6,7 +6,7 @@ import { Avatar as Picture } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { pageStyle, PageHeader, useIsWide } from '../../components/layout';
-import { colors, ui } from '../../components/theme';
+import { colors, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { friendlyError } from '../../lib/errors';
 import {
@@ -199,7 +199,7 @@ function Avatar({ profile }: { profile: Profile }) {
 }
 
 const styles = StyleSheet.create({
-  section: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 8 },
+  section: { fontSize: typeScale.item, fontWeight: '700', color: colors.text, marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: { marginRight: 4 },
   wideContent: { paddingBottom: 48, gap: 12 },

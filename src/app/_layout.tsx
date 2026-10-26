@@ -12,7 +12,7 @@ import { useNavLayout } from '../components/nav/navItems';
 import { PageFade } from '../components/nav/PageFade';
 import { SignInGate } from '../components/SignInGate';
 import { WebSidebar } from '../components/nav/WebSidebar';
-import { colors, fonts, scheme } from '../components/theme';
+import { colors, fonts, scheme, typeScale } from '../components/theme';
 import { AuthProvider } from '../lib/auth';
 import { useSlashToSearch } from '../lib/searchShortcut';
 import { SpineThemeProvider } from '../lib/spineTheme';
@@ -51,7 +51,7 @@ export default function RootLayout() {
                 headerTintColor: colors.primary,
                 headerStyle: { backgroundColor: colors.background },
                 // The same Literata titles as the tab pages; the arrow keeps the buckram green.
-                headerTitleStyle: { ...fonts.title, fontSize: 20, color: colors.text },
+                headerTitleStyle: { ...fonts.title, fontSize: typeScale.section, color: colors.text },
                 contentStyle: { backgroundColor: colors.background },
                 // A plain back arrow. iOS otherwise labels it with the previous route's name, which for
                 // screens pushed from the tabs is the "(tabs)" group.

@@ -17,7 +17,7 @@ import {
 import { friendlyError } from '../../lib/errors';
 import { PlusUpsell } from '../PlusUpsell';
 import { addTag, findTag, MAX_TAG_LENGTH, MAX_TAGS, normalizeTag, suggestTags, tagTone } from '../../lib/tags';
-import { colors } from '../theme';
+import { colors, typeScale } from '../theme';
 
 const UNDO_MS = 5000;
 const FLASH_MS = 1200;
@@ -374,8 +374,8 @@ const CHIP_HEIGHT = 34;
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
   labelRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  count: { fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
+  count: { fontSize: typeScale.fine, color: colors.muted, fontVariant: ['tabular-nums'] },
   countFull: { color: colors.primary, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   chipEditable: { paddingRight: 4 },
-  chipText: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  chipText: { fontSize: typeScale.body, fontWeight: '600', flexShrink: 1 },
   remove: {
     width: 26,
     height: 26,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     borderColor: colors.brass,
   },
   pressed: { backgroundColor: colors.tint },
-  addText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+  addText: { color: colors.primary, fontSize: typeScale.body, fontWeight: '600' },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   backdropWide: { justifyContent: 'center', alignItems: 'center', padding: 24 },
   sheet: {
@@ -426,9 +426,9 @@ const styles = StyleSheet.create({
   sheetWide: { width: '100%', maxWidth: 480, borderRadius: 20, paddingTop: 20, paddingBottom: 20 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sheetTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text },
+  sheetTitle: { flex: 1, fontSize: typeScale.section, fontWeight: '700', color: colors.text },
   done: { paddingHorizontal: 4, paddingVertical: 4 },
-  doneText: { color: colors.primary, fontSize: 16, fontWeight: '700' },
+  doneText: { color: colors.primary, fontSize: typeScale.item, fontWeight: '700' },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -443,15 +443,15 @@ const styles = StyleSheet.create({
   },
   fieldDisabled: { borderColor: colors.border, opacity: 0.7 },
   // The field's own border shows focus, so web's default outline is dropped.
-  fieldInput: { flex: 1, minWidth: 0, fontSize: 16, color: colors.text, paddingVertical: 0, outlineWidth: 0 },
-  charCount: { fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
+  fieldInput: { flex: 1, minWidth: 0, fontSize: typeScale.input, color: colors.text, paddingVertical: 0, outlineWidth: 0 },
+  charCount: { fontSize: typeScale.fine, color: colors.muted, fontVariant: ['tabular-nums'] },
   fieldButton: { height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.primary, justifyContent: 'center' },
   fieldButtonOff: { opacity: 0.35 },
-  fieldButtonText: { color: colors.primaryText, fontSize: 15, fontWeight: '700' },
+  fieldButtonText: { color: colors.primaryText, fontSize: typeScale.body, fontWeight: '700' },
   sheetBody: { flexGrow: 0 },
   sheetBodyContent: { gap: 18 },
   section: { gap: 8 },
-  sectionLabel: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  sectionLabel: { fontSize: typeScale.fine, fontWeight: '600', color: colors.muted },
   suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -464,9 +464,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  suggestionText: { fontSize: 14, color: colors.text },
-  hint: { fontSize: 13, color: colors.muted },
-  quiet: { fontSize: 15, color: colors.muted },
+  suggestionText: { fontSize: typeScale.body, color: colors.text },
+  hint: { fontSize: typeScale.fine, color: colors.muted },
+  quiet: { fontSize: typeScale.body, color: colors.muted },
   error: { color: colors.danger },
   undoBar: {
     flexDirection: 'row',
@@ -478,6 +478,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  undoText: { color: colors.paper, fontSize: 14, flexShrink: 1 },
-  undoAction: { color: colors.brass, fontSize: 14, fontWeight: '700' },
+  undoText: { color: colors.paper, fontSize: typeScale.body, flexShrink: 1 },
+  undoAction: { color: colors.brass, fontSize: typeScale.body, fontWeight: '700' },
 });

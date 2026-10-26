@@ -18,7 +18,7 @@ import { PollCard } from '../../components/club/PollCard';
 import { PollSheet } from '../../components/club/PollSheet';
 import { AverageRating, StarRating } from '../../components/club/StarRating';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
-import { colors, fonts, ui } from '../../components/theme';
+import { colors, fonts, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts } from '../../lib/clubAlerts';
 import {
@@ -262,7 +262,7 @@ export default function ClubScreen() {
                 <Text style={styles.progressLabel}>{progress.label}</Text>
               </View>
             ) : null}
-            {book.work_key ? <Text style={styles.link}>Find an edition ›</Text> : null}
+            {book.work_key ? <Text style={styles.link}>Find an edition</Text> : null}
           </View>
         </Pressable>
       ) : (
@@ -610,24 +610,24 @@ const styles = StyleSheet.create({
   main: { flex: 3, gap: 16 },
   aside: { flex: 2, gap: 16 },
   bookCard: { gap: 12, padding: 16 },
-  cardLabel: { fontSize: 12, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  cardLabel: { fontSize: typeScale.fine, fontWeight: '600', color: colors.muted },
   book: { flexDirection: 'row', gap: 16 },
   bookText: { flex: 1, gap: 4 },
-  bookTitle: { ...fonts.title, fontSize: 20, color: colors.text },
-  dates: { fontSize: 14, color: colors.text, marginTop: 4 },
+  bookTitle: { ...fonts.title, fontSize: typeScale.section, color: colors.text },
+  dates: { fontSize: typeScale.body, color: colors.text, marginTop: 4 },
   progressWrap: { gap: 4, marginTop: 4 },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.tint, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  progressLabel: { fontSize: 13, fontWeight: '600', color: colors.primary },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  progressLabel: { fontSize: typeScale.fine, fontWeight: '600', color: colors.primary },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   section: { gap: 10 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  sectionTitle: { fontSize: typeScale.item, fontWeight: '700', color: colors.text },
   headerAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
   invites: { gap: 10 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   tag: {
-    fontSize: 12,
+    fontSize: typeScale.fine,
     fontWeight: '700',
     color: colors.primary,
     backgroundColor: colors.tint,
@@ -640,14 +640,14 @@ const styles = StyleSheet.create({
   danger: { marginTop: 24, alignSelf: 'flex-start' },
   meeting: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   rate: { gap: 6 },
-  rateLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
-  note: { fontSize: 13, color: colors.success, fontWeight: '600' },
+  rateLabel: { fontSize: typeScale.body, fontWeight: '700', color: colors.text },
+  note: { fontSize: typeScale.fine, color: colors.success, fontWeight: '600' },
   memberProgress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   memberTrack: { width: 60, height: 6, borderRadius: 3, backgroundColor: colors.tint, overflow: 'hidden' },
-  memberPercent: { fontSize: 12, fontWeight: '600', color: colors.muted, minWidth: 32 },
+  memberPercent: { fontSize: typeScale.fine, fontWeight: '600', color: colors.muted, minWidth: 32 },
   setting: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   past: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   pastText: { flex: 1, gap: 2 },
-  pastTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  pastMeta: { fontSize: 13, color: colors.muted },
+  pastTitle: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
+  pastMeta: { fontSize: typeScale.fine, color: colors.muted },
 });
