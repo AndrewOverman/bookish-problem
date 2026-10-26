@@ -170,8 +170,12 @@ describe('email and password', () => {
   it('checks the current password before setting a new one', async () => {
     mockAuth.signInWithPassword.mockResolvedValue({ error: null });
     mockAuth.updateUser.mockResolvedValue({ error: null });
-    await changePassword('alice@example.com', 'old-secret', 'new-secret');
-    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'old-secret' });
+    await changePassword('alice@example.com', 'old-secret', 'new-secret', 'captcha-token');
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'alice@example.com',
+      password: 'old-secret',
+      options: { captchaToken: 'captcha-token' },
+    });
     expect(mockAuth.updateUser).toHaveBeenCalledWith({ password: 'new-secret' });
   });
 

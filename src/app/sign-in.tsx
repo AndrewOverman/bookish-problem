@@ -1,5 +1,5 @@
-import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
+import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,12 +14,15 @@ import {
 } from 'react-native';
 
 import { Button } from '../components/Button';
+import { Captcha } from '../components/Captcha';
 import { ResendConfirmation } from '../components/ResendConfirmation';
 import { serif, SignInBadge, SignInHero } from '../components/SignInArt';
 import { colors, ui } from '../components/theme';
+import type { CaptchaHandle } from '../lib/captcha';
 import { confirmRedirectUrl } from '../lib/emailConfirmation';
 import { friendlyError } from '../lib/errors';
-import { sendPasswordReset, usernameProblem } from '../lib/profile';
+import { PASSWORD_MIN, sendPasswordReset, usernameProblem } from '../lib/profile';
+import { safeNext, useSignInRequired } from '../lib/signInGate';
 import { supabase } from '../lib/supabase';
 
 const WIDE = 900;
@@ -35,7 +38,13 @@ export default function SignInScreen() {
   // Set when the account exists but its email isn't confirmed yet.
   const [unconfirmed, setUnconfirmed] = useState<'just-signed-up' | 'not-confirmed' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const captcha = useRef<CaptchaHandle>(null);
   const wide = useWindowDimensions().width >= WIDE;
+  // Set when the app sent a signed-out visitor here from the page they asked for.
+  const next = safeNext(useLocalSearchParams<{ next?: string }>().next);
+  // Online and signed out, the app itself sends people back here, so there's nothing to go back to.
+  const required = useSignInRequired();
+  const close = () => leave(next);
 
   // Optional: left blank, the account gets a generated username that can be changed on Profile.
   const cleanUsername = username.trim().toLowerCase();
@@ -47,16 +56,27 @@ export default function SignInScreen() {
     setUnconfirmed(null);
     // The database rejects these with a vague "Database error saving new user", so catch them first.
     if (badUsername) return setMessage(badUsername);
+    if (mode === 'sign-up' && password.length < PASSWORD_MIN) {
+      return setMessage(`Use at least ${PASSWORD_MIN} characters for your password.`);
+    }
     setLoading(true);
+    let captchaToken: string | undefined;
+    try {
+      captchaToken = await captcha.current?.getToken();
+    } catch (e) {
+      setLoading(false);
+      return setMessage(friendlyError(e));
+    }
     const result =
       mode === 'sign-in'
-        ? await supabase.auth.signInWithPassword({ email, password })
+        ? await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } })
         : await supabase.auth.signUp({
             email,
             password,
             options: {
               data: cleanUsername ? { username: cleanUsername } : {},
               emailRedirectTo: confirmRedirectUrl(),
+              captchaToken,
             },
           });
     setLoading(false);
@@ -71,7 +91,7 @@ export default function SignInScreen() {
     setInfo(null);
     if (!email.trim()) return setMessage('Enter your email above, then tap “Forgot password?” again.');
     try {
-      await sendPasswordReset(email);
+      await sendPasswordReset(email, await captcha.current?.getToken());
       setInfo(`Sent a reset link to ${email.trim()}. Open it on this device to pick a new password.`);
     } catch (e) {
       setMessage(friendlyError(e));
@@ -79,9 +99,18 @@ export default function SignInScreen() {
   }
 
   const signIn = mode === 'sign-in';
+  // An error from the last attempt goes once the visitor starts fixing it or picks the other tab.
+  const clearError = () => setMessage(null);
+  function switchMode(m: 'sign-in' | 'sign-up') {
+    if (m === mode) return;
+    setMode(m);
+    setMessage(null);
+    setInfo(null);
+  }
 
   const form = (
     <View style={styles.form}>
+      <Captcha ref={captcha} />
       {!wide && <SignInBadge />}
       <View style={styles.header}>
         <Text style={styles.title}>{signIn ? 'Welcome back' : 'Start your collection'}</Text>
@@ -96,7 +125,7 @@ export default function SignInScreen() {
             key={m}
             accessibilityRole="tab"
             accessibilityState={{ selected: mode === m }}
-            onPress={() => setMode(m)}
+            onPress={() => switchMode(m)}
             style={[styles.tab, mode === m && styles.tabActive]}
           >
             <Text style={[styles.tabLabel, mode === m && styles.tabLabelActive]}>
@@ -114,14 +143,16 @@ export default function SignInScreen() {
         keyboardType="email-address"
         value={email}
         onChangeText={setEmail}
+        onFocus={clearError}
       />
       <Field
         label="Password"
-        placeholder={signIn ? 'Your password' : 'At least 6 characters'}
+        placeholder={signIn ? 'Your password' : `At least ${PASSWORD_MIN} characters`}
         autoComplete={signIn ? 'current-password' : 'new-password'}
         secureTextEntry={!showPassword}
         value={password}
         onChangeText={setPassword}
+        onFocus={clearError}
         onSubmitEditing={signIn ? submit : undefined}
         accessory={
           <Pressable
@@ -144,6 +175,7 @@ export default function SignInScreen() {
           autoComplete="username"
           value={username}
           onChangeText={setUsername}
+          onFocus={clearError}
           onSubmitEditing={submit}
         />
       )}
@@ -219,9 +251,11 @@ export default function SignInScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <SignInHero />
         <ScrollView style={styles.pane} contentContainerStyle={styles.paneContent}>
-          <Pressable accessibilityRole="link" onPress={close} style={styles.back}>
-            <Text style={styles.backLabel}>← Back</Text>
-          </Pressable>
+          {required ? null : (
+            <Pressable accessibilityRole="link" onPress={close} style={styles.back}>
+              <Text style={styles.backLabel}>← Back</Text>
+            </Pressable>
+          )}
           <View style={styles.card}>{content}</View>
         </ScrollView>
       </View>
@@ -230,6 +264,8 @@ export default function SignInScreen() {
 
   return (
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* No swiping the sheet away when the app would only bring it straight back. */}
+      <Stack.Screen options={{ gestureEnabled: !required }} />
       <ScrollView contentContainerStyle={styles.phoneContent} keyboardShouldPersistTaps="handled">
         {content}
       </ScrollView>
@@ -248,14 +284,16 @@ function signUpError(mode: 'sign-in' | 'sign-up', message: string) {
   return message;
 }
 
-function close() {
-  if (router.canGoBack()) router.back();
+/** After signing in: on to the page asked for, else back where the visitor came from. */
+function leave(next: string | null) {
+  if (next) router.replace(next as Href);
+  else if (router.canGoBack()) router.back();
   else router.replace('/');
 }
 
 type FieldProps = TextInputProps & { label: string; hint?: string; error?: string | null; accessory?: React.ReactNode };
 
-function Field({ label, hint, error, accessory, style, ...input }: FieldProps) {
+function Field({ label, hint, error, accessory, style, onFocus, onBlur, ...input }: FieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -265,8 +303,14 @@ function Field({ label, hint, error, accessory, style, ...input }: FieldProps) {
           {...input}
           accessibilityLabel={label}
           placeholderTextColor="#A39A90"
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           style={[styles.input, style]}
         />
         {accessory}

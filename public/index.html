@@ -35,19 +35,8 @@
       }
     </style>
 
-    <script>
-      // Android fires this before the app has mounted; keep it so the install hint can use it.
-      window.addEventListener('beforeinstallprompt', function (event) {
-        event.preventDefault();
-        window.__installPrompt = event;
-      });
-      // Skip the service worker on localhost so it never caches the dev server.
-      if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js');
-        });
-      }
-    </script>
+    <!-- Install prompt and service worker (its own file, so the Content-Security-Policy can forbid inline scripts). -->
+    <script src="/pwa.js"></script>
   </head>
 
   <body>

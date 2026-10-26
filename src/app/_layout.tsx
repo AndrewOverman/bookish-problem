@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { InstallHint } from '../components/InstallHint';
 import { useNavLayout } from '../components/nav/navItems';
 import { PageFade } from '../components/nav/PageFade';
+import { SignInGate } from '../components/SignInGate';
 import { WebSidebar } from '../components/nav/WebSidebar';
 import { Button } from '../components/Button';
 import { colors, serif } from '../components/theme';
@@ -44,6 +45,7 @@ export default function RootLayout() {
     <AuthProvider>
       <SpineThemeProvider>
         <StatusBar style="dark" />
+        <SignInGate />
         <InstallHint />
         <View style={{ flex: 1, flexDirection: 'row' }}>
           {sidebar ? <WebSidebar compact={layout === 'rail'} /> : null}

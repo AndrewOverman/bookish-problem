@@ -13,7 +13,7 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('../../lib/auth', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, loading: false }) }));
-jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {} }));
+jest.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: {}, supabaseUrl: 'https://test.supabase.co' }));
 jest.mock('../../lib/friends', () => ({
   listFriendships: jest.fn(),
   findProfiles: jest.fn(),
@@ -27,7 +27,7 @@ jest.mock('../../lib/profile', () => ({
 }));
 jest.mock('../../lib/invite', () => ({ shareInvite: jest.fn() }));
 
-const sam = { id: 'u2', username: 'sam', display_name: 'Sam Carter', avatar_url: 'https://example.com/sam.jpg' };
+const sam = { id: 'u2', username: 'sam', display_name: 'Sam Carter', avatar_url: 'https://test.supabase.co/storage/v1/object/public/avatars/u2/avatar-1.jpg' };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -39,7 +39,17 @@ describe('friends screen', () => {
   it("shows friends' profile pictures", async () => {
     await render(<FriendsScreen />);
     expect(await screen.findByText('Sam Carter')).toBeOnTheScreen();
-    expect(screen.getByTestId('avatar-image').props.source).toEqual({ uri: 'https://example.com/sam.jpg' });
+    expect(screen.getByTestId('avatar-image').props.source).toEqual({ uri: sam.avatar_url });
+  });
+
+  it("shows a letter instead of a picture hosted anywhere else", async () => {
+    (listFriendships as jest.Mock).mockResolvedValue([
+      { id: 'f1', status: 'accepted', incoming: false, friend: { ...sam, avatar_url: 'https://tracker.example.com/pixel.gif' } },
+    ]);
+    await render(<FriendsScreen />);
+    expect(await screen.findByText('Sam Carter')).toBeOnTheScreen();
+    expect(screen.queryByTestId('avatar-image')).toBeNull();
+    expect(screen.getByTestId('avatar-letter')).toBeOnTheScreen();
   });
 
   it('says when nobody matches a search, and ignores a blank one', async () => {

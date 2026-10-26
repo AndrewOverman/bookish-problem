@@ -126,7 +126,8 @@ describe('parseImport', () => {
 describe('importLibrary', () => {
   it('adds new books, leaves ones already there, and puts to-read books on the chosen shelf', async () => {
     const { rows } = parseImport(GOODREADS);
-    mock.respond('books', { data: [{ id: 'b-emma', isbn13: '9780141439587' }] }); // Emma is already in the catalogue
+    mock.respond('user_books', { data: [] }); // none of these ISBNs are on their shelves yet
+    mock.respond('books', { data: [{ id: 'b-emma', isbn13: '9780141439587' }] }); // they added Emma before
     mock.respond('books', { data: [{ id: 'b-mid' }] }); // Middlemarch has no ISBN, so it's added
     mock.respond('user_books', { data: [{ book_id: 'b-emma' }] }); // and the person already has Emma
     mock.respond('user_books', {});
@@ -138,10 +139,14 @@ describe('importLibrary', () => {
     const insert = mock.queries('user_books').find((q) => q.calls.some((c) => c[0] === 'insert'));
     expect(mock.arg(insert, 'insert')).toEqual([expect.objectContaining({ user_id: 'u1', book_id: 'b-mid', shelf: 'wishlist', reading_status: 'want_to_read' })]);
     expect(progress).toHaveBeenLastCalledWith(1);
+    // Only the person's own editions are looked up, never anybody else's.
+    const lookup = mock.queries('books')[0];
+    expect(lookup.calls).toEqual(expect.arrayContaining([['eq', 'added_by', 'u1']]));
   });
 
   it('counts books that could not be saved', async () => {
     const { rows } = parseImport(STORYGRAPH);
+    mock.respond('user_books', { data: [] });
     mock.respond('books', { data: [] });
     mock.respond('books', { data: [{ id: 'b1', isbn13: '9781635575996' }, { id: 'b2', isbn13: '9780316556347' }] });
     mock.respond('user_books', { data: [] });

@@ -5,13 +5,19 @@ import type { Book, CustomStatus, Edition, ReadingStatus, Shelf, UserBook } from
 /** A copy with its edition and, when it has one, its custom status. */
 const COPY = '*, books(*), custom_status:custom_statuses(id, label)';
 
-/** Finds the edition in the shared catalogue, inserting it the first time anyone adds it. */
-async function upsertBook(input: Edition): Promise<Book> {
+/**
+ * The user's own row for this edition, inserting it the first time they shelve it. Each person
+ * has their own rows, so nobody's version of an ISBN can stand in for anybody else's.
+ */
+async function upsertBook(userId: string, input: Edition): Promise<Book> {
   const edition = toEdition(input);
   if (!edition) throw new Error('This book is missing its title.');
   if (edition.isbn13) {
-    const { data: existing } = await supabase.from('books').select('*').eq('isbn13', edition.isbn13).maybeSingle();
-    if (existing) return existing as Book;
+    const mine = await getMyCatalogBook(userId, edition.isbn13);
+    if (mine) return mine;
+    // A copy saved before rows had owners (or taken from a friend's shelf) is reused, not doubled.
+    const copy = await getUserBookByIsbn(userId, edition.isbn13).catch(() => null);
+    if (copy) return copy.books;
   }
   const { data, error } = await supabase.from('books').insert(edition).select().single();
   if (error) throw error;
@@ -19,16 +25,31 @@ async function upsertBook(input: Edition): Promise<Book> {
 }
 
 /**
- * An edition already in the shared catalogue, so a book someone has added before (including
- * ones typed in by hand) opens without asking Open Library. Null when it isn't there.
+ * An edition this user added before (including one typed in by hand), so it opens without
+ * asking Open Library. Null when there isn't one.
+ */
+export async function getMyCatalogBook(userId: string, isbn13: string): Promise<Book | null> {
+  const { data, error } = await supabase.from('books').select('*').eq('isbn13', isbn13).eq('added_by', userId).maybeSingle();
+  return error ? null : ((data as Book | null) ?? null);
+}
+
+/**
+ * Anyone's edition of this ISBN, such as a friend's book typed in by hand. Only for showing a
+ * book Open Library doesn't know; it is never reused for anyone else's shelf.
  */
 export async function getCatalogBook(isbn13: string): Promise<Book | null> {
-  const { data, error } = await supabase.from('books').select('*').eq('isbn13', isbn13).maybeSingle();
+  const { data, error } = await supabase
+    .from('books')
+    .select('*')
+    .eq('isbn13', isbn13)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
   return error ? null : ((data as Book | null) ?? null);
 }
 
 export async function addToShelf(userId: string, edition: Edition, shelf: Shelf): Promise<void> {
-  const book = await upsertBook(edition);
+  const book = await upsertBook(userId, edition);
   const { error } = await supabase
     .from('user_books')
     .upsert({ user_id: userId, book_id: book.id, shelf }, { onConflict: 'user_id,book_id' });

@@ -23,26 +23,43 @@ jest.mock('../supabase', () => ({ get supabase() { return mock.client; }, isSupa
 beforeEach(() => mock.reset());
 
 describe('addToShelf', () => {
-  it('reuses an edition already in the shared catalogue', async () => {
+  it("reuses the user's own edition of the ISBN", async () => {
     mock.respond('books', { data: book({ id: 'existing' }) });
     await addToShelf('user-alice', edition(), 'library');
 
     const books = mock.queries('books');
     expect(books).toHaveLength(1);
-    expect(mock.arg(books[0], 'eq', 1)).toBe('9780141439518');
+    expect(books[0].calls).toEqual(
+      expect.arrayContaining([
+        ['eq', 'isbn13', '9780141439518'],
+        ['eq', 'added_by', 'user-alice'],
+      ]),
+    );
     const [copy] = mock.queries('user_books');
     expect(mock.arg(copy, 'upsert')).toEqual({ user_id: 'user-alice', book_id: 'existing', shelf: 'library' });
     expect(mock.arg(copy, 'upsert', 1)).toEqual({ onConflict: 'user_id,book_id' });
   });
 
-  it('adds a new edition to the catalogue the first time anyone shelves it', async () => {
+  it('reuses an edition already on their shelves, such as one saved before editions had owners', async () => {
     mock.respond('books', { data: null });
+    mock.respond('user_books', { data: userBook({ books: book({ id: 'older' }) }) });
+    await addToShelf('user-alice', edition(), 'wishlist');
+
+    expect(mock.queries('books')).toHaveLength(1);
+    const [lookup, copy] = mock.queries('user_books');
+    expect(lookup.calls).toEqual(expect.arrayContaining([['eq', 'user_id', 'user-alice']]));
+    expect(mock.arg(copy, 'upsert')).toMatchObject({ book_id: 'older', shelf: 'wishlist' });
+  });
+
+  it("adds the user's own edition the first time they shelve it, never reusing anyone else's", async () => {
+    mock.respond('books', { data: null });
+    mock.respond('user_books', { data: null });
     mock.respond('books', { data: book({ id: 'new-book' }) });
     await addToShelf('user-alice', edition(), 'wishlist');
 
     const [, insert] = mock.queries('books');
     expect(mock.arg(insert, 'insert')).toEqual(edition());
-    expect(mock.arg(mock.queries('user_books')[0], 'upsert')).toMatchObject({ book_id: 'new-book', shelf: 'wishlist' });
+    expect(mock.arg(mock.queries('user_books')[1], 'upsert')).toMatchObject({ book_id: 'new-book', shelf: 'wishlist' });
   });
 
   it('inserts editions without an ISBN directly', async () => {
@@ -53,14 +70,15 @@ describe('addToShelf', () => {
     expect(mock.arg(books[0], 'insert')).toMatchObject({ isbn13: null });
   });
 
-  it('only sends known, well-formed fields to the shared catalogue', async () => {
+  it('only sends known, well-formed fields to the catalogue', async () => {
     mock.respond('books', { data: null });
     mock.respond('books', { data: book() });
-    const tampered = { ...edition(), id: 'hijack', cover_url: 'javascript:alert(1)', extra: 'x' };
+    const tampered = { ...edition(), id: 'hijack', added_by: 'someone-else', cover_url: 'javascript:alert(1)', extra: 'x' };
     await addToShelf('user-alice', tampered, 'library');
 
     const inserted = mock.arg(mock.queries('books')[1], 'insert') as Record<string, unknown>;
     expect(inserted).not.toHaveProperty('id');
+    expect(inserted).not.toHaveProperty('added_by');
     expect(inserted).not.toHaveProperty('extra');
     expect(inserted.cover_url).toBeNull();
   });
@@ -74,7 +92,7 @@ describe('addToShelf', () => {
     mock.respond('books', { data: null });
     mock.respond('books', { error: new Error('violates check constraint') });
     await expect(addToShelf('user-alice', edition(), 'library')).rejects.toThrow('violates check constraint');
-    expect(mock.queries('user_books')).toHaveLength(0);
+    expect(mock.queries('user_books').filter((q) => mock.arg(q, 'upsert'))).toHaveLength(0);
   });
 
   it('surfaces shelf errors', async () => {

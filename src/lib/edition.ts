@@ -1,4 +1,5 @@
 import { normalizeIsbn } from './bookApi';
+import { catalogCoverUrl } from './imageUrls';
 import type { Edition } from './types';
 
 const MAX_TEXT = 500;
@@ -12,15 +13,6 @@ function text(value: unknown, max = MAX_TEXT): string | null {
 
 function matching(value: unknown, pattern: RegExp): string | null {
   return typeof value === 'string' && pattern.test(value) ? value : null;
-}
-
-function httpsUrl(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  try {
-    return new URL(value).protocol === 'https:' ? value : null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -47,7 +39,7 @@ export function toEdition(value: unknown): Edition | null {
     edition_name: text(v.edition_name),
     format: text(v.format, 100),
     page_count: typeof pages === 'number' && Number.isInteger(pages) && pages > 0 && pages < 100000 ? pages : null,
-    cover_url: httpsUrl(v.cover_url),
+    cover_url: catalogCoverUrl(v.cover_url),
     work_key: matching(v.work_key, /^OL\d+W$/),
     open_library_key: matching(v.open_library_key, /^OL\d+M$/),
     google_books_id: matching(v.google_books_id, /^[\w-]{1,64}$/),

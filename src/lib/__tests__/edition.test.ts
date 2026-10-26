@@ -25,9 +25,18 @@ describe('toEdition', () => {
     },
   );
 
-  it('keeps https cover images', () => {
-    const cover_url = 'https://books.google.com/books/content?id=abc&printsec=frontcover';
+  it('keeps Open Library cover images', () => {
+    const cover_url = 'https://covers.openlibrary.org/b/id/12345-L.jpg';
     expect(toEdition(edition({ cover_url }))?.cover_url).toBe(cover_url);
+  });
+
+  it.each([
+    'https://tracker.example.com/pixel.gif',
+    'https://covers.openlibrary.org.evil.example/a.jpg',
+    'https://user@covers.openlibrary.org/b/id/1-L.jpg',
+    'https://books.google.com/books/content?id=abc&printsec=frontcover',
+  ])('refuses covers from anywhere else, such as %p', (cover_url) => {
+    expect(toEdition(edition({ cover_url }))?.cover_url).toBeNull();
   });
 
   it('normalises ISBNs and drops malformed ones', () => {

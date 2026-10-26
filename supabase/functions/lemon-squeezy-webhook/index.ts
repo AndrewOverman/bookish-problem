@@ -43,16 +43,10 @@ Deno.serve(async (req) => {
   // Not a subscription event for one of our plans: acknowledge it so it isn't retried.
   if (!row) return new Response('Ignored', { status: 200 });
 
-  let error;
-  if (row.user_id) {
-    ({ error } = await supabase.from('subscriptions').upsert(row, { onConflict: 'user_id' }));
-  } else {
-    // Later events may not carry the user id; find the row by its subscription instead.
-    ({ error } = await supabase
-      .from('subscriptions')
-      .update(row)
-      .eq('provider_subscription_id', row.provider_subscription_id));
-  }
+  // The database skips events older than the saved one and won't let a new subscription
+  // replace a different one that's still going (see save_subscription_event in 0012).
+  const { data: outcome, error } = await supabase.rpc('save_subscription_event', { event: row });
+  if (outcome === 'kept') console.warn('Kept the existing subscription on this account', row.provider_subscription_id);
   if (error) {
     console.error('Saving subscription failed', error);
     // A 500 makes Lemon Squeezy retry later.

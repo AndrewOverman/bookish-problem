@@ -28,13 +28,14 @@ import {
 import { listFriendships } from '../../lib/friends';
 import type { Work } from '../../lib/types';
 
+const mockSetOptions = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
     router: { push: jest.fn(), navigate: jest.fn() },
     Stack: { Screen: () => null },
     useLocalSearchParams: () => ({ id: 'c1' }),
-    useNavigation: () => ({ setOptions: jest.fn(), canGoBack: () => true, goBack: jest.fn() }),
+    useNavigation: () => ({ setOptions: mockSetOptions, canGoBack: () => true, goBack: jest.fn() }),
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
@@ -121,7 +122,11 @@ describe('book clubs page', () => {
     (createClub as jest.Mock).mockResolvedValue({ ...club, id: 'new' });
     await render(<ClubsScreen />);
     expect(await screen.findByText('No book clubs yet')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Start a book club'));
+    // The empty state has no button of its own; the phone's + in the navigation bar starts a club.
+    expect(screen.queryByText('Start a book club')).toBeNull();
+    const { headerRight } = mockSetOptions.mock.calls.at(-1)[0];
+    expect(headerRight().props.accessibilityLabel).toBe('New club');
+    await act(() => headerRight().props.onPress());
     await fireEvent.changeText(screen.getByLabelText('Club name'), ' Sci-fi night ');
     await fireEvent.press(screen.getByText('Create club'));
     expect(createClub).toHaveBeenCalledWith('Sci-fi night');

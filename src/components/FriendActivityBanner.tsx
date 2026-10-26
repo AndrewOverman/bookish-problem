@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -22,16 +22,22 @@ import { colors, serif } from './theme';
 export const CARD_MS = 5000;
 /** Wait this long after the app opens, so the banner doesn't land mid-launch. */
 export const SHOW_DELAY_MS = 1000;
-/** Coming back to the app after this long away checks for news again. */
-export const RECHECK_AFTER_MS = 30 * 60 * 1000;
+/** While the app is open, look for news this often. */
+export const POLL_MS = 60 * 1000;
 
 /**
- * Friends' news since the user last looked, checked when the app opens and when it comes
- * back after a while away. Each check marks the news seen, so it shows only once.
+ * Friends' news since the user last looked, checked when the app opens, whenever it comes
+ * back to the front, and every minute while it's open. Each check marks the news seen, so
+ * it shows only once.
  */
 export function useFriendActivity(userId: string | undefined) {
   // Kept with the user it belongs to, so signing out or switching accounts drops it.
   const [news, setNews] = useState<{ userId: string; cards: ActivityCard[] } | null>(null);
+  // Checking while a banner is up would mark news seen that has nowhere to show.
+  const showing = useRef(false);
+  useEffect(() => {
+    showing.current = news !== null && news.userId === userId;
+  }, [news, userId]);
 
   useEffect(() => {
     if (!userId) return;
@@ -40,24 +46,29 @@ export function useFriendActivity(userId: string | undefined) {
     const check = () => {
       clearTimeout(timer);
       timer = setTimeout(async () => {
+        if (showing.current) return;
         const events = await takeFriendActivity();
         if (!cancelled && events.length > 0) setNews({ userId, cards: toActivityCards(events) });
       }, SHOW_DELAY_MS);
     };
     check();
 
-    let awaySince: number | null = null;
+    let away = false;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
-        awaySince ??= Date.now();
+        away = true;
         return;
       }
-      if (awaySince !== null && Date.now() - awaySince >= RECHECK_AFTER_MS) check();
-      awaySince = null;
+      if (away) check();
+      away = false;
     });
+    const poll = setInterval(() => {
+      if (!away) check();
+    }, POLL_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      clearInterval(poll);
       sub.remove();
     };
   }, [userId]);

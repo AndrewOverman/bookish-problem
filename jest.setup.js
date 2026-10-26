@@ -20,3 +20,14 @@ jest.mock('react-native-reanimated', () => ({
   ...require('react-native-reanimated/mock'),
   useReducedMotion: () => false,
 }));
+
+// expo-network needs native code; tests are online unless they say otherwise.
+jest.mock('expo-network', () => ({
+  useNetworkState: jest.fn(() => ({ type: 'WIFI', isConnected: true, isInternetReachable: true })),
+}));
+
+// WebView needs native code; the hCaptcha check that uses it is tested on its own.
+jest.mock('react-native-webview', () => {
+  const { View } = require('react-native');
+  return { WebView: View };
+});

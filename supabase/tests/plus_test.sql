@@ -84,7 +84,8 @@ alter table public.book_clubs enable trigger book_clubs_free_limit;
 -- ---------------------------------------------------------------------------
 select tests.login('00000000-0000-0000-0000-00000000000a');
 select tests.ok(not public.has_plus('00000000-0000-0000-0000-00000000000a'), 'alice starts on the free plan');
-select tests.ok(public.has_plus('00000000-0000-0000-0000-00000000000b'), 'an active subscription gives Plus');
+select tests.ok(not public.has_plus('00000000-0000-0000-0000-00000000000b'),
+  'alice can''t find out whether someone else has Plus (or a trial)');
 select tests.throws($$insert into public.subscriptions (user_id, status, plan) values ('00000000-0000-0000-0000-00000000000a', 'active', 'yearly')$$,
   'alice cannot write herself a subscription');
 select tests.throws($$update public.subscriptions set user_id = '00000000-0000-0000-0000-00000000000a'$$,
@@ -94,6 +95,7 @@ select tests.throws($$insert into public.plus_trials (user_id, ends_at) values (
 select tests.ok((select count(*) from public.subscriptions) = 0, 'alice cannot see other people''s subscriptions');
 
 select tests.login('00000000-0000-0000-0000-00000000000b');
+select tests.ok(public.has_plus('00000000-0000-0000-0000-00000000000b'), 'an active subscription gives Plus');
 select tests.ok((select plan from public.subscriptions) = 'yearly', 'bob sees his own subscription');
 select tests.ok(public.supporter_badge('00000000-0000-0000-0000-00000000000b') = 'plus', 'bob gets the Plus badge');
 select tests.ok(public.supporter_badge('00000000-0000-0000-0000-00000000000a') is null, 'alice gets no badge');
@@ -215,6 +217,45 @@ select tests.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-
 
 select tests.anon();
 select tests.throws($$select public.delete_my_account()$$, 'signed-out visitors cannot delete anything');
+
+-- ---------------------------------------------------------------------------
+-- The webhook's save: event order and whose account a subscription lands on
+-- ---------------------------------------------------------------------------
+select tests.login('00000000-0000-0000-0000-00000000000a');
+select tests.throws($$select public.save_subscription_event('{"provider_subscription_id": "x", "user_id": "00000000-0000-0000-0000-00000000000a", "status": "active", "plan": "yearly"}')$$,
+  'nobody can save a subscription from the app');
+reset role;
+select set_config('request.jwt.claim.sub', '', true);
+create function tests.event(sub text, uid text, status text, at text) returns jsonb language sql as $$
+  select jsonb_build_object('provider_subscription_id', sub, 'user_id', uid, 'status', status, 'plan', 'yearly',
+    'renews_at', null, 'ends_at', null, 'provider_customer_id', '9', 'portal_url', null, 'provider_updated_at', at);
+$$;
+grant usage on schema tests to service_role;
+grant execute on all functions in schema tests to service_role;
+set role service_role;
+select tests.ok(public.save_subscription_event(tests.event('sub_a', '00000000-0000-0000-0000-00000000000a', 'active', '2026-10-01T10:00:00Z')) = 'saved',
+  'a new subscription is saved to the account in the checkout link');
+select tests.ok(public.save_subscription_event(tests.event('sub_a', null, 'expired', '2026-10-05T10:00:00Z')) = 'saved',
+  'later events find it by its subscription id');
+select tests.ok(public.save_subscription_event(tests.event('sub_a', '00000000-0000-0000-0000-00000000000a', 'active', '2026-10-02T10:00:00Z')) = 'stale',
+  'a late retry of an older event is skipped');
+select tests.ok((select status from public.subscriptions where provider_subscription_id = 'sub_a') = 'expired',
+  'so an old "active" can''t give Plus back after it expired');
+select tests.ok(public.save_subscription_event(tests.event('sub_a', '00000000-0000-0000-0000-00000000000b', 'expired', '2026-10-06T10:00:00Z')) = 'saved',
+  'an event naming another account is still saved');
+select tests.ok((select user_id from public.subscriptions where provider_subscription_id = 'sub_a') = '00000000-0000-0000-0000-00000000000a',
+  'but the subscription stays with the account it was first saved to');
+select tests.ok(public.save_subscription_event(tests.event('sub_evil', '00000000-0000-0000-0000-00000000000d', 'active', '2026-10-06T10:00:00Z')) = 'kept',
+  'a new subscription can''t replace a different one that is still being charged');
+select tests.ok((select provider_subscription_id from public.subscriptions where user_id = '00000000-0000-0000-0000-00000000000d') <> 'sub_evil',
+  'the account keeps its own subscription');
+select tests.ok(public.save_subscription_event(tests.event('sub_new', '00000000-0000-0000-0000-00000000000a', 'active', '2026-10-07T10:00:00Z')) = 'saved',
+  'once the old one has ended, a new subscription can be saved');
+select tests.ok((select provider_subscription_id from public.subscriptions where user_id = '00000000-0000-0000-0000-00000000000a') = 'sub_new',
+  'and it replaces the old one');
+select tests.ok(public.save_subscription_event(tests.event('sub_lost', null, 'active', null)) = 'unknown',
+  'an event for no known account changes nothing');
+reset role;
 
 rollback;
 \echo 'All Plus tests passed.'

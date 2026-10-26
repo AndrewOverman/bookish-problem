@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { ActivityCard, FriendActivity } from '../../lib/friendActivity';
-import { ActivityBanner, CARD_MS, FriendActivityBanner, SHOW_DELAY_MS } from '../FriendActivityBanner';
+import { AppState, type AppStateStatus } from 'react-native';
+
+import { ActivityBanner, CARD_MS, FriendActivityBanner, POLL_MS, SHOW_DELAY_MS } from '../FriendActivityBanner';
 
 const mockTake = jest.fn<Promise<FriendActivity[]>, []>();
 jest.mock('../../lib/friendActivity', () => ({
@@ -136,5 +138,66 @@ describe('FriendActivityBanner', () => {
     await render(<FriendActivityBanner bottom={0} left={0} right={0} />);
     await wait(SHOW_DELAY_MS);
     expect(screen.queryByLabelText('Close friend news')).toBeNull();
+  });
+
+  describe('checking again', () => {
+    let onChange: ((state: AppStateStatus) => void) | undefined;
+
+    beforeEach(() => {
+      onChange = undefined;
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((_, handler) => {
+        onChange = handler as (state: AppStateStatus) => void;
+        return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    async function switchTo(state: AppStateStatus) {
+      await act(async () => onChange?.(state));
+    }
+
+    it('finds news that arrives while the app stays open', async () => {
+      mockSession = { user: { id: 'alice' } };
+      mockTake.mockResolvedValueOnce([]).mockResolvedValue([event]);
+      await render(<FriendActivityBanner bottom={0} left={0} right={0} />);
+      await wait(SHOW_DELAY_MS);
+      expect(screen.queryByLabelText('Maya started Dune')).toBeNull();
+      await wait(POLL_MS + SHOW_DELAY_MS);
+      expect(mockTake).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText('Maya started Dune')).toBeTruthy();
+    });
+
+    it('looks again as soon as the reader comes back to the app', async () => {
+      mockSession = { user: { id: 'alice' } };
+      mockTake.mockResolvedValueOnce([]).mockResolvedValue([event]);
+      await render(<FriendActivityBanner bottom={0} left={0} right={0} />);
+      await wait(SHOW_DELAY_MS);
+      await switchTo('background');
+      await wait(5000);
+      await switchTo('active');
+      await wait(SHOW_DELAY_MS);
+      expect(mockTake).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText('Maya started Dune')).toBeTruthy();
+    });
+
+    it('does not look while the app is in the background', async () => {
+      mockSession = { user: { id: 'alice' } };
+      mockTake.mockResolvedValue([]);
+      await render(<FriendActivityBanner bottom={0} left={0} right={0} />);
+      await wait(SHOW_DELAY_MS);
+      await switchTo('background');
+      await wait(POLL_MS * 3);
+      expect(mockTake).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not use up news while a banner is still showing', async () => {
+      mockSession = { user: { id: 'alice' } };
+      mockTake.mockResolvedValue([event]);
+      await render(<FriendActivityBanner bottom={0} left={0} right={0} />);
+      await wait(SHOW_DELAY_MS);
+      await fireEvent(screen.getByLabelText('Maya started Dune'), 'pressIn');
+      await wait(POLL_MS + SHOW_DELAY_MS);
+      expect(mockTake).toHaveBeenCalledTimes(1);
+    });
   });
 });
