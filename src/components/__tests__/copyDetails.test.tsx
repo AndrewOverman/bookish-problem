@@ -37,11 +37,22 @@ describe('CopyDetails', () => {
     expect(screen.queryByRole('radio')).toBeNull();
   });
 
+  it('names whose copy or wishlist it is', async () => {
+    await render(<CopyDetails item={userBook()} ownerName={null} editable onChanged={onChanged} />);
+    expect(screen.getByRole('header', { name: 'Your copy' })).toBeOnTheScreen();
+    await render(<CopyDetails item={userBook({ shelf: 'wishlist' })} ownerName="Bea" editable={false} onChanged={onChanged} />);
+    expect(screen.getByRole('header', { name: 'On Bea’s wishlist' })).toBeOnTheScreen();
+    await render(<CopyDetails item={userBook({ user_id: 'bea' })} ownerName={null} editable={false} onChanged={onChanged} />);
+    expect(screen.getByRole('header', { name: 'A friend’s copy' })).toBeOnTheScreen();
+  });
+
   it('stacks everything in one column on phones', async () => {
     await render(<CopyDetails item={userBook({ notes: 'Signed copy' })} ownerName={null} editable onChanged={onChanged} />);
     expect(screen.queryByTestId('book-spread')).toBeNull();
     expect(screen.getByText('Pride and Prejudice')).toBeOnTheScreen();
     expect(screen.getByText('Reading status')).toBeOnTheScreen();
+    expect(screen.getByTestId('cloth-band')).toBeOnTheScreen();
+    expect(screen.getByText('About this edition')).toBeOnTheScreen();
   });
 
   it('saves typed notes when the book is closed without leaving the box', async () => {
@@ -67,8 +78,9 @@ describe('CopyDetails', () => {
     expect(spread).toBeOnTheScreen();
     const [left, right] = screen.getAllByTestId(/^book-page-/);
     expect(within(left).getByRole('header', { name: 'Pride and Prejudice' })).toBeOnTheScreen();
-    expect(within(left).getByText('Bea’s copy')).toBeOnTheScreen();
+    expect(within(left).getByText('About this edition')).toBeOnTheScreen();
     expect(within(left).getByText(/Penguin Classics/)).toBeOnTheScreen();
+    expect(within(right).getByRole('header', { name: 'Bea’s copy' })).toBeOnTheScreen();
     expect(within(right).getByText('Reading status')).toBeOnTheScreen();
     expect(within(right).getByText('Signed copy')).toBeOnTheScreen();
     expect(within(right).queryByText('Pride and Prejudice')).toBeNull();

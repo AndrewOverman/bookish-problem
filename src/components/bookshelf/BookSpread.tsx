@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
   leftPage: { borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderRightWidth: 1, borderRightColor: colors.border },
   rightPage: { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 36, paddingVertical: 40, gap: 20 },
+  // Grows to the page's height so the title page can keep its imprint at the foot.
+  content: { flexGrow: 1, paddingHorizontal: 40, paddingVertical: 40, gap: 24 },
   gutter: { position: 'absolute', top: 0, bottom: 0, width: 36 },
 });
