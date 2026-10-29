@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isPollOpen, pollClosingLabel, tallyPoll, type ClubBook, type Poll } from '../../lib/clubs';
 import { friendlyError } from '../../lib/errors';
-import { colors, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 import { Cover } from './BookPicker';
 
 type Props = {
@@ -49,7 +49,7 @@ export function PollCard({ poll, userId, isOwner, onVote, onUseWinner, onEnd, on
       </View>
       <Text style={styles.meta}>
         {total === 1 ? '1 vote' : `${total} votes`}
-        {open ? (mine ? ' · Tap another book to change your vote' : ' · Tap a book to vote') : ''}
+        {open ? (mine ? '. Tap another book to change your vote.' : '. Tap a book to vote.') : ''}
       </Text>
 
       {poll.options.map((option) => {
@@ -115,18 +115,18 @@ export function PollCard({ poll, userId, isOwner, onVote, onUseWinner, onEnd, on
 const styles = StyleSheet.create({
   card: { gap: 10, padding: 16 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  question: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
-  state: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  question: { flex: 1, fontSize: typeScale.item, fontWeight: '700', color: colors.text },
+  state: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.round },
   stateOpen: { backgroundColor: colors.tint },
   stateClosed: { backgroundColor: colors.border },
-  stateText: { fontSize: 12, fontWeight: '700', color: colors.muted },
-  meta: { fontSize: 13, color: colors.muted },
+  stateText: { fontSize: typeScale.fine, fontWeight: '700', color: colors.muted },
+  meta: { fontSize: typeScale.fine, color: colors.muted },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -135,15 +135,15 @@ const styles = StyleSheet.create({
   optionChosen: { borderColor: colors.primary, borderWidth: 1.5 },
   pressed: { opacity: 0.7 },
   bar: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.tint },
-  barWon: { backgroundColor: '#E8D9C4' },
+  barWon: { backgroundColor: colors.giltTint },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: '600', color: colors.text },
-  authors: { fontSize: 13, color: colors.muted },
-  winner: { fontSize: 12, fontWeight: '800', color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.5 },
+  title: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
+  authors: { fontSize: typeScale.fine, color: colors.muted },
+  winner: { fontSize: typeScale.fine, fontWeight: '700', color: colors.primary },
   tally: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  count: { fontSize: 16, fontWeight: '700', color: colors.text, minWidth: 18, textAlign: 'right' },
-  error: { color: colors.danger, fontSize: 14 },
+  count: { fontSize: typeScale.item, fontWeight: '700', color: colors.text, minWidth: 18, textAlign: 'right' },
+  error: { color: colors.danger, fontSize: typeScale.body },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, paddingTop: 4 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  actionText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  actionText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
 });

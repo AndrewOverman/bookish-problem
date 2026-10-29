@@ -17,7 +17,7 @@ import {
 import { READING_STATUS_LABELS, type ReadingStatus, type UserBook } from '../lib/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useIsWide } from './layout';
-import { colors } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 export type { StatusFilterValue } from '../lib/statuses';
 
@@ -264,24 +264,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.round,
     backgroundColor: colors.surface,
   },
   // About 40 points tall, with hitSlop making up the rest of the 44-point target.
   chipPress: { paddingHorizontal: 12, paddingVertical: 10 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.text, fontSize: 14 },
+  chipText: { color: colors.text, fontSize: typeScale.body },
   chipTextActive: { color: colors.primaryText, fontWeight: '600' },
   remove: { marginLeft: -6, paddingRight: 10, paddingVertical: 10 },
   add: { paddingHorizontal: 12, paddingVertical: 9, borderStyle: 'dashed', borderColor: colors.brass },
   addFull: { borderColor: colors.border, opacity: 0.6 },
   pressed: { backgroundColor: colors.tint },
   composer: { paddingLeft: 12, paddingRight: 8, gap: 6, borderColor: colors.primary },
-  composerInvalid: { borderColor: colors.danger, borderWidth: 2, backgroundColor: '#FDF1F0' },
-  counter: { color: colors.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
+  composerInvalid: { borderColor: colors.danger, borderWidth: 2, backgroundColor: colors.dangerTint },
+  counter: { color: colors.muted, fontSize: typeScale.fine, fontVariant: ['tabular-nums'] },
   counterFull: { color: colors.danger, fontWeight: '700' },
   // The chip's border shows focus, so web's default outline is dropped.
-  input: { minWidth: 110, fontSize: 14, color: colors.text, paddingVertical: 6, outlineWidth: 0 },
-  note: { color: colors.muted, fontSize: 13 },
-  error: { color: colors.danger, fontSize: 13 },
+  input: { minWidth: 110, fontSize: typeScale.input, color: colors.text, paddingVertical: 6, outlineWidth: 0 },
+  note: { color: colors.muted, fontSize: typeScale.fine },
+  error: { color: colors.danger, fontSize: typeScale.fine },
 });

@@ -16,7 +16,7 @@ import type { ShelfDisplay, UserBook } from '../../lib/types';
 import type { EmptyAction } from '../EmptyState';
 import { LibraryTools } from '../LibraryTools';
 import { StatusFilter } from '../StatusFilter';
-import { colors, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 import { BookList } from './BookList';
 import { CoverFace, SpineFace } from './BookFaces';
 import { bookLook, SHELF_COVER_RATIO } from './bookLook';
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     paddingHorizontal: 22,
     paddingVertical: 16,
-    borderRadius: 14,
+    borderRadius: radius.card,
     backgroundColor: 'rgba(30, 19, 12, 0.78)',
     borderWidth: 1,
     borderColor: 'rgba(234, 219, 198, 0.25)',
@@ -304,11 +304,11 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 20,
     justifyContent: 'center',
-    borderRadius: 22,
+    borderRadius: radius.round,
     backgroundColor: colors.brass,
   },
   emptyButtonPressed: { opacity: 0.8 },
-  emptyButtonText: { color: colors.ink, fontWeight: '700', fontSize: 15 },
+  emptyButtonText: { color: colors.ink, fontWeight: '700', fontSize: typeScale.body },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -324,8 +324,9 @@ const styles = StyleSheet.create({
   plank: {
     height: PLANK,
     backgroundColor: WOOD,
+    // A gilt edge on each shelf, like foil on a spine.
     borderTopWidth: 2,
-    borderTopColor: '#B9875C',
+    borderTopColor: colors.brass,
   },
   plankEdge: { height: PLANK_EDGE, backgroundColor: '#6E4A2D', marginBottom: PLANK_GAP },
   pulled: { transform: [{ translateY: -8 }] },

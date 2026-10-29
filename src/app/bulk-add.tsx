@@ -2,11 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { FINISHED_GREEN } from '../components/bookshelf/BookFaces';
 import { Button } from '../components/Button';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle } from '../components/layout';
 import { SignInPrompt } from '../components/SignInPrompt';
-import { colors, ui } from '../components/theme';
+import { colors, radius, typeScale, ui } from '../components/theme';
 import { useAuth } from '../lib/auth';
 import { displayCoverUrl } from '../lib/imageUrls';
 import { countStates, isCompleteScan, SCAN_SETTLE_MS, useBulkAdd, type BulkItem, type ScanResult } from '../lib/bulkAdd';
@@ -102,7 +101,7 @@ export default function BulkAddScreen() {
       </Pressable>
       <Pressable onPress={() => input.current?.focus()} disabled={focused} testID="scan-ready">
         <View style={styles.ready}>
-          <View style={[styles.dot, { backgroundColor: focused ? FINISHED_GREEN : colors.border }]} />
+          <View style={[styles.dot, { backgroundColor: focused ? colors.success : colors.border }]} />
           <Text style={[ui.subtitle, styles.readyText]}>
             {focused ? 'Ready for the next scan' : 'Paused. Tap the scan box to keep scanning.'}
           </Text>
@@ -241,7 +240,7 @@ function ScannedRow({ item, onRemove, onRetry, disabled }: { item: BulkItem; onR
             {edition.authors.join(', ')}
           </Text>
         )}
-        <Text style={[styles.state, good && { color: FINISHED_GREEN }, item.state === 'failed' && { color: colors.danger }]}>
+        <Text style={[styles.state, good && { color: colors.success }, item.state === 'failed' && { color: colors.danger }]}>
           {stateText(item)}
         </Text>
       </View>
@@ -267,21 +266,21 @@ const styles = StyleSheet.create({
   // The field draws the focus ring, so the input's own outline is turned off on web.
   input: {
     flex: 1,
-    fontSize: 18,
+    fontSize: typeScale.input,
     color: colors.text,
     padding: 0,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   ready: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  readyText: { fontSize: 14 },
+  readyText: { fontSize: typeScale.body },
   dot: { width: 10, height: 10, borderRadius: 5 },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' },
+  segment: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: radius.small, overflow: 'hidden' },
   segmentItem: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.surface },
   segmentActive: { backgroundColor: colors.primary },
   segmentActiveText: { color: colors.primaryText, fontWeight: '600' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -290,11 +289,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: radius.small,
     marginBottom: 8,
   },
   cover: { width: 40, height: 60, borderRadius: 4, backgroundColor: colors.tint },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '600', color: colors.text },
-  state: { fontSize: 13, color: colors.muted },
+  title: { fontSize: typeScale.item, fontWeight: '600', color: colors.text },
+  state: { fontSize: typeScale.fine, color: colors.muted },
 });

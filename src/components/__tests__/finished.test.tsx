@@ -54,6 +54,11 @@ describe('finished books', () => {
     expect(setReadingStatus).toHaveBeenCalledWith(item, 'read');
   });
 
+  it('offers the finish button only while you are reading the book', async () => {
+    await render(<CopyDetails item={userBook({ reading_status: 'want_to_read' })} ownerName={null} editable onChanged={async () => {}} />);
+    expect(screen.queryByText('Mark as finished')).toBeNull();
+  });
+
   it('offers no finish button once a book is finished, or on a friend’s copy', async () => {
     await render(<CopyDetails item={userBook({ reading_status: 'read' })} ownerName={null} editable onChanged={async () => {}} />);
     expect(screen.queryByText('Mark as finished')).toBeNull();

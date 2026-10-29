@@ -1,7 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View, type PressableStateCallbackType } from 'react-native';
 
 import { displayCoverUrl } from '../lib/imageUrls';
-import { colors } from './theme';
+import { colors, typeScale } from './theme';
 
 type Props = {
   title: string;
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   cardHovered: {
-    borderColor: '#D6C3B0',
+    borderColor: colors.muted,
     shadowColor: colors.ink,
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -93,20 +93,20 @@ const styles = StyleSheet.create({
   cover: { width: 52, height: 78, borderRadius: 4, backgroundColor: colors.border },
   cardCover: { width: 72, height: 108 },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  placeholderText: { fontSize: 22, fontWeight: '700', color: colors.muted },
+  placeholderText: { fontSize: typeScale.section, fontWeight: '700', color: colors.muted },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 16, fontWeight: '600', color: colors.text },
-  cardTitle: { fontSize: 17, lineHeight: 22, marginBottom: 2 },
-  authors: { fontSize: 14, color: colors.muted },
-  meta: { fontSize: 13, color: colors.muted },
+  title: { fontSize: typeScale.item, fontWeight: '600', color: colors.text },
+  cardTitle: { fontSize: typeScale.item, lineHeight: 22, marginBottom: 2 },
+  authors: { fontSize: typeScale.body, color: colors.muted },
+  meta: { fontSize: typeScale.fine, color: colors.muted },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  owned: { color: '#2F6B3B', backgroundColor: '#E3EFE2' },
+  owned: { color: colors.success, backgroundColor: colors.successTint },
   badge: {
     alignSelf: 'flex-start',
-    fontSize: 12,
+    fontSize: typeScale.fine,
     fontWeight: '600',
     color: colors.primary,
-    backgroundColor: '#F3E6DE',
+    backgroundColor: colors.primaryTint,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,

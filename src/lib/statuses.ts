@@ -114,3 +114,6 @@ export function useCustomStatuses(userId: string | null | undefined) {
 
   return { statuses, setStatuses };
 }
+
+/** What a screen reader says about a rating. */
+export const ratingLabel = (rating: number | null | undefined) => (rating ? `Rated ${rating} of 5` : 'Not rated');

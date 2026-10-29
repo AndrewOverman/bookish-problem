@@ -5,7 +5,7 @@ import { isoDate, MAX_MEETING_PLACE, parseMeeting } from '../../lib/clubs';
 import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
-import { colors, ui } from '../theme';
+import { colors, typeScale, ui } from '../theme';
 
 type Props = {
   visible: boolean;
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
   field: { flex: 1, gap: 6 },
   fieldFull: { gap: 6 },
-  label: { fontSize: 15, fontWeight: '700', color: colors.text },
+  label: { fontSize: typeScale.body, fontWeight: '700', color: colors.text },
   footer: { gap: 8 },
-  error: { color: colors.danger, fontSize: 13 },
+  error: { color: colors.danger, fontSize: typeScale.fine },
 });

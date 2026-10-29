@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'r
 import { displayCoverUrl } from '../../lib/imageUrls';
 import { useSpineTheme } from '../../lib/spineTheme';
 import type { Book } from '../../lib/types';
+import { marks } from '../theme';
 import { bookLook, spineAuthor, type SpineTheme } from './bookLook';
 
 type FaceProps = {
@@ -20,8 +21,6 @@ type FaceProps = {
   theme?: SpineTheme;
 };
 
-export const FINISHED_GREEN = '#2E7D32';
-export const LOAN_BLUE = '#1565C0';
 
 const BADGE_GAP = 3;
 
@@ -34,7 +33,7 @@ function Badge({ kind, size }: { kind: 'finished' | 'loan'; size: number }) {
       accessibilityLabel={finished ? 'Finished' : 'On loan'}
       style={[
         styles.badge,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: finished ? FINISHED_GREEN : LOAN_BLUE },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: finished ? marks.finished : marks.loan },
       ]}
     >
       <Ionicons

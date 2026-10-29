@@ -7,7 +7,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, Vibration, V
 import { Button } from '../../components/Button';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { useNavLayout } from '../../components/nav/navItems';
-import { colors, ui } from '../../components/theme';
+import { colors, radius, typeScale, ui } from '../../components/theme';
 import '../../lib/barcodeWasm';
 import { normalizeIsbn } from '../../lib/bookApi';
 
@@ -166,7 +166,7 @@ function Scanner() {
 const styles = StyleSheet.create({
   cameraBox: {
     height: 320,
-    borderRadius: 16,
+    borderRadius: radius.card,
     overflow: 'hidden',
     backgroundColor: '#000',
     justifyContent: 'center',
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   guideRead: { borderColor: '#4CAF50', backgroundColor: 'rgba(76,175,80,0.18)' },
   guideText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: typeScale.body,
     fontWeight: '600',
     textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowRadius: 4,
@@ -188,13 +188,13 @@ const styles = StyleSheet.create({
     right: 12,
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
   torchOn: { backgroundColor: colors.brass },
   bulk: { alignItems: 'center', gap: 2, paddingVertical: 8 },
-  bulkText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  bulkText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   permission: { padding: 24, gap: 16, backgroundColor: colors.surface, flex: 1, justifyContent: 'center' },
 });

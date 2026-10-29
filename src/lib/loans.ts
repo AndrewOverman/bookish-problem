@@ -39,3 +39,25 @@ export async function returnBook(userBookId: string): Promise<void> {
   const { error } = await supabase.from('book_loans').delete().eq('user_book_id', userBookId);
   if (error) throw error;
 }
+
+/** A loan that has come back. */
+export type PastLoan = {
+  id: string;
+  borrower: string;
+  /** YYYY-MM-DD */
+  lent_on: string;
+  /** YYYY-MM-DD */
+  returned_on: string;
+};
+
+/** Who has borrowed a copy before, most recent first. Only the owner can read it. */
+export async function getLoanHistory(userBookId: string): Promise<PastLoan[]> {
+  const { data, error } = await supabase
+    .from('book_loan_history')
+    .select('id, borrower, lent_on, returned_on')
+    .eq('user_book_id', userBookId)
+    .order('returned_on', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as PastLoan[];
+}

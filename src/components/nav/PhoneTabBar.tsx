@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../lib/auth';
 import { useClubAlerts } from '../../lib/clubAlerts';
-import { colors } from '../theme';
+import { colors, radius, typeScale } from '../theme';
 import { NAV_ITEMS, phoneTabFor, type NavItem } from './navItems';
 import { useTabPress } from './useTabPress';
 
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingHorizontal: 4,
     ...Platform.select({
-      web: { boxShadow: '0 -4px 16px rgba(58, 36, 24, 0.06)' },
+      web: { boxShadow: '0 -4px 16px rgba(20, 33, 28, 0.06)' },
       default: {
         shadowColor: colors.ink,
         shadowOpacity: 0.06,
@@ -114,22 +114,22 @@ const styles = StyleSheet.create({
     }),
   },
   tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48 },
-  pill: { width: '100%', maxWidth: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: '100%', maxWidth: 56, height: 30, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.tint },
-  label: { fontSize: 11, fontWeight: '500' },
+  label: { fontSize: typeScale.tiny, fontWeight: '500' },
   badge: {
     position: 'absolute',
     top: -2,
     right: '18%',
     minWidth: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: radius.round,
     paddingHorizontal: 4,
     backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: colors.primaryText, fontSize: 10, fontWeight: '800' },
+  badgeText: { color: colors.primaryText, fontSize: typeScale.tiny, fontWeight: '800' },
   labelActive: { fontWeight: '700' },
   scan: {
     width: SCAN_SIZE,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: colors.surface,
     ...Platform.select({
-      web: { boxShadow: '0 6px 14px rgba(140, 74, 47, 0.35)' },
+      web: { boxShadow: '0 6px 14px rgba(31, 77, 63, 0.35)' },
       default: {
         shadowColor: colors.primary,
         shadowOpacity: 0.35,

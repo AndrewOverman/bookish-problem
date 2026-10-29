@@ -6,7 +6,7 @@ import { MAX_POST_LENGTH, shortDate, type Post } from '../../lib/clubs';
 import { friendlyError } from '../../lib/errors';
 import { profileName } from '../../lib/profile';
 import { Avatar } from '../Avatar';
-import { colors, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 
 type Props = {
   posts: Post[];
@@ -113,22 +113,22 @@ const styles = StyleSheet.create({
   card: { gap: 14, padding: 16 },
   post: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   postText: { flex: 1, gap: 2 },
-  meta: { fontSize: 12, color: colors.muted },
-  author: { fontSize: 14, fontWeight: '700', color: colors.text },
+  meta: { fontSize: typeScale.fine, color: colors.muted },
+  author: { fontSize: typeScale.body, fontWeight: '700', color: colors.text },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minHeight: 44, maxHeight: 140 },
   send: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.round,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sendOff: { opacity: 0.4 },
-  error: { color: colors.danger, fontSize: 14 },
+  error: { color: colors.danger, fontSize: typeScale.body },
   // A 44-point target that doesn't push the post apart.
   delete: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', margin: -14 },
   seeAll: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
-  seeAllText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  seeAllText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
 });

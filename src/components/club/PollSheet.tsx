@@ -14,7 +14,7 @@ import {
 import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
-import { colors, ui } from '../theme';
+import { colors, radius, typeScale, ui } from '../theme';
 import { BookPicker, Cover } from './BookPicker';
 import { DateChoice, type DatePreset } from './DateChoice';
 
@@ -138,20 +138,20 @@ function PollForm({ onClose, onCreate }: Omit<Props, 'visible'>) {
 const styles = StyleSheet.create({
   section: { gap: 8 },
   labelRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  label: { fontSize: 15, fontWeight: '700', color: colors.text },
-  count: { fontSize: 13, color: colors.muted },
+  label: { fontSize: typeScale.body, fontWeight: '700', color: colors.text },
+  count: { fontSize: typeScale.fine, color: colors.muted },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     backgroundColor: colors.tint,
   },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 15, fontWeight: '600', color: colors.text },
-  authors: { fontSize: 13, color: colors.muted },
-  hint: { fontSize: 13, color: colors.muted },
+  title: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
+  authors: { fontSize: typeScale.fine, color: colors.muted },
+  hint: { fontSize: typeScale.fine, color: colors.muted },
   footer: { gap: 8 },
-  error: { color: colors.danger, fontSize: 14 },
+  error: { color: colors.danger, fontSize: typeScale.body },
 });

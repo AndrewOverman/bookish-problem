@@ -8,7 +8,7 @@ import { BuyButton } from '../../components/BuyButton';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DetailHeader, useDetailNav, useIsWide, usePageStyle, type ParentPage } from '../../components/layout';
 import { Toast, type ToastMessage } from '../../components/Toast';
-import { colors, serif, ui } from '../../components/theme';
+import { colors, fonts, radius, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { lookupIsbn, normalizeIsbn } from '../../lib/bookApi';
 import { addToShelf, getCatalogBook, getMyCatalogBook, getUserBookByIsbn, removeUserBook, updateUserBook } from '../../lib/collection';
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.tint,
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   edition: { color: colors.primary, fontWeight: '600' },
   facts: { gap: 6 },
   fact: { flexDirection: 'row', gap: 12 },
-  factLabel: { width: 84, fontSize: 15, color: colors.muted },
+  factLabel: { width: 84, fontSize: typeScale.body, color: colors.muted },
   actions: { gap: 12 },
   buttonColumn: { gap: 12 },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   status: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 22,
+    borderRadius: radius.round,
     paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: 'center',
@@ -377,12 +377,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
   },
   wideTitle: {
-    fontFamily: serif,
-    fontSize: 36,
+    ...fonts.title,
+    fontSize: typeScale.hero,
     lineHeight: 42,
-    fontWeight: '600',
   },
-  wideSubtitle: { fontSize: 18 },
-  wideAuthors: { fontSize: 17 },
+  wideSubtitle: { fontSize: typeScale.item },
+  wideAuthors: { fontSize: typeScale.item },
   wideEdition: { marginTop: 4 },
 });

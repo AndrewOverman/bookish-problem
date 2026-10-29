@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { colors } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 // From this width the sheet becomes a centred dialog instead of rising from the bottom.
 const WIDE = 600;
@@ -46,7 +46,7 @@ export function Sheet({ visible, title, onClose, children, footer }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31, 27, 22, 0.45)' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   backdropWide: { justifyContent: 'center', alignItems: 'center', padding: 24 },
   sheet: {
     backgroundColor: colors.background,
@@ -58,11 +58,11 @@ const styles = StyleSheet.create({
     gap: 16,
     maxHeight: '90%',
   },
-  sheetWide: { width: '100%', maxWidth: 520, borderRadius: 20, paddingTop: 20, paddingBottom: 20, maxHeight: '85%' },
+  sheetWide: { width: '100%', maxWidth: 520, borderRadius: radius.card, paddingTop: 20, paddingBottom: 20, maxHeight: '85%' },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text },
-  cancel: { color: colors.primary, fontSize: 16, fontWeight: '600' },
+  title: { flex: 1, fontSize: typeScale.section, fontWeight: '700', color: colors.text },
+  cancel: { color: colors.primary, fontSize: typeScale.item, fontWeight: '600' },
   body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { gap: 16 },
 });

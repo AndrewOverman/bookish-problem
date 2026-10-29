@@ -14,11 +14,13 @@ import {
   updateUserBook,
 } from '../../lib/collection';
 import { friendlyError } from '../../lib/errors';
+import { getFriendCopies, type FriendCopy } from '../../lib/friendCopies';
 import { FREE_LIMITS, usePlan } from '../../lib/plus';
 import { useSpineTheme } from '../../lib/spineTheme';
 import {
   isFinished,
   pickStatus,
+  ratingLabel,
   statusKey,
   statusLabel,
   statusOptions,
@@ -31,11 +33,14 @@ import { Button } from '../Button';
 import { BuyButton } from '../BuyButton';
 import { DateChoice, type DatePreset } from '../club/DateChoice';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { colors, serif, ui } from '../theme';
-import { CoverFace, FINISHED_GREEN } from './BookFaces';
+import { colors, fonts, radius, typeScale, ui } from '../theme';
+import { CoverFace } from './BookFaces';
 import { BookSpread } from './BookSpread';
 import { SeriesLink } from './SeriesLink';
 import { bookLook } from './bookLook';
+import { DetailTabs, type DetailTab } from './DetailTabs';
+import { FriendsWithBook } from './FriendsWithBook';
+import { LoanHistory } from './LoanHistory';
 import { LoanSection } from './LoanSection';
 import { TagEditor } from './TagEditor';
 
@@ -147,6 +152,8 @@ function FriendCopyActions({ book }: { book: Book }) {
   );
 }
 
+type TabKey = 'copy' | 'loans' | 'friends' | 'edition';
+
 type Props = {
   item: UserBook;
   /** The collector's name, shown when this is a friend's copy. */
@@ -160,13 +167,12 @@ type Props = {
   layout?: 'page' | 'spread';
   /** Closes the book after "Remove from library"; goes back by default. */
   onRemoved?: () => void;
+  /** Phones: room for the status bar and close button above the cover, inside the cloth band. */
+  topInset?: number;
 };
 
-/** What a screen reader says about a rating. */
-export const ratingLabel = (rating: number | null | undefined) => (rating ? `Rated ${rating} of 5` : 'Not rated');
-
 /** What one collector has recorded about their copy of a book. */
-export function CopyDetails({ item: saved, ownerName, editable, onChanged, layout = 'page', onRemoved }: Props) {
+export function CopyDetails({ item: saved, ownerName, editable, onChanged, layout = 'page', onRemoved, topInset = 0 }: Props) {
   // Changes show at once and are saved in the background; a failed save puts them back.
   const [pending, setPending] = useState<Partial<UserBook>>({});
   const inFlight = useRef(0);
@@ -207,6 +213,24 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
     };
   }, [userId]);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabKey>('copy');
+
+  // Friends' copies of this book, for the Friends tab and its count.
+  const me = session?.user.id;
+  const [friendCopies, setFriendCopies] = useState<FriendCopy[] | null>(null);
+  const [friendsError, setFriendsError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!me) return;
+    let live = true;
+    getFriendCopies(book, me, item.user_id)
+      .then((copies) => live && setFriendCopies(copies))
+      .catch((e) => live && setFriendsError(friendlyError(e)));
+    return () => {
+      live = false;
+    };
+    // The book row stays the same for a copy; its id is enough to refetch on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, book.id, item.user_id]);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -248,6 +272,7 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
     }
   };
 
+  const look = bookLook(book, spineTheme);
   const facts = [
     ['Edition', book.edition_name],
     ['Format', book.format],
@@ -257,32 +282,71 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
     ['ISBN-13', book.isbn13],
   ].filter(([, v]) => v);
 
-  const factsCard = facts.length > 0 && (
-    <View style={ui.card}>
-      {facts.map(([label, value]) => (
-        <Text key={label} style={ui.body}>
-          <Text style={styles.muted}>{label}: </Text>
-          {value}
-        </Text>
-      ))}
+  // The edition's imprint, like the copyright page: what's printed in the book, not what you've recorded.
+  const colophon = facts.length > 0 && (
+    <View style={styles.section} testID="edition-facts">
+      <Text style={styles.label}>About this edition</Text>
+      <View style={styles.factGrid}>
+        {facts.map(([label, value]) => (
+          <View key={label} style={styles.fact}>
+            <Text style={styles.factLabel}>{label}</Text>
+            <Text style={[ui.body, label === 'ISBN-13' && styles.figures]} selectable>
+              {value}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  // A friend's name loads after the book does, so their copy reads "A friend's" until then.
+  const whose = editable ? 'Your' : ownerName ? `${ownerName}’s` : 'A friend’s';
+  const tabs: DetailTab<TabKey>[] = [
+    { key: 'copy', label: `${whose} ${item.shelf === 'wishlist' ? 'wishlist' : 'copy'}` },
+    // Who has it is private to the owner; friends see "On loan" on the copy tab.
+    ...(editable && item.shelf === 'library' ? [{ key: 'loans' as const, label: 'Loans' }] : []),
+    { key: 'friends', label: friendCopies?.length ? `Friends (${friendCopies.length})` : 'Friends' },
+    // The open book shows the edition on its left-hand page instead.
+    ...(layout === 'page' ? [{ key: 'edition' as const, label: 'Edition' }] : []),
+  ];
+  const active = tabs.some((t) => t.key === tab) ? tab : 'copy';
+
+  // The book itself: cover, title, author and series, centred like a title page.
+  const titlePage = (coverWidth: number) => (
+    <View style={styles.titlePage}>
+      <CoverFace
+        book={book}
+        width={coverWidth}
+        height={coverWidth * 1.5}
+        finished={isFinished(item)}
+        onLoan={item.on_loan}
+        style={styles.bigCover}
+      />
+      <Text style={styles.bookTitle} accessibilityRole="header">
+        {book.title}
+      </Text>
+      {book.subtitle ? <Text style={[ui.subtitle, styles.centered]}>{book.subtitle}</Text> : null}
+      <Text style={[styles.byline, styles.centered]}>{book.authors.join(', ')}</Text>
+      <SeriesLink book={book} centered />
     </View>
   );
 
   const yourCopy = (
     <>
+      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       {/* Wishlist books are the ones people are about to buy, for themselves or as a gift. */}
       {item.shelf === 'wishlist' ? <BuyButton edition={book} /> : null}
       {item.shelf === 'library' && (
         <View style={styles.section}>
           <Text style={styles.label}>Reading status</Text>
-          {editable && !isFinished(item) ? (
-            // One obvious tap to finish a book; it also saves today as the finish date.
+          {editable && item.reading_status === 'reading' && !isFinished(item) ? (
+            // One obvious tap to finish the book you're reading; it also saves today as the finish date.
             <Pressable
               accessibilityRole="button"
               onPress={() => act(readingChanges(item, 'read'), () => setReadingStatus(item, 'read'))}
               style={({ pressed }) => [styles.finishButton, pressed && { opacity: 0.6 }]}
             >
-              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+              <Ionicons name="checkmark-circle" size={20} color={colors.primaryText} />
               <Text style={styles.finishText}>Mark as finished</Text>
             </Pressable>
           ) : null}
@@ -303,6 +367,29 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
           ) : (
             <Text style={ui.body}>{statusLabel(item)}</Text>
           )}
+        </View>
+      )}
+
+      {/* When you read it belongs with how far you've got. */}
+      {(item.started_at || item.finished_at || (editable && item.reading_status === 'read')) && (
+        <View style={styles.dates}>
+          {item.started_at ? (
+            <Text style={ui.body}>
+              <Text style={styles.muted}>Started </Text>
+              {item.started_at}
+            </Text>
+          ) : null}
+          {editable && item.reading_status === 'read' ? (
+            <FinishedDate
+              value={item.finished_at}
+              onSave={(finished_at) => act({ finished_at }, () => updateUserBook(item.id, { finished_at }))}
+            />
+          ) : item.finished_at ? (
+            <Text style={ui.body}>
+              <Text style={styles.muted}>Finished </Text>
+              {item.finished_at}
+            </Text>
+          ) : null}
         </View>
       )}
 
@@ -352,29 +439,8 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
         }}
       />
 
-      {(item.started_at || item.finished_at || (editable && item.reading_status === 'read')) && (
-        <View style={styles.dates}>
-          {item.started_at ? (
-            <Text style={ui.body}>
-              <Text style={styles.muted}>Started </Text>
-              {item.started_at}
-            </Text>
-          ) : null}
-          {editable && item.reading_status === 'read' ? (
-            <FinishedDate
-              value={item.finished_at}
-              onSave={(finished_at) => act({ finished_at }, () => updateUserBook(item.id, { finished_at }))}
-            />
-          ) : item.finished_at ? (
-            <Text style={ui.body}>
-              <Text style={styles.muted}>Finished </Text>
-              {item.finished_at}
-            </Text>
-          ) : null}
-        </View>
-      )}
-
-      <LoanSection item={item} editable={editable} onChanged={onChanged} />
+      {/* Your own loans have their own tab. */}
+      {editable ? null : <LoanSection item={item} editable={false} onChanged={onChanged} />}
 
       <View style={styles.section}>
         <Text style={styles.label}>Notes</Text>
@@ -395,13 +461,8 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
     </>
   );
 
-  const footer = (
-    <>
-      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-
-      {editable ? null : <FriendCopyActions book={book} />}
-
-      {editable && book.isbn13 ? (
+  const editionLink =
+    editable && book.isbn13 ? (
         <Pressable
           onPress={() => router.push({ pathname: '/book/[isbn]', params: { isbn: book.isbn13! } })}
           accessibilityRole="link"
@@ -409,7 +470,11 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
         >
           <Text style={styles.link}>See this edition</Text>
         </Pressable>
-      ) : null}
+      ) : null;
+
+  const footer = (
+    <>
+      {editable ? null : <FriendCopyActions book={book} />}
 
       {editable ? (
         <View style={styles.removeRow}>
@@ -436,66 +501,102 @@ export function CopyDetails({ item: saved, ownerName, editable, onChanged, layou
     </>
   );
 
+  const tabBody =
+    active === 'loans' ? (
+      <>
+        <LoanSection item={item} editable={editable} onChanged={onChanged} />
+        <LoanHistory item={item} />
+      </>
+    ) : active === 'friends' ? (
+      <FriendsWithBook book={book} copies={friendCopies} error={friendsError} />
+    ) : active === 'edition' ? (
+      <>
+        {colophon || <Text style={styles.muted}>Open Library has no more details about this edition.</Text>}
+        {editionLink}
+      </>
+    ) : (
+      <>
+        {yourCopy}
+        {footer}
+      </>
+    );
+  const tabBar = <DetailTabs tabs={tabs} active={active} onChange={setTab} />;
+
   if (layout === 'spread') {
     return (
       <BookSpread
-        cloth={bookLook(book, spineTheme).cloth}
+        cloth={look.cloth}
         left={
           <>
-            <View style={styles.titlePage}>
-              <CoverFace book={book} width={160} height={240} finished={isFinished(item)} onLoan={item.on_loan} style={styles.bigCover} />
-              {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
-              <Text style={styles.spreadTitle} accessibilityRole="header">
-                {book.title}
-              </Text>
-              {book.subtitle ? <Text style={[ui.subtitle, styles.centered]}>{book.subtitle}</Text> : null}
-              <Text style={[styles.byline, styles.centered]}>{book.authors.join(', ')}</Text>
-              <SeriesLink book={book} centered />
-            </View>
-            {factsCard}
+            {titlePage(180)}
+            {/* The imprint sits at the foot of the title page. */}
+            <View style={styles.push} />
+            {colophon}
+            {editionLink}
           </>
         }
         right={
           <>
-            {yourCopy}
-            {footer}
+            {tabBar}
+            {tabBody}
           </>
         }
       />
     );
   }
 
+  // Phones keep the header short so each tab fits on screen: the cover sits beside the title,
+  // its top half on the book's own cloth, like the boards of the open book on wide screens.
+  const coverWidth = 88;
+  const onCloth = coverWidth * 1.5 * 0.45;
   return (
-    <View style={styles.wrap}>
-      <View style={styles.header}>
-        <CoverFace book={book} width={96} height={144} finished={isFinished(item)} onLoan={item.on_loan} />
-        <View style={{ flex: 1, gap: 4 }}>
-          {ownerName ? <Text style={styles.owner}>{ownerName}’s copy</Text> : null}
-          <Text style={ui.title}>{book.title}</Text>
-          {book.subtitle ? <Text style={ui.subtitle}>{book.subtitle}</Text> : null}
-          <Text style={ui.body}>{book.authors.join(', ')}</Text>
-          <SeriesLink book={book} />
-        </View>
+    <View>
+      <View testID="cloth-band" style={[styles.band, { backgroundColor: look.cloth, height: topInset + 64 + onCloth }]}>
+        {/* A shade darker than the cover, so a cloth cover still stands out against its own colour. */}
+        <View style={[StyleSheet.absoluteFill, styles.shade]} />
       </View>
-
-      {yourCopy}
-      {factsCard}
-      {footer}
+      <View style={[styles.column, { paddingTop: topInset + 64 }]}>
+        <View style={styles.phoneHeader}>
+          <CoverFace
+            book={book}
+            width={coverWidth}
+            height={coverWidth * 1.5}
+            finished={isFinished(item)}
+            onLoan={item.on_loan}
+            style={styles.bigCover}
+          />
+          <View style={[styles.phoneTitle, { paddingTop: onCloth + 10 }]}>
+            <Text style={styles.phoneBookTitle} accessibilityRole="header">
+              {book.title}
+            </Text>
+            {book.subtitle ? <Text style={ui.subtitle}>{book.subtitle}</Text> : null}
+            <Text style={styles.byline}>{book.authors.join(', ')}</Text>
+            <SeriesLink book={book} />
+          </View>
+        </View>
+        {tabBar}
+        {tabBody}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 20 },
-  header: { flexDirection: 'row', gap: 16 },
-  owner: { color: colors.primary, fontWeight: '700', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6 },
+  band: { position: 'absolute', top: 0, left: 0, right: 0 },
+  shade: { backgroundColor: 'rgba(0, 0, 0, 0.22)' },
+  column: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, gap: 24 },
+  push: { flexGrow: 1 },
+  factGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
+  fact: { width: '50%', paddingRight: 12, gap: 2 },
+  factLabel: { fontSize: typeScale.fine, color: colors.muted },
+  figures: { fontVariant: ['tabular-nums'] },
   section: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 22,
+    borderRadius: radius.round,
     paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: 'center',
@@ -508,12 +609,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    backgroundColor: FINISHED_GREEN,
+    backgroundColor: colors.primary,
   },
-  finishText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  finishText: { color: colors.primaryText, fontWeight: '700', fontSize: typeScale.body },
   // Each star's padding makes a 44-point target; it also spaces them out.
   stars: { flexDirection: 'row', marginLeft: -8 },
   star: { padding: 8 },
@@ -521,16 +622,19 @@ const styles = StyleSheet.create({
   dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
   finished: { flexBasis: '100%' },
   mine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  mineText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  mineText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   friendButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   linkPress: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   removeRow: { alignSelf: 'flex-start', marginTop: 8 },
   muted: { color: colors.muted },
   notes: { minHeight: 96, textAlignVertical: 'top' },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
-  titlePage: { alignItems: 'center', gap: 8, paddingBottom: 8 },
-  bigCover: { marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  spreadTitle: { fontFamily: serif, fontSize: 28, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  byline: { fontFamily: serif, fontSize: 17, fontStyle: 'italic', color: colors.text },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
+  titlePage: { alignItems: 'center', gap: 6 },
+  phoneHeader: { flexDirection: 'row', gap: 16 },
+  phoneTitle: { flex: 1, gap: 4 },
+  phoneBookTitle: { ...fonts.title, fontSize: typeScale.section, lineHeight: 28, color: colors.text },
+  bigCover: { marginBottom: 14, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  bookTitle: { ...fonts.title, fontSize: typeScale.page, lineHeight: 34, color: colors.text, textAlign: 'center' },
+  byline: { ...fonts.bookItalic, fontSize: typeScale.item, color: colors.text },
   centered: { textAlign: 'center' },
 });

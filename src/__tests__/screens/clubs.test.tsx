@@ -235,7 +235,7 @@ describe('club page', () => {
     ]);
     await render(<ClubScreen />);
     const poll = await screen.findByTestId('poll-p1');
-    expect(within(poll).getByText('1 vote · Tap a book to vote')).toBeOnTheScreen();
+    expect(within(poll).getByText('1 vote. Tap a book to vote.')).toBeOnTheScreen();
     // Not the owner: no poll or book controls.
     expect(screen.queryByText('New poll')).toBeNull();
     expect(screen.queryByText('End poll now')).toBeNull();
@@ -328,7 +328,7 @@ describe('club extras', () => {
     ]);
     await render(<ClubsScreen />);
     expect(await screen.findByText('Waiting for your vote')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Vote ›'));
+    await fireEvent.press(screen.getByText('Vote'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/club/[id]', params: { id: 'c1' } });
   });
 });

@@ -13,7 +13,7 @@ import { BookGrid } from './BookGrid';
 import { BookRow } from './BookRow';
 import { EmptyState } from './EmptyState';
 import { useIsWide } from './layout';
-import { colors, serif } from './theme';
+import { colors, fonts, radius, typeScale } from './theme';
 
 /** Series already looked up this session, so going back to one is instant. */
 const cache = new Map<string, SeriesWork[]>();
@@ -159,20 +159,20 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingBottom: 12 },
   phoneHeader: { paddingHorizontal: 12, paddingTop: 4 },
   headerText: { flex: 1, gap: 2 },
-  eyebrow: { fontSize: 12, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.8 },
-  name: { fontFamily: serif, fontSize: 24, fontWeight: '600', color: colors.text },
-  summary: { fontSize: 14, color: colors.muted },
+  eyebrow: { fontSize: typeScale.fine, fontWeight: '600', color: colors.muted },
+  name: { ...fonts.title, fontSize: typeScale.section, color: colors.text },
+  summary: { fontSize: typeScale.body, color: colors.muted },
   clear: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 14,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  clearText: { fontSize: 14, fontWeight: '600', color: colors.primary },
+  clearText: { fontSize: typeScale.body, fontWeight: '600', color: colors.primary },
   loading: { marginTop: 32 },
 });
