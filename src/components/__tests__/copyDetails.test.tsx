@@ -37,11 +37,65 @@ describe('CopyDetails', () => {
     expect(screen.queryByRole('radio')).toBeNull();
   });
 
+  const tabNames = () => screen.getAllByRole('tab').map((t) => within(t).getByText(/./).props.children);
+
+  it('splits the details into tabs, named for whose copy it is', async () => {
+    await render(<CopyDetails item={userBook()} ownerName={null} editable onChanged={onChanged} />);
+    expect(tabNames()).toEqual(['Your copy', 'Loans', 'Friends', 'Edition']);
+    expect(screen.getByRole('tab', { name: 'Your copy' })).toBeSelected();
+    await render(<CopyDetails item={userBook({ shelf: 'wishlist' })} ownerName="Bea" editable={false} onChanged={onChanged} />);
+    expect(tabNames()).toEqual(['Bea’s wishlist', 'Friends', 'Edition']);
+    await render(<CopyDetails item={userBook({ user_id: 'bea' })} ownerName={null} editable={false} onChanged={onChanged} />);
+    expect(tabNames()).toEqual(['A friend’s copy', 'Friends', 'Edition']);
+  });
+
+  it('shows the edition on its own tab on phones', async () => {
+    await render(<CopyDetails item={userBook()} ownerName={null} editable onChanged={onChanged} />);
+    expect(screen.queryByText('About this edition')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Edition' }));
+    expect(screen.getByText('About this edition')).toBeOnTheScreen();
+    expect(screen.getByText('Penguin Classics')).toBeOnTheScreen();
+    expect(screen.getByText('See this edition')).toBeOnTheScreen();
+    expect(screen.queryByText('Reading status')).toBeNull();
+  });
+
+  it('lists the friends who have this book, in any edition, and opens their copy', async () => {
+    mock.respond('user_books', { data: [] }); // tag suggestions
+    mock.respond('user_books', {
+      data: [
+        userBook({ id: 'bea-copy', user_id: 'bea', reading_status: 'read', rating: 5 }),
+        userBook({ id: 'sam-wish', user_id: 'sam', shelf: 'wishlist', books: { ...userBook().books, isbn13: '9780000000002', format: 'Hardcover' } }),
+      ],
+    });
+    mock.respond('profiles', {
+      data: [
+        { id: 'bea', username: 'bea', display_name: 'Bea', avatar_url: null },
+        { id: 'sam', username: 'sam', display_name: null, avatar_url: null },
+      ],
+    });
+    await render(<CopyDetails item={userBook()} ownerName={null} editable onChanged={onChanged} />);
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Friends (2)' }));
+    expect(screen.getByLabelText('Bea: Finished, Rated 5 of 5')).toBeOnTheScreen();
+    expect(screen.getByText('On their wishlist')).toBeOnTheScreen();
+    expect(screen.getByText('Another edition: Hardcover')).toBeOnTheScreen();
+    const query = mock.queries('user_books')[1];
+    expect(mock.arg(query, 'or')).toBe('work_key.eq.OL66554W,isbn13.eq.9780141439518');
+    await fireEvent.press(screen.getByText('@sam'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/shelf/[id]', params: { id: 'sam-wish' } });
+  });
+
+  it('says when no friends have the book yet', async () => {
+    await render(<CopyDetails item={userBook()} ownerName={null} editable onChanged={onChanged} />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Friends' }));
+    expect(await screen.findByText('None of your friends have this book yet.')).toBeOnTheScreen();
+  });
+
   it('stacks everything in one column on phones', async () => {
     await render(<CopyDetails item={userBook({ notes: 'Signed copy' })} ownerName={null} editable onChanged={onChanged} />);
     expect(screen.queryByTestId('book-spread')).toBeNull();
     expect(screen.getByText('Pride and Prejudice')).toBeOnTheScreen();
     expect(screen.getByText('Reading status')).toBeOnTheScreen();
+    expect(screen.getByTestId('cloth-band')).toBeOnTheScreen();
   });
 
   it('saves typed notes when the book is closed without leaving the box', async () => {
@@ -67,8 +121,10 @@ describe('CopyDetails', () => {
     expect(spread).toBeOnTheScreen();
     const [left, right] = screen.getAllByTestId(/^book-page-/);
     expect(within(left).getByRole('header', { name: 'Pride and Prejudice' })).toBeOnTheScreen();
-    expect(within(left).getByText('Bea’s copy')).toBeOnTheScreen();
+    expect(within(left).getByText('About this edition')).toBeOnTheScreen();
     expect(within(left).getByText(/Penguin Classics/)).toBeOnTheScreen();
+    expect(within(right).getByRole('tab', { name: 'Bea’s copy' })).toBeSelected();
+    expect(within(right).queryByRole('tab', { name: 'Edition' })).toBeNull();
     expect(within(right).getByText('Reading status')).toBeOnTheScreen();
     expect(within(right).getByText('Signed copy')).toBeOnTheScreen();
     expect(within(right).queryByText('Pride and Prejudice')).toBeNull();
@@ -107,6 +163,7 @@ describe('CopyDetails', () => {
   it('puts the rating back and says so when the save fails', async () => {
     // The first read is the tag suggestions; the save after it fails.
     mock.respond('user_books', { data: [] });
+    mock.respond('user_books', { data: [] }); // friends' copies
     mock.respond('user_books', { data: null, error: { code: '42501', message: 'row-level security' } });
     await render(<CopyDetails item={userBook({ rating: 2 })} ownerName={null} editable onChanged={onChanged} />);
     await fireEvent.press(screen.getByRole('radio', { name: '5 stars' }));
@@ -117,7 +174,6 @@ describe('CopyDetails', () => {
   it('removes the book from the bottom of the details, after asking', async () => {
     const onRemoved = jest.fn();
     await render(<CopyDetails item={userBook({ id: 'copy-3' })} ownerName={null} editable onChanged={onChanged} onRemoved={onRemoved} />);
-    expect(screen.getByText('See this edition')).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Remove from library'));
     await fireEvent.press(await screen.findByText('Remove'));
     const del = mock.queries('user_books').find((q) => q.calls.some((c) => c[0] === 'delete'));

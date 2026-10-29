@@ -263,14 +263,21 @@ export default function OpenBookScreen() {
             // Scrolls the notes box above the keyboard.
             <KeyboardScroll
               style={styles.page}
-              contentContainerStyle={[ui.content, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 32 }]}
+              contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
             >
               {item ? (
-                <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} onRemoved={leave} />
+                <CopyDetails
+                  item={item}
+                  ownerName={ownerName}
+                  editable={isOwner}
+                  onChanged={reload}
+                  onRemoved={leave}
+                  topInset={insets.top}
+                />
               ) : error ? (
-                <Text style={ui.empty}>{error}</Text>
+                <Text style={[ui.empty, { marginTop: insets.top + 96 }]}>{error}</Text>
               ) : (
-                <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
+                <ActivityIndicator style={{ marginTop: insets.top + 96 }} color={colors.primary} />
               )}
             </KeyboardScroll>
           )}
