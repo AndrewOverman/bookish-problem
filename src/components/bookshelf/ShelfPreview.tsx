@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     transformOrigin: 'top left',
   },
-  plank: { height: PLANK, backgroundColor: '#9A6A43', borderTopWidth: 2, borderTopColor: '#B9875C' },
+  plank: { height: PLANK, backgroundColor: '#9A6A43', borderTopWidth: 2, borderTopColor: colors.brass },
   listCase: {
     borderRadius: 8,
     overflow: 'hidden',

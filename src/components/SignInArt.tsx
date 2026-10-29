@@ -1,27 +1,18 @@
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from './theme';
-
-export const serif = Platform.select({
-  web: 'Georgia, "Iowan Old Style", "Times New Roman", serif',
-  ios: 'Georgia',
-  default: 'serif',
-});
-
-const ink = '#3A2418';
-const paper = '#F4ECE0';
+import { colors, fonts, typeScale } from './theme';
 
 // Decorative row of book spines: [height, width, color, has band].
 const SPINES: [number, number, string, boolean][] = [
-  [132, 26, '#C9A27E', false],
-  [150, 34, '#8C4A2F', true],
-  [118, 22, '#5B6B4E', false],
-  [142, 30, '#D9C3A0', true],
-  [160, 38, '#6E3B4E', true],
-  [124, 24, '#B5793D', false],
-  [146, 32, '#2F4858', true],
-  [110, 20, '#A35D3D', false],
-  [138, 28, '#7C8B6A', true],
+  [132, 26, '#D9B866', false],
+  [150, 34, '#7A2E2E', true],
+  [118, 22, '#C5CDBF', false],
+  [142, 30, '#B8923A', true],
+  [160, 38, '#3B4A9C', true],
+  [124, 24, '#E6D3A3', false],
+  [146, 32, '#5B3A5E', true],
+  [110, 20, '#A4513B', false],
+  [138, 28, '#8FA89A', true],
 ];
 
 function Shelf({ scale = 1 }: { scale?: number }) {
@@ -68,7 +59,7 @@ export function SignInBadge() {
   return (
     <View style={styles.badge}>
       <Shelf scale={0.32} />
-      <Text style={[styles.brand, { color: colors.primary, fontSize: 18 }]}>Bookish Problem</Text>
+      <Text style={[styles.brand, { color: colors.primary, fontSize: typeScale.item }]}>Bookish Problem</Text>
     </View>
   );
 }
@@ -76,18 +67,18 @@ export function SignInBadge() {
 const styles = StyleSheet.create({
   hero: {
     flex: 1,
-    backgroundColor: ink,
+    backgroundColor: colors.ink,
     paddingHorizontal: 56,
     paddingVertical: 48,
     justifyContent: 'space-between',
   },
-  brand: { fontFamily: serif, fontSize: 20, fontWeight: '700', color: paper, letterSpacing: 0.3 },
+  brand: { ...fonts.brand, fontSize: typeScale.section, color: colors.paper },
   heroBody: { maxWidth: 460, gap: 16 },
-  heroTitle: { fontFamily: serif, fontSize: 40, lineHeight: 48, color: paper, fontWeight: '600' },
-  heroText: { fontSize: 16, lineHeight: 24, color: '#CDBBA6' },
+  heroTitle: { ...fonts.title, fontSize: typeScale.hero, lineHeight: 44, color: colors.paper },
+  heroText: { fontSize: typeScale.item, lineHeight: 25, color: colors.paper, opacity: 0.8 },
   spines: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, paddingLeft: 8 },
   spine: { borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   band: { position: 'absolute', left: 0, right: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.35)' },
-  plank: { backgroundColor: '#6B4630', borderRadius: 2, maxWidth: 360 },
+  plank: { backgroundColor: colors.brass, borderRadius: 2, maxWidth: 360 },
   badge: { alignItems: 'center', gap: 10, marginBottom: 8 },
 });

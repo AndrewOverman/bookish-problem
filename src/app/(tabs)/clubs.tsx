@@ -10,7 +10,7 @@ import { Cover } from '../../components/club/BookPicker';
 import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { Sheet } from '../../components/Sheet';
 import { PlusUpsell } from '../../components/PlusUpsell';
-import { colors, ui } from '../../components/theme';
+import { colors, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { refreshClubAlerts, useClubAlerts } from '../../lib/clubAlerts';
 import {
@@ -144,7 +144,7 @@ export default function ClubsScreen() {
                 {alert.clubName} · {pollClosingLabel({ closes_at: alert.closesAt })}
               </Text>
             </View>
-            <Text style={styles.vote}>Vote ›</Text>
+            <Text style={styles.vote}>Vote</Text>
           </Pressable>
         ) : null,
       )}
@@ -248,20 +248,20 @@ export default function ClubsScreen() {
 
 const styles = StyleSheet.create({
   wideContent: { paddingBottom: 48, gap: 12 },
-  section: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 8 },
+  section: { fontSize: typeScale.item, fontWeight: '700', color: colors.text, marginTop: 8 },
   error: { color: colors.danger },
   invite: { gap: 10 },
   inviteText: { gap: 2 },
   inviteButtons: { flexDirection: 'row', gap: 8 },
-  name: { fontSize: 16, fontWeight: '700', color: colors.text },
+  name: { fontSize: typeScale.item, fontWeight: '700', color: colors.text },
   list: { gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   club: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   clubWide: { flexBasis: 360, flexGrow: 1 },
   clubText: { flex: 1, gap: 2 },
-  progress: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  progress: { fontSize: typeScale.fine, fontWeight: '600', color: colors.primary },
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.brass, backgroundColor: colors.tint },
-  vote: { color: colors.primary, fontWeight: '700', fontSize: 15 },
+  vote: { color: colors.primary, fontWeight: '700', fontSize: typeScale.body },
   noBook: {
     width: 36,
     height: 54,

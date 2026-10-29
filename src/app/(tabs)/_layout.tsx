@@ -8,7 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { FriendActivityBanner } from '../../components/FriendActivityBanner';
 import { PhoneTabBar } from '../../components/nav/PhoneTabBar';
 import { NAV_ITEMS, useNavLayout } from '../../components/nav/navItems';
-import { colors, serif } from '../../components/theme';
+import { colors, fonts, typeScale } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 
 /** Statistics and Settings, which phones reach from the Library header rather than the tab bar. */
@@ -80,7 +80,7 @@ export default function TabsLayout() {
         screenOptions={{
           tabBarPosition: wide ? 'left' : 'bottom',
           headerStyle: { backgroundColor: colors.background },
-          headerTitleStyle: { fontFamily: serif, fontSize: wide ? 24 : 20, fontWeight: '600', color: colors.text },
+          headerTitleStyle: { ...fonts.title, fontSize: wide ? typeScale.page : typeScale.section, color: colors.text },
           headerShadowVisible: !wide,
           sceneStyle: { backgroundColor: colors.background },
           // Cross-fade between pages (and back from Settings, Statistics or Profile) instead of a jump cut.

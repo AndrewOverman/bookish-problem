@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../theme';
+import { colors, typeScale } from '../theme';
 
-const GOLD = '#C9A227';
+const GOLD = colors.gilt;
 
 /** Five stars, filled up to `value`. With `onRate` each star can be tapped; otherwise it's read-only. */
 export function StarRating({ value, onRate, size = 22 }: { value: number; onRate?: (n: number) => void; size?: number }) {
@@ -53,5 +53,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 4 },
   tappableRow: { gap: 0, marginLeft: -11 },
   average: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  averageText: { fontSize: 13, color: colors.muted },
+  averageText: { fontSize: typeScale.fine, color: colors.muted },
 });

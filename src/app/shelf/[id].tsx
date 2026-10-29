@@ -32,7 +32,7 @@ import { bookLook } from '../../components/bookshelf/bookLook';
 import { useIsWide } from '../../components/layout';
 import { useNavLayout } from '../../components/nav/navItems';
 import { RAIL_WIDTH, SIDEBAR_WIDTH } from '../../components/nav/WebSidebar';
-import { colors, ui } from '../../components/theme';
+import { colors, radius, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getUserBook } from '../../lib/collection';
 import { friendlyError } from '../../lib/errors';
@@ -263,14 +263,21 @@ export default function OpenBookScreen() {
             // Scrolls the notes box above the keyboard.
             <KeyboardScroll
               style={styles.page}
-              contentContainerStyle={[ui.content, { paddingTop: insets.top + 64, paddingBottom: insets.bottom + 32 }]}
+              contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
             >
               {item ? (
-                <CopyDetails item={item} ownerName={ownerName} editable={isOwner} onChanged={reload} onRemoved={leave} />
+                <CopyDetails
+                  item={item}
+                  ownerName={ownerName}
+                  editable={isOwner}
+                  onChanged={reload}
+                  onRemoved={leave}
+                  topInset={insets.top}
+                />
               ) : error ? (
-                <Text style={ui.empty}>{error}</Text>
+                <Text style={[ui.empty, { marginTop: insets.top + 96 }]}>{error}</Text>
               ) : (
-                <ActivityIndicator style={{ marginTop: 32 }} color={colors.primary} />
+                <ActivityIndicator style={{ marginTop: insets.top + 96 }} color={colors.primary} />
               )}
             </KeyboardScroll>
           )}
@@ -320,7 +327,7 @@ export default function OpenBookScreen() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: '#1A120B' },
+  backdrop: { backgroundColor: '#0B1310' },
   book: {
     position: 'absolute',
     backgroundColor: colors.background,
@@ -335,7 +342,7 @@ const styles = StyleSheet.create({
   // The cover hinges on its left edge, like the spine of a real book.
   cover: { transformOrigin: 'left center' },
   // Endpaper, framed by the cover cloth folded over its edges.
-  inside: { backgroundColor: '#EFE4CF', borderWidth: 5, borderRadius: 4 },
+  inside: { backgroundColor: '#EEF0EA', borderWidth: 5, borderRadius: 4 },
   spreadStatus: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // Top right of the right-hand page.
   spreadClose: { top: 24, right: 24 },
@@ -343,7 +350,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,

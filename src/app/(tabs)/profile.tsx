@@ -8,7 +8,7 @@ import { Captcha } from '../../components/Captcha';
 import { PageHeader, useIsWide, usePageStyle } from '../../components/layout';
 import { SupporterBadge } from '../../components/PlusUpsell';
 import { SignInPrompt } from '../../components/SignInPrompt';
-import { colors, ui } from '../../components/theme';
+import { colors, radius, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import type { CaptchaHandle } from '../../lib/captcha';
 import { friendlyError } from '../../lib/errors';
@@ -363,7 +363,7 @@ function Field({ label, hint, error, prefix, style, ...input }: FieldProps) {
         <TextInput
           {...input}
           accessibilityLabel={label}
-          placeholderTextColor="#A39A90"
+          placeholderTextColor={colors.muted}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={[styles.input, style]}
@@ -387,36 +387,36 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', justifyContent: 'center' },
   wideContent: { paddingTop: 0, paddingBottom: 48 },
   section: { gap: 8, marginBottom: 12 },
-  heading: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  heading: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   card: { gap: 14, padding: 16 },
   pictureRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   avatarColumn: { alignItems: 'center', gap: 8 },
   pictureButtons: { flex: 1, gap: 8 },
   strong: { fontWeight: '700' },
   field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text },
-  hint: { fontSize: 12, color: colors.muted },
+  label: { fontSize: typeScale.fine, fontWeight: '600', color: colors.text },
+  hint: { fontSize: typeScale.fine, color: colors.muted },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.small,
     paddingHorizontal: 12,
     minHeight: 44,
   },
   inputFocused: { borderColor: colors.primary },
   inputError: { borderColor: colors.danger },
-  prefix: { fontSize: 15, color: colors.muted, marginRight: 2 },
+  prefix: { fontSize: typeScale.body, color: colors.muted, marginRight: 2 },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: typeScale.input,
     paddingVertical: 10,
     color: colors.text,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  error: { fontSize: 12, color: colors.danger },
-  status: { fontSize: 14, color: colors.muted },
+  error: { fontSize: typeScale.fine, color: colors.danger },
+  status: { fontSize: typeScale.body, color: colors.muted },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
 });

@@ -8,7 +8,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DetailHeader, Page, useDetailNav, useIsWide, type ParentPage } from '../../components/layout';
 import { SupporterBadge } from '../../components/PlusUpsell';
 import { ShelfList } from '../../components/ShelfList';
-import { colors, ui } from '../../components/theme';
+import { colors, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { getProfile, listFriendships, removeFriendship } from '../../lib/friends';
 import { useSupporterBadge } from '../../lib/plus';
@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.primary },
   remove: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44 },
   wideRemove: { paddingHorizontal: 0 },
-  removeText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  removeText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   badge: { justifyContent: 'center', paddingHorizontal: 12 },
 });

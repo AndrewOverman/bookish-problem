@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { profileName, useMyProfile } from '../lib/profile';
 import { Avatar } from './Avatar';
-import { colors, ui } from './theme';
+import { colors, typeScale, ui } from './theme';
 
 /** A row for the top of Settings on phones, where there's no sidebar to hold the account. Opens Profile. */
 export function ProfileLink({ onPress }: { onPress: () => void }) {
@@ -30,5 +30,5 @@ export function ProfileLink({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   name: { fontWeight: '700' },
-  chevron: { fontSize: 24, color: colors.muted },
+  chevron: { fontSize: typeScale.section, color: colors.muted },
 });

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SORT_OPTIONS, type LibrarySort } from '../lib/librarySearch';
 import { useIsWide } from './layout';
 import { Sheet } from './Sheet';
-import { colors } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 type Props = {
   query: string;
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 44,
     paddingHorizontal: 12,
-    borderRadius: 22,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   wideField: { flex: 0, flexBasis: 360, flexShrink: 1 },
   focused: { borderColor: colors.primary },
   // The field draws the focus ring, so web's own outline is dropped.
-  input: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 8, outlineWidth: 0 },
+  input: { flex: 1, fontSize: typeScale.input, color: colors.text, paddingVertical: 8, outlineWidth: 0 },
   sort: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -105,14 +105,14 @@ const styles = StyleSheet.create({
     minWidth: 44,
     justifyContent: 'center',
     paddingHorizontal: 12,
-    borderRadius: 22,
+    borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  sortText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  sortText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
   pressed: { backgroundColor: colors.tint },
   option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 4 },
-  optionText: { fontSize: 16, color: colors.text },
+  optionText: { fontSize: typeScale.body, color: colors.text },
   optionSelected: { fontWeight: '700', color: colors.primary },
 });

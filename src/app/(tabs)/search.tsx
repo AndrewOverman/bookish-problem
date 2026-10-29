@@ -9,7 +9,7 @@ import { BookRow } from '../../components/BookRow';
 import { EmptyState } from '../../components/EmptyState';
 import { SeriesResults } from '../../components/SeriesResults';
 import { Page, PageHeader, useIsWide } from '../../components/layout';
-import { colors, ui } from '../../components/theme';
+import { colors, typeScale, ui } from '../../components/theme';
 import { useAuth } from '../../lib/auth';
 import { normalizeIsbn, searchWorks } from '../../lib/bookApi';
 import { onSearchFocusRequest } from '../../lib/searchShortcut';
@@ -247,8 +247,8 @@ const styles = StyleSheet.create({
   bar: { padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   wideBar: { paddingHorizontal: 0, paddingTop: 0, maxWidth: 680 },
   field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0 },
-  input: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text, outlineWidth: 0 },
+  input: { flex: 1, paddingVertical: 10, fontSize: typeScale.input, color: colors.text, outlineWidth: 0 },
   focused: { borderColor: colors.primary },
   bulk: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
-  bulkText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  bulkText: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
 });

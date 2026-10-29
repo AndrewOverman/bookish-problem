@@ -5,7 +5,7 @@ import { addDays, isoDate, type ClubBook } from '../../lib/clubs';
 import { friendlyError } from '../../lib/errors';
 import { Button } from '../Button';
 import { Sheet } from '../Sheet';
-import { colors } from '../theme';
+import { colors, typeScale } from '../theme';
 import { BookPicker, Cover } from './BookPicker';
 import { DateChoice, type DatePreset } from './DateChoice';
 
@@ -104,10 +104,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  authors: { fontSize: 14, color: colors.muted },
-  change: { color: colors.primary, fontWeight: '600', fontSize: 15 },
-  hint: { fontSize: 13, color: colors.muted },
+  title: { fontSize: typeScale.item, fontWeight: '700', color: colors.text },
+  authors: { fontSize: typeScale.body, color: colors.muted },
+  change: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
+  hint: { fontSize: typeScale.fine, color: colors.muted },
   footer: { gap: 8 },
-  error: { color: colors.danger, fontSize: 14 },
+  error: { color: colors.danger, fontSize: typeScale.body },
 });

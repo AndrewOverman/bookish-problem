@@ -7,8 +7,7 @@ import { listFriendships } from '../../lib/friends';
 import { getLoan, lendBook, MAX_BORROWER_LENGTH, returnBook, type Loan } from '../../lib/loans';
 import { parseFinishDate } from '../../lib/stats';
 import type { UserBook } from '../../lib/types';
-import { colors, ui } from '../theme';
-import { LOAN_BLUE } from './BookFaces';
+import { colors, radius, typeScale, ui } from '../theme';
 
 const MAX_SUGGESTIONS = 4;
 
@@ -122,7 +121,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
 
       {!editable ? (
         <View style={styles.status}>
-          <Ionicons name="arrow-redo" size={18} color={LOAN_BLUE} />
+          <Ionicons name="arrow-redo" size={18} color={colors.stamp} />
           <Text style={ui.body}>On loan</Text>
         </View>
       ) : editing ? (
@@ -183,7 +182,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
       ) : onLoan ? (
         <>
           <View style={styles.status}>
-            <Ionicons name="arrow-redo" size={18} color={LOAN_BLUE} />
+            <Ionicons name="arrow-redo" size={18} color={colors.stamp} />
             <Text style={[ui.body, styles.flex]}>
               {loan ? (
                 <>
@@ -202,7 +201,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
               onPress={markReturned}
               style={({ pressed }) => [styles.button, (pressed || busy) && styles.disabled]}
             >
-              <Ionicons name="return-down-back" size={18} color="#FFFFFF" />
+              <Ionicons name="return-down-back" size={18} color={colors.primaryText} />
               <Text style={styles.buttonText}>Mark returned</Text>
             </Pressable>
             <Pressable accessibilityRole="button" disabled={busy} onPress={open}>
@@ -229,7 +228,7 @@ export function LoanSection({ item, editable, onChanged }: Props) {
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.text },
   status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   strong: { fontWeight: '700' },
@@ -239,7 +238,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radius.round,
     paddingHorizontal: 12,
     paddingVertical: 6,
     backgroundColor: colors.surface,
@@ -251,26 +250,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    // The warm brown of every other button; blue stays for the on-loan badge and note.
+    // The green of every other button; stamp blue stays for the on-loan badge and note.
     backgroundColor: colors.primary,
   },
-  buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: typeScale.body },
   disabled: { opacity: 0.6 },
   outline: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 8,
-    borderRadius: 10,
+    borderRadius: radius.small,
     borderWidth: 1.5,
     borderColor: colors.primary,
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
-  outlineText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
-  link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
-  error: { color: colors.danger, fontSize: 13 },
+  outlineText: { color: colors.primary, fontWeight: '700', fontSize: typeScale.body },
+  link: { color: colors.primary, fontWeight: '600', fontSize: typeScale.body },
+  error: { color: colors.danger, fontSize: typeScale.fine },
 });

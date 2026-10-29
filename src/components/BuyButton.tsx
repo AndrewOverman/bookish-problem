@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { buyUrl, STORE_NAMES, useBuyStore } from '../lib/buyLinks';
 import type { Edition } from '../lib/types';
-import { colors } from './theme';
+import { colors, radius, typeScale } from './theme';
 
 /**
  * "Buy on Bookshop.org" for a book someone wants but doesn't own yet, with the commission
@@ -41,11 +41,11 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: radius.small,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  label: { fontSize: 15, fontWeight: '600', color: colors.primary },
-  disclosure: { fontSize: 12, color: colors.muted },
+  label: { fontSize: typeScale.body, fontWeight: '600', color: colors.primary },
+  disclosure: { fontSize: typeScale.fine, color: colors.muted },
 });
