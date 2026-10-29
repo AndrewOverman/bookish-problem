@@ -15,6 +15,25 @@ npm start              # then open on a phone (development build or Expo Go)
 
 Set up the database by running each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_shelf_display.sql`, `0003_security_hardening.sql`, `0004_list_view_and_tags.sql`, ...) in your Supabase project's SQL editor.
 
+## Admin dashboard
+
+`/admin` shows every user with their numbers, book clubs and their members, app-wide statistics, and a filterable log of errors people hit in the app. Admins can also fix someone's username or name, remove their picture, change their email or password, suspend them, make them an admin, or delete the account. It appears as **Admin** in the web sidebar (and in Settings on phones) only for admins.
+
+To set it up:
+
+1. Run `supabase/migrations/0014_admin_dashboard.sql` like the others, then make yourself the first admin in the SQL editor:
+   ```sql
+   insert into public.app_admins (user_id) select id from auth.users where email = 'you@example.com';
+   ```
+2. Deploy the Edge Function that changes sign-ins (it needs Supabase's service key, which never goes in the app):
+   ```bash
+   npx supabase login
+   npx supabase functions deploy admin-users --project-ref <your project ref>
+   ```
+   Everything except the sign-in controls works without it.
+
+The app reports crashes, errors nothing caught, and errors it shows on screen to the `app_errors` table, at most 20 a minute per person. Only admins can read or clear them.
+
 ## Hosting
 
 The web build is an installable web app hosted on Netlify (`netlify.toml` has the build command, the fallback to `index.html` and cache headers). To set it up:

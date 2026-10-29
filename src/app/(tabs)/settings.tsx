@@ -13,6 +13,7 @@ import { ProfileLink } from '../../components/ProfileLink';
 import { SignInPrompt } from '../../components/SignInPrompt';
 import { colors, radius, typeScale, ui } from '../../components/theme';
 import { deleteMyAccount } from '../../lib/account';
+import { useIsAdmin } from '../../lib/admin';
 import { useAuth } from '../../lib/auth';
 import { friendlyError } from '../../lib/errors';
 import { STORE_NAMES, useBuyStore, type BuyChoice } from '../../lib/buyLinks';
@@ -46,6 +47,7 @@ export default function SettingsScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const admin = useIsAdmin(userId);
 
   useEffect(() => {
     if (!userId) return;
@@ -248,6 +250,19 @@ export default function SettingsScreen() {
         right={!unlocked ? <PlusMark /> : undefined}
       />
 
+
+      {/* Wide screens open the dashboard from the sidebar. */}
+      {admin && !wide ? (
+        <>
+          <Text style={[styles.heading, styles.section]}>Admin</Text>
+          <SettingsRow
+            icon="shield-checkmark-outline"
+            title="Admin dashboard"
+            detail="Users, book clubs, app statistics and the error log."
+            onPress={() => router.push('/admin')}
+          />
+        </>
+      ) : null}
 
       <Text style={[styles.heading, styles.section]}>About</Text>
       <View style={styles.legal}>

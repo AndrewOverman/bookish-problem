@@ -32,6 +32,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# Supabase CLI (linked project, CLI version)
+supabase/.temp/
+
 # local env files
 .env
 .env*.local

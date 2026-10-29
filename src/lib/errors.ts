@@ -1,10 +1,15 @@
+import { reportError } from './errorLog';
+
 /**
  * Turns a failure into a sentence people can act on. Database and network errors carry technical
  * wording ("new row violates row-level security policy", "TypeError: Failed to fetch"), so those are
  * mapped to plain messages and the detail is logged instead. Messages the app writes itself, such as
  * "That username is taken", have no database code and pass through as they are.
+ * Every error passed here is shown to someone, so it also goes to the error log.
  */
 export function friendlyError(e: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  // The admin dashboard's error log gets the original error, not the plain sentence.
+  reportError(e, 'shown');
   const err = (e ?? {}) as { message?: unknown; code?: unknown; status?: unknown; name?: unknown };
   const message = typeof err.message === 'string' ? err.message : typeof e === 'string' ? e : '';
   const code = typeof err.code === 'string' ? err.code : '';

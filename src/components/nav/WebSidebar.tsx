@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useIsAdmin } from '../../lib/admin';
 import { useAuth } from '../../lib/auth';
 import { useClubAlerts } from '../../lib/clubAlerts';
 import { profileName, useMyProfile } from '../../lib/profile';
@@ -30,7 +31,7 @@ export function sidebarEntryFor(pathname: string): string | undefined {
   if (first === 'friend') return 'friends';
   if (first === 'work') return 'search';
   if (first === 'club') return 'clubs';
-  if (['search', 'wishlist', 'friends', 'clubs', 'stats', 'settings', 'profile'].includes(first)) return first;
+  if (['search', 'wishlist', 'friends', 'clubs', 'stats', 'settings', 'profile', 'admin'].includes(first)) return first;
   return undefined;
 }
 
@@ -117,6 +118,7 @@ type AccountProps = { compact: boolean; focusedName: string | undefined; press: 
 function Account({ compact, focusedName, press }: AccountProps) {
   const { session } = useAuth();
   const profile = useMyProfile(session?.user.id);
+  const admin = useIsAdmin(session?.user.id);
   const [hovered, setHovered] = useState(false);
   if (!isSupabaseConfigured) return null;
 
@@ -155,6 +157,15 @@ function Account({ compact, focusedName, press }: AccountProps) {
           </View>
         )}
       </Pressable>
+      {admin ? (
+        <SidebarButton
+          icon={focusedName === 'admin' ? 'shield-checkmark' : 'shield-checkmark-outline'}
+          label="Admin"
+          compact={compact}
+          focused={focusedName === 'admin'}
+          onPress={() => press('admin')}
+        />
+      ) : null}
       <SidebarButton
         icon={focusedName === 'settings' ? 'settings' : 'settings-outline'}
         label="Settings"
